@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useEditor, EditorContent } from '@tiptap/react'
 import { getSystem } from '../utils/systemStore'
 import { editorExtensions } from '../utils/markdownSerializer'
@@ -15,7 +15,6 @@ import PublishConfirmModal, { ReviewerDetail } from '../components/PublishConfir
 import { removeDraft } from '../utils/draftStore'
 import { logCrumb } from '../utils/breadcrumb'
 import { Breadcrumbs } from '../ui/PageHeader'
-import { useNewLook } from '../utils/newLook'
 import { openVersion } from '../utils/openVersion'
 import './Review.css'
 
@@ -56,7 +55,6 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 export default function Review() {
-  const newLook = useNewLook()
   const { systemId, prNumber } = useParams<{ systemId: string; prNumber: string }>()
   const navigate = useNavigate()
   const profile = useProfile()
@@ -71,7 +69,6 @@ export default function Review() {
   const [comment, setComment] = useState('')
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done'>('idle')
   const [action, setAction] = useState<'approve' | 'request-changes' | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
   const [descOpen, setDescOpen] = useState(false)
   const [showPublish, setShowPublish] = useState(false)
   const online = useOnline()
@@ -170,7 +167,7 @@ export default function Review() {
   const makeEdits = async () => {
     if (!pr) return
     logCrumb(`opened draft to make edits (review #${prNum})`)
-    if (system) await openVersion(system, pr.headRefName, newLook)
+    if (system) await openVersion(system, pr.headRefName)
     navigate(`/system/${systemId}`)
   }
 
@@ -188,7 +185,7 @@ export default function Review() {
   // "See it live": go to the system's Live Version (main).
   const seeItLive = async () => {
     setShowPublish(false)
-    if (system) await openVersion(system, 'main', newLook)
+    if (system) await openVersion(system, 'main')
     navigate(`/system/${systemId}`)
   }
 
@@ -218,9 +215,7 @@ export default function Review() {
   return (
     <div className="review-page">
       <div className="review-inner">
-        {newLook
-          ? <Breadcrumbs items={[{ label: 'Inbox', to: '/inbox' }, { label: pr?.title ?? 'Review' }]} />
-          : <Link to="/inbox" className="review-back">← Inbox</Link>}
+        <Breadcrumbs items={[{ label: 'Inbox', to: '/inbox' }, { label: pr?.title ?? 'Review' }]} />
 
         {status === 'done' ? (
           <div className="review-success-card">
@@ -251,18 +246,6 @@ export default function Review() {
                 )}
               </div>
               <Badge variant={badge.variant}>{badge.label}</Badge>
-              {/* The new look never sends people to GitHub. */}
-              {!newLook && <div className="review-menu-wrap">
-                <button className="review-kebab" onClick={() => setMenuOpen(o => !o)} aria-label="More actions">⋯</button>
-                {menuOpen && (
-                  <>
-                    <div className="review-menu-scrim" onClick={() => setMenuOpen(false)} />
-                    <div className="review-menu">
-                      <button className="review-menu-item" onClick={() => { setMenuOpen(false); window.open(pr.url) }}>View on GitHub</button>
-                    </div>
-                  </>
-                )}
-              </div>}
             </div>
 
             {isAuthor && pr.reviewState !== 'in_review' && feedback && feedback.body && (

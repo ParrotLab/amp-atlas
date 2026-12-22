@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import SystemOverview from '../SystemOverview'
 import { ToastProvider } from '../../components/Toast'
-import { setNewLook } from '../../utils/newLook'
 import { saveSystems } from '../../utils/systemStore'
 import { setStoredTabs } from '../../utils/tabStore'
 import { createFakeApi, ROOT } from './fakeApi'
@@ -58,11 +57,10 @@ const saved = (text: string) => waitFor(() => expect(onDisk()).toBe(text), { tim
 
 beforeEach(() => {
   localStorage.clear()
-  setNewLook(true)
   Element.prototype.scrollIntoView = vi.fn()
   saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'D', gradient: '' }])
 })
-afterEach(() => { cleanup(); vi.restoreAllMocks(); setNewLook(false) })
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('the top of a document', () => {
   it('says what the file is in plain words', async () => {

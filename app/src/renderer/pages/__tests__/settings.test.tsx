@@ -7,7 +7,6 @@ import { ToastProvider } from '../../components/Toast'
 import { CompanyContext, type CompanyNow } from '../../hooks/useCompany'
 import { TEXT_SIZES } from '../../utils/editorSetting'
 import { getFileListSetting } from '../../utils/fileListSetting'
-import { setNewLook } from '../../utils/newLook'
 import { saveSystems } from '../../utils/systemStore'
 import ClosedSystem from '../ClosedSystem'
 import NewSettings, { aboutCopies } from '../NewSettings'
@@ -27,12 +26,11 @@ const now = (over: Partial<CompanyNow> = {}): CompanyNow => ({ membership, progr
 let api: ReturnType<typeof createFakeApi>['api']
 beforeEach(() => {
   localStorage.clear()
-  setNewLook(true)
   sync.mockClear()
   api = createFakeApi().api
   ;(window as unknown as { api: unknown }).api = { ...api, app: { version: async () => '2.0.0' } }
 })
-afterEach(() => { cleanup(); setNewLook(false) })
+afterEach(() => { cleanup() })
 
 const show = (path: string, company = now()) => render(
   <MemoryRouter initialEntries={[path]}>

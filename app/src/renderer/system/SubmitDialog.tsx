@@ -27,7 +27,8 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 /** Send a draft to the people who have to approve it. */
 export default function SubmitDialog({ folder, draftName, system, review, flush, onSubmit, onOpenFile, onClose }: SubmitDialogProps) {
-  const adding = !!review && !review.draft
+  // Decided when the form opens, because sending a first submission creates the review.
+  const [adding] = useState(!!review && !review.draft)
   const [title, setTitle] = useState(review?.title || draftName)
   const [description, setDescription] = useState(review?.body ?? '')
   const [check, setCheck] = useState<SubmitCheck | null>(null)

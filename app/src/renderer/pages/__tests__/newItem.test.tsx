@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import SystemOverview from '../SystemOverview'
 import { ToastProvider } from '../../components/Toast'
 import { registerDraft } from '../../utils/draftStore'
-import { setNewLook } from '../../utils/newLook'
 import { rememberDraft } from '../../utils/openVersion'
 import { saveSystems } from '../../utils/systemStore'
 import { createFakeApi, folderOf, ROOT } from './fakeApi'
@@ -53,7 +52,6 @@ const pick = async (label: RegExp, option: string) => {
 beforeEach(() => {
   localStorage.clear()
   Element.prototype.scrollIntoView = () => {}
-  setNewLook(true)
   saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'book', gradient: '' }])
 })
 afterEach(cleanup)

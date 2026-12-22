@@ -10,7 +10,6 @@ import { logCrumb } from '../utils/breadcrumb'
 import InboxRow from '../components/InboxRow'
 import PublishConfirmModal, { ReviewerDetail } from '../components/PublishConfirmModal'
 import PageHeader from '../ui/PageHeader'
-import { useNewLook } from '../utils/newLook'
 import { openVersion } from '../utils/openVersion'
 import './Inbox.css'
 
@@ -61,7 +60,6 @@ const EMPTY: Record<InboxTab, string> = {
 let itemsCache: Item[] = []
 
 export default function Inbox() {
-  const newLook = useNewLook()
   const [items, setItems] = useState<Item[]>(() => itemsCache)
   const [tab, setTab] = useState<InboxTab>('review')
   const [loading, setLoading] = useState(itemsCache.length === 0)   // cold load only (empty cache)
@@ -150,25 +148,20 @@ export default function Inbox() {
     const i = publishTarget
     setPublishTarget(null)
     if (!i) return
-    await openVersion({ id: i.systemId, folderPath: i.repoPath }, 'main', newLook)
+    await openVersion({ id: i.systemId, folderPath: i.repoPath }, 'main')
     navigate(`/system/${i.systemId}`)
   }
   const closePublish = () => { setPublishTarget(null); void load() }
 
   const makeEdits = async (i: Item) => {
-    await openVersion({ id: i.systemId, folderPath: i.repoPath }, i.headRefName, newLook)
+    await openVersion({ id: i.systemId, folderPath: i.repoPath }, i.headRefName)
     navigate(`/system/${i.systemId}`)
   }
 
   return (
     <div className="inbox-page">
       <div className="inbox-inner">
-        {newLook
-          ? <PageHeader title="Inbox" subtitle="Reviews waiting on you, and your work in progress." />
-          : <>
-              <h1 className="inbox-title">Inbox</h1>
-              <p className="inbox-subtitle">Reviews waiting on you, and your work in progress.</p>
-            </>}
+        <PageHeader title="Inbox" subtitle="Reviews waiting on you, and your work in progress." />
 
         <div className="inbox-tabs-row">
           <div className="inbox-tabs">

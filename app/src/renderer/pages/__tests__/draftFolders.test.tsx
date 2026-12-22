@@ -5,12 +5,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import SystemOverview from '../SystemOverview'
 import { ToastProvider } from '../../components/Toast'
 import { getDraft, registerDraft } from '../../utils/draftStore'
-import { setNewLook } from '../../utils/newLook'
 import { rememberDraft, rememberedDraft } from '../../utils/openVersion'
 import { saveSystems } from '../../utils/systemStore'
 import { createFakeApi, folderOf, ROOT } from './fakeApi'
 
-// In the new look every draft has a folder of its own, so the screen moves between folders.
+// Every draft has a folder of its own, so the screen moves between folders.
 vi.mock('../../components/FileViewer', () => ({
   default: (p: { filePath?: string; readOnly?: boolean; body: string; onBodyChange: (s: string) => void }) => (
     <section aria-label="Open file" data-path={p.filePath ?? ''}>
@@ -59,7 +58,6 @@ const twoDrafts = () => {
 
 beforeEach(() => {
   localStorage.clear()
-  setNewLook(true)
   Element.prototype.scrollIntoView = vi.fn()
   saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'D', gradient: '' }])
 })
@@ -79,7 +77,6 @@ describe('drafts in folders of their own', () => {
     expect(text().readOnly).toBe(false)
     expect(document.querySelectorAll('.tab-name')).toHaveLength(2)
     expect(fake.world.current).toBe('main')
-    expect(fake.api.git.createDraft).not.toHaveBeenCalled()
   })
 
   it('switches without asking, because unsaved edits stay with their draft', async () => {
@@ -140,7 +137,6 @@ describe('drafts in folders of their own', () => {
     await onVersion('Live Version')
     await switchTo('Draft: Spring Update')
     await showing(`${folderOf(DRAFT)}/README.md`)
-    expect(fake.api.git.switchBranch).not.toHaveBeenCalled()
   })
 
   it('turns edits made on the Live Version into a draft', async () => {
@@ -206,16 +202,6 @@ describe('cleaning up', () => {
     expect(fake.api.drafts.putAway).toHaveBeenCalledWith(ROOT, DRAFT)
     expect(fake.api.git.deleteBranch).not.toHaveBeenCalled()
   })
-})
-
-it('finds a draft that has its own folder from the old look too', async () => {
-  setNewLook(false)
-  registerDraft('demo', DRAFT, 'Spring Update')
-  open({ branches: [DRAFT] }, f => { f.world.folders.add(DRAFT) })
-  await showing(`${ROOT}/README.md`)
-  await switchTo('Draft: Spring Update')
-  await showing(`${folderOf(DRAFT)}/README.md`)
-  expect(fake.api.git.switchBranch).not.toHaveBeenCalled()
 })
 
 describe('working with Claude on a draft', () => {

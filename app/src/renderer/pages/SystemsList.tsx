@@ -6,14 +6,12 @@ import { useToast } from '../components/Toast'
 import { useCompanyNow } from '../hooks/useCompany'
 import { useSystems } from '../hooks/useNavigationData'
 import { primaryColor, softTint } from '../utils/appearance'
-import { useNewLook } from '../utils/newLook'
 import { removeSystem, SystemConfig } from '../utils/systemStore'
 import AddCompanySystem from './AddCompanySystem'
 import './Settings.css'
 
 /** Every system on this computer, with what a person can do to each one. */
 export default function SystemsList() {
-  const newLook = useNewLook()
   const systems = useSystems()
   const [editSystem, setEditSystem] = useState<SystemConfig | null>(null)
   const [resyncFor, setResyncFor] = useState<SystemConfig | null>(null)
@@ -79,7 +77,7 @@ export default function SystemsList() {
 
               <div className="settings-system-actions">
                 {/* Atlas would add a company's system again, so only people's own can go. */}
-                {!(newLook && sys.company) && (
+                {!sys.company && (
                   <button className="settings-btn danger" onClick={() => handleRemoveSystem(sys.id, sys.name)}>Remove</button>
                 )}
                 {sys.folderPath && (

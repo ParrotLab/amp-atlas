@@ -3,7 +3,6 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { CompanyStatus, Membership, SyncProgress } from '../../shared/company/membership'
 import App from '../App'
-import { setNewLook } from '../utils/newLook'
 import { applyCompanySystems, getSystems, saveSystems } from '../utils/systemStore'
 
 vi.mock('../layouts/AppLayout', () => ({ default: () => <p>Atlas is open</p> }))
@@ -25,7 +24,6 @@ const signOut = vi.fn(async () => ({ ok: true }))
 
 beforeEach(() => {
   localStorage.clear()
-  setNewLook(true)
   sync.mockReset().mockResolvedValue({ ok: true, membership: casey })
   status = { state: 'found', memberships: [casey] }
   ;(window as unknown as { api: unknown }).api = {
@@ -39,7 +37,7 @@ beforeEach(() => {
     },
   }
 })
-afterEach(() => { cleanup(); setNewLook(false) })
+afterEach(() => { cleanup() })
 
 const button = (name: string | RegExp) => screen.findByRole('button', { name })
 
@@ -102,13 +100,6 @@ describe('joining a company', () => {
     status = { state: 'found', memberships: [casey] }
     await user.click(await button('Check again'))
     expect(await button('Join Larkspur Bakery')).toBeTruthy()
-  })
-
-  it('changes nothing in the current look', async () => {
-    setNewLook(false)
-    render(<App />)
-    expect(await screen.findByText('Atlas is open')).toBeTruthy()
-    expect(sync).not.toHaveBeenCalled()
   })
 })
 

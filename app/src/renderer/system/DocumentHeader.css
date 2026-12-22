@@ -1,6 +1,5 @@
 .doc-header { margin-bottom: 24px; }
 .doc-kind button, .doc-link, .prop-agent { font: inherit; background: none; border: 0; cursor: pointer; }
-[data-new-look] .file-viewer-content { max-width: 880px; padding-top: 24px; }
 .doc-top { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; }
 .doc-top .file-viewer-breadcrumb { flex: 1; min-width: 0; color: var(--at-ink-3); }
 .doc-state { margin: 0 8px; font-size: 12px; white-space: nowrap; color: var(--at-ink-3); }

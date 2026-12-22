@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useNewLook } from '../utils/newLook'
 import { openVersion, rememberDraft, rememberedDraft } from '../utils/openVersion'
 import type { SystemConfig } from '../utils/systemStore'
 
@@ -7,8 +6,6 @@ interface Showing { home: string; folder: string; branch?: string }
 
 /** Which version of a system is on screen, and the folder its files are in. */
 export function useOpenVersion(system: SystemConfig | undefined) {
-  /** In the new look each draft has its own folder, so nothing has to be saved before switching. */
-  const ownFolders = useNewLook()
   const home = system?.folderPath ?? ''
   const systemId = system?.id
   const [showing, setShowing] = useState<Showing>()
@@ -35,12 +32,12 @@ export function useOpenVersion(system: SystemConfig | undefined) {
   }
   const open = async (branch: string): Promise<{ ok: boolean; folder: string; error?: string }> => {
     if (!system) return { ok: false, folder: home }
-    const r = await openVersion(system, branch, ownFolders)
+    const r = await openVersion(system, branch)
     if (r.ok) setShowing({ home, folder: r.folder, branch })
     return r
   }
 
-  return { ownFolders, home, rootPath: current?.folder ?? '', branch: current?.branch, finding: !!home && !current, open, show }
+  return { home, rootPath: current?.folder ?? '', branch: current?.branch, finding: !!home && !current, open, show }
 }
 
 export type OpenVersion = ReturnType<typeof useOpenVersion>

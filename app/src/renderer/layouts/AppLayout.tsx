@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import Sidebar from '../components/Sidebar'
 import NewSidebar from './NewSidebar'
 import SearchEverything from './SearchEverything'
 import NamePromptModal from '../components/NamePromptModal'
@@ -8,12 +7,11 @@ import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
 import { getSystem } from '../utils/systemStore'
 import { logCrumb } from '../utils/breadcrumb'
-import { useNewLook } from '../utils/newLook'
 import './AppLayout.css'
 
 /** Human label for the current route, for the activity log. */
 function routeLabel(pathname: string): string {
-  if (pathname === '/') return 'opened Dashboard'
+  if (pathname === '/') return 'opened Home'
   if (pathname === '/inbox') return 'opened Inbox'
   if (pathname.startsWith('/settings')) return 'opened Settings'
   const sys = pathname.match(/^\/system\/([^/]+)/)
@@ -25,7 +23,6 @@ function routeLabel(pathname: string): string {
 
 export default function AppLayout() {
   const online = useOnline()
-  const newLook = useNewLook()
   const profile = useProfile()
   const [nameDismissed, setNameDismissed] = useState(false)
   const location = useLocation()
@@ -33,7 +30,6 @@ export default function AppLayout() {
   // ⌘K searches everything. Inside a system, ⌘P still searches only its files.
   const [searching, setSearching] = useState(false)
   useEffect(() => {
-    if (!newLook) return
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return
       e.preventDefault()
@@ -41,13 +37,13 @@ export default function AppLayout() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [newLook])
+  }, [])
 
   useEffect(() => { logCrumb(routeLabel(location.pathname)) }, [location.pathname])
 
   return (
     <div className="app-layout">
-      {newLook ? <NewSidebar onSearch={() => setSearching(true)} /> : <Sidebar />}
+      <NewSidebar onSearch={() => setSearching(true)} />
       <main className="app-main">
         {!online && (
           <div className="offline-pill" role="status">
@@ -56,7 +52,7 @@ export default function AppLayout() {
         )}
         <Outlet />
       </main>
-      {newLook && searching && <SearchEverything onClose={() => setSearching(false)} />}
+      {searching && <SearchEverything onClose={() => setSearching(false)} />}
       <NamePromptModal
         isOpen={profile.needsName && !nameDismissed}
         onSave={(n) => profile.saveName(n)}

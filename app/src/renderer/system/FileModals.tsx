@@ -1,18 +1,16 @@
 import MoveToModal from '../components/MoveToModal'
 import NewItemModal from '../components/NewItemModal'
 import { displayName } from '../utils/naming'
-import { scaffoldFor } from '../utils/scaffold'
+import { subSystemFile } from '../utils/scaffold'
 import type { FileActions, NamePrompt } from './useFileActions'
-
-const SCAFFOLD_TITLES = { playbook: 'New Playbook', project: 'New Project', 'sub-system': 'New Sub-system' }
 
 /** What the name prompt says for each thing that can be created or renamed. */
 function wordingFor(p: NamePrompt, rootPath: string, folders: string[]) {
   switch (p.kind) {
-    case 'scaffold':
+    case 'sub-system':
       return {
-        title: SCAFFOLD_TITLES[p.type],
-        previewFor: (name: string) => `will create ${scaffoldFor(p.type, name, '').folder}/`,
+        title: 'New Sub-system',
+        previewFor: (name: string) => `will create ${subSystemFile(name, '').path.replace(/README\.md$/, '')}`,
       }
     case 'rename': {
       // Show/edit the name without the .md extension (files); folders keep their exact name.

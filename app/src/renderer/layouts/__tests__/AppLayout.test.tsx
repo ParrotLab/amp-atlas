@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import AppLayout from '../AppLayout'
-import { setNewLook } from '../../utils/newLook'
 
-// Saved exactly as version 1 saves it. The new look must find all of it without a conversion step.
+// Saved exactly as version 1 saves it. Atlas must find all of it without a conversion step.
 const SAVED_BY_V1 = {
   'amp-atlas-systems-v2': [{ id: 'demo', name: 'Demo System', folderPath: '/demo/system', icon: 'book', gradient: '' }],
   'amp.tabs.demo.main': { tabs: [{ path: '/demo/system/README.md', name: 'README.md' }], active: '/demo/system/README.md' },
@@ -23,28 +22,20 @@ beforeEach(() => {
     diagnostics: { log: () => {} },
   }
 })
-afterEach(() => { cleanup(); setNewLook(false) })
+afterEach(() => { cleanup() })
 
-describe('switching to the new look', () => {
-  it('is off until turned on, keeps everything saved, and can be turned off again', async () => {
+describe('coming from version 1', () => {
+  it('shows the systems saved there and changes nothing that was saved', async () => {
     const before = saved()
     render(
       <MemoryRouter>
         <Routes><Route element={<AppLayout />}><Route path="/" element={<p>Page</p>} /></Route></Routes>
       </MemoryRouter>,
     )
-    expect(await screen.findByRole('link', { name: /Dashboard/ })).toBeTruthy()
-
-    act(() => setNewLook(true))
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
     expect(nav.getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/', '/map', '/inbox', '/people', '/work', '/system/demo', '/settings'])
     expect(await nav.findByLabelText('2 waiting on you')).toBeTruthy()
     expect(screen.getByText('Page')).toBeTruthy()
-    expect(document.documentElement.hasAttribute('data-new-look')).toBe(true)
-
-    act(() => setNewLook(false))
-    expect(screen.getByRole('link', { name: /Dashboard/ })).toBeTruthy()
-    expect(document.documentElement.hasAttribute('data-new-look')).toBe(false)
     expect(saved()).toEqual(before)
   })
 })

@@ -25,7 +25,7 @@ export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
   const reviewCount = useReviewCount(profile.login)
 
   return (
-    // Keeps the "sidebar" class so focus mode hides it like the current one.
+    // The "sidebar" class lets focus mode hide it.
     <aside className="sidebar rail no-select">
       <div className="rail-logo"><img src={mark} alt="" />AMP Atlas</div>
       <button type="button" className="rail-search" onClick={onSearch}><SearchIcon size={15} /><span>Search</span><kbd aria-hidden="true">⌘K</kbd></button>

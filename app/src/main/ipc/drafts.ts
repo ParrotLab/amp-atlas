@@ -1,0 +1,256 @@
+import { ipcMain } from 'electron'
+import { simpleGit } from 'simple-git'
+import { createDraftFromMain, createDraftFromChanges, switchDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
+import { prepareRemoteAuth } from '../gitAuth'
+import { clearStaleIndexLock } from '../gitLock'
+import { logError } from '../logger'
+import { hasUnpublishedWork, resyncFromLive } from '../resync'
+import { tokenStore } from '../tokenStore'
+
+/** Drafts and the Live Version, on this computer and in sync with GitHub. */
+export function registerDraftHandlers(): void {
+  ipcMain.handle('git:status', async (_event, repoPath: string) => {
+    try {
+      const git = simpleGit(repoPath)
+      const isRepo = await git.checkIsRepo()
+      if (!isRepo) return { ok: false, error: 'Not a git repository' }
+
+      const status = await git.status()
+      return {
+        ok: true,
+        status: {
+          current: status.current,
+          tracking: status.tracking,
+          ahead: status.ahead,
+          behind: status.behind,
+          staged: status.staged,
+          modified: status.modified,
+          not_added: status.not_added,
+          deleted: status.deleted,
+          renamed: status.renamed.map(r => ({ from: r.from, to: r.to })),
+          conflicted: status.conflicted,
+          isClean: status.isClean()
+        }
+      }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  ipcMain.handle('git:branches', async (_event, repoPath: string) => {
+    try {
+      const git = simpleGit(repoPath)
+      const isRepo = await git.checkIsRepo()
+      if (!isRepo) return { ok: false, error: 'Not a git repository' }
+
+      const branches = await git.branch()
+      return {
+        ok: true,
+        branches: {
+          current: branches.current,
+          all: branches.all,
+          branches: Object.fromEntries(
+            Object.entries(branches.branches).map(([name, info]) => [
+              name,
+              { name: info.name, current: info.current, label: info.label }
+            ])
+          )
+        }
+      }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  // Get commits in the current branch that aren't in main (i.e. what this draft adds)
+  ipcMain.handle('git:draftChanges', async (_event, repoPath: string) => {
+    try {
+      const git = simpleGit(repoPath)
+      const status = await git.status()
+      const currentBranch = status.current
+      if (!currentBranch) return { ok: false, error: 'No branch' }
+      if (currentBranch === 'main' || currentBranch === 'master') {
+        return { ok: true, commits: [], filesChanged: [] }
+      }
+
+      // Find the base branch (main or master)
+      const branches = await git.branch()
+      const baseBranch = branches.all.includes('main') ? 'main' : branches.all.includes('master') ? 'master' : null
+      if (!baseBranch) return { ok: true, commits: [], filesChanged: [] }
+
+      // Get commits in current branch that aren't in base, excluding merge commits
+      const log = await git.log({ from: baseBranch, to: currentBranch })
+      const commits = log.all
+        .filter(entry => !entry.message.startsWith('Merge '))
+        .map(entry => ({
+          hash: entry.hash.substring(0, 8),
+          date: entry.date,
+          message: entry.message,
+          author_name: entry.author_name
+        }))
+
+      // Get files changed between base and current
+      let filesChanged: string[] = []
+      try {
+        const diff = await git.diff(['--name-only', `${baseBranch}...${currentBranch}`])
+        filesChanged = diff.split('\n').filter(Boolean)
+      } catch { /* ignore */ }
+
+      return { ok: true, commits, filesChanged }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  ipcMain.handle('git:log', async (_event, repoPath: string, maxCount: number = 20) => {
+    try {
+      const git = simpleGit(repoPath)
+      const isRepo = await git.checkIsRepo()
+      if (!isRepo) return { ok: false, error: 'Not a git repository' }
+
+      const log = await git.log({ maxCount })
+      return {
+        ok: true,
+        log: log.all.map(entry => ({
+          hash: entry.hash.substring(0, 8),
+          date: entry.date,
+          message: entry.message,
+          author_name: entry.author_name
+        }))
+      }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  ipcMain.handle('git:save', async (_event, repoPath: string, message: string) => {
+    try {
+      await clearStaleIndexLock(repoPath)
+      const git = simpleGit(repoPath)
+      await git.add('-A')
+      const result = await git.commit(message)
+      return { ok: true, summary: { changes: result.summary.changes, insertions: result.summary.insertions, deletions: result.summary.deletions } }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  // Publish = push the current branch, authenticated with the OAuth token via http.extraheader.
+  ipcMain.handle('git:publish', async (_event, repoPath: string) => {
+    try {
+      const git = simpleGit(repoPath)
+      const branch = (await git.status()).current
+      if (!branch) return { ok: false, error: 'No branch found' }
+      const token = tokenStore().getToken()
+      if (!token) return { ok: false, error: 'Not connected to GitHub' }
+      const auth = await prepareRemoteAuth(git, token)
+      await git.raw([...auth, 'push', 'origin', branch, '--set-upstream'])
+      return { ok: true }
+    } catch (error) {
+      logError('publish', error)
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  ipcMain.handle('git:createDraft', async (_event, repoPath: string, draftName: string) => {
+    try {
+      const { branch, pulled } = await createDraftFromMain(repoPath, draftName, tokenStore().getToken() ?? undefined)
+      return { ok: true, branch, pulled }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  // Plain checkout — the renderer resolves any unsaved edits (Save-or-Discard) first; no silent stash.
+  ipcMain.handle('git:switchBranch', async (_event, repoPath: string, branch: string) => {
+    try {
+      await switchDraft(repoPath, branch)
+      return { ok: true, branch }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  // Move uncommitted edits made on the Live Version into a new draft (Flow 2).
+  ipcMain.handle('git:createDraftFromChanges', async (_event, repoPath: string, draftName: string) => {
+    try {
+      const { branch } = await createDraftFromChanges(repoPath, draftName)
+      return { ok: true, branch }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  ipcMain.handle('git:refreshMain', async (_event, repoPath: string) => {
+    try { return { ok: true, ...(await refreshMain(repoPath, tokenStore().getToken() ?? undefined)) } }
+    catch (error) { logError('refreshMain', error); return { ok: false, updated: false } }
+  })
+
+  ipcMain.handle('git:updateFromLive', async (_event, repoPath: string) => {
+    try {
+      return await updateFromLive(repoPath, tokenStore().getToken() ?? undefined)
+    } catch (error) {
+      // An unexpected failure must not block publishing — treat as "nothing to update".
+      logError('updateFromLive', error)
+      return { ok: true, updated: false }
+    }
+  })
+
+  // Branches the app could adopt as drafts (local + origin/*), excluding main/master.
+  ipcMain.handle('git:listAdoptableBranches', async (_event, repoPath: string) => {
+    try {
+      return { ok: true, branches: await listAdoptableBranches(repoPath) }
+    } catch (error) {
+      return { ok: false, error: String(error), branches: [] }
+    }
+  })
+
+  ipcMain.handle('git:deleteBranch', async (_event, repoPath: string, branch: string) => {
+    try {
+      const git = simpleGit(repoPath)
+      const status = await git.status()
+
+      // Can't delete the current branch — switch to main first
+      if (status.current === branch) {
+        const branches = await git.branch()
+        const mainBranch = branches.all.includes('main') ? 'main' : branches.all.includes('master') ? 'master' : null
+        if (!mainBranch) return { ok: false, error: 'No main branch to switch to' }
+        await git.checkout(mainBranch)
+      }
+
+      // Force delete since the branch may not be fully merged
+      await git.branch(['-D', branch])
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  ipcMain.handle('git:discard', async (_event, repoPath: string) => {
+    try {
+      const git = simpleGit(repoPath)
+      await git.checkout(['.'])
+      await git.clean('f', ['-d'])
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, error: String(error) }
+    }
+  })
+
+  ipcMain.handle('git:hasUnpublishedWork', async (_event, repoPath: string) => {
+    try { return { ok: true, hasWork: await hasUnpublishedWork(repoPath) } }
+    catch (error) { logError('resync', error); return { ok: false, hasWork: false, error: String(error) } }
+  })
+
+  ipcMain.handle('git:resyncFromLive', async (_event, repoPath: string) => {
+    try { await resyncFromLive(repoPath, tokenStore().getToken() ?? undefined); return { ok: true } }
+    catch (error) { logError('resync', error); return { ok: false, error: String(error) } }
+  })
+
+  // Probe what this system can do: is it a git repo, and is GitHub connected (token present)?
+  ipcMain.handle('system:capabilities', async (_event, repoPath: string) => {
+    let isGitRepo = false
+    try { isGitRepo = await simpleGit(repoPath).checkIsRepo() } catch { isGitRepo = false }
+    return { ok: true, isGitRepo, connected: tokenStore().getToken() !== null }
+  })
+}

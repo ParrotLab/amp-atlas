@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useParams } from 'react-router-dom'
+import { Opening } from './components/CouldNotOpen'
 import AppLayout from './layouts/AppLayout'
 import Home from './pages/Home'
 import SystemOverview from './pages/SystemOverview'
@@ -40,7 +41,7 @@ function OpenSystem({ children }: { children: ReactNode }) {
 /** Atlas opens once it knows the person's company and role. */
 function CompanyGate({ children }: { children: ReactNode }) {
   const { status, progress, gettingReady, updating, updatedAt, check, join, sync, open } = useCompany()
-  if (!status) return null // brief: finding the company
+  if (!status) return <Opening>Finding your company…</Opening>
   if (status.state !== 'joined') return <FindCompany status={status} onJoin={join} onCheck={check} />
   if (gettingReady) return <GetSystems membership={status.membership} progress={progress} onRetry={sync} onOpen={open} />
   return <CompanyContext value={{ membership: status.membership, progress, updating, updatedAt, sync }}>{children}</CompanyContext>
@@ -48,7 +49,7 @@ function CompanyGate({ children }: { children: ReactNode }) {
 
 export default function App() {
   const { status, refresh } = useAuth()
-  if (!status) return null // brief: loading auth status
+  if (!status) return <Opening>Opening Atlas…</Opening>
   // On the first run, and after signing out.
   if (!status.connected) return <SignIn onConnected={refresh} />
   return (

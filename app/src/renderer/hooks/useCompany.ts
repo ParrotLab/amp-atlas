@@ -32,9 +32,14 @@ export function useCompany() {
   const [gettingReady, setGettingReady] = useState(false)
   const [updating, setUpdating] = useState(false)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
+  const [failed, setFailed] = useState<{ error: unknown } | null>(null)
+  // Thrown while drawing, so the person sees it instead of a page that never comes.
+  if (failed) throw failed.error
   const joined = status?.state === 'joined'
 
-  const check = useCallback(async () => { setStatus(await window.api.company.status()) }, [])
+  const check = useCallback(async () => {
+    try { setStatus(await window.api.company.status()) } catch (error) { setFailed({ error }) }
+  }, [])
 
   const sync = useCallback(async () => {
     setUpdating(true)

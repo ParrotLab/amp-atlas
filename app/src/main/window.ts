@@ -1,6 +1,7 @@
 import { shell, BrowserWindow, Menu, MenuItem } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
+import { openPage } from './opening'
 import { isAppUrl, isSafeExternalUrl, type AppLocation } from './trust'
 
 let mainWindow: BrowserWindow | null = null
@@ -92,6 +93,6 @@ export function createWindow(): void {
   })
 
   const { devUrl, indexFile } = appLocation()
-  if (devUrl) mainWindow.loadURL(devUrl)
-  else mainWindow.loadFile(indexFile)
+  const window = mainWindow
+  openPage(window, () => devUrl ? window.loadURL(devUrl) : window.loadFile(indexFile))
 }

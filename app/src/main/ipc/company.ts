@@ -21,6 +21,7 @@ import { handle, handleSystem } from './handle'
 import { registerServerHandlers } from './server'
 
 const ask = (path: string, init?: RequestInit): Promise<Response> => fetch(`https://api.github.com${path}`, {
+  signal: AbortSignal.timeout(30_000),
   ...init,
   headers: { Authorization: `Bearer ${tokenStore().getToken()}`, Accept: 'application/vnd.github+json' },
 })

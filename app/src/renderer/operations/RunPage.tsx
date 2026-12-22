@@ -17,7 +17,7 @@ import { clockDay, took } from '../utils/clock'
 import { isOver, modelName, money, OUTCOME, startedBy, TYPE, whatHappened } from '../utils/runWords'
 import { StatusPill } from './Runs'
 import Steps from './Steps'
-import { stepsOf } from './steps'
+import { stepsOf } from './stepsOf'
 import { useRunEvents } from './useRunEvents'
 import './Operations.css'
 

@@ -51,7 +51,7 @@ export async function pollForToken(deviceCode: string, interval: number): Promis
 export async function getIdentity(): Promise<{ login: string; name: string | null; avatarUrl: string } | null> {
   const token = tokenStore().getToken()
   if (!token) return null
-  const res = await fetch('https://api.github.com/user', { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } })
+  const res = await fetch('https://api.github.com/user', { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30_000) })
   if (!res.ok) return null
   const j = await res.json()
   const author = { id: j.id, login: j.login, name: j.name || null }

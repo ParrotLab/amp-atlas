@@ -1,4 +1,4 @@
-import type { Step } from './steps'
+import type { Step } from './stepsOf'
 import { clockDay } from '../utils/clock'
 import './Operations.css'
 

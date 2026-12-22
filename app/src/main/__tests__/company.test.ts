@@ -3,6 +3,7 @@ import { tmpdir } from 'os'
 import { dirname, join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SyncProgress } from '../../shared/company/membership'
+import { makeAddSystem } from '../addSystem'
 import { makeCompanyService, type CompanyDeps } from '../company'
 import { openRepo, setAuthor } from '../git'
 import { explainFailure } from '../systemCopies'
@@ -191,6 +192,78 @@ describe('keeping systems on this computer', () => {
   it('does nothing before a company is joined', async () => {
     expect(await makeCompanyService(deps).sync([], () => {})).toEqual({ ok: false, reason: 'not-joined' })
     expect(existsSync(home)).toBe(false)
+  })
+})
+
+describe('adding a system', () => {
+  const SHOP = 'larkspur-bakery/shop_system'
+  const wanted = { repo: SHOP, name: 'Shop: front', summary: '', color: '#2563eb', manager: 'larkspur-morgan' }
+  const listed = (full_name: string, more = {}) => ({ full_name, private: true, archived: false, pushed_at: '2026-01-05T10:00:00Z', ...more })
+
+  async function asAdmin(login = 'larkspur-riley') {
+    deps.login = async () => login
+    deps.get = answer([REPO, listed(SHOP), listed(KITCHEN), listed('larkspur-bakery/old', { archived: true }), listed('someone-else/notes')])
+    const service = await joined()
+    await service.sync([], () => {})
+    const put = vi.fn(async (path: string, body: object) => {
+      const file = join(work(SETTINGS), path.split('/contents/')[1])
+      if (existsSync(file)) throw new Error('GitHub 422')
+      writeFileSync(file, Buffer.from((body as { content: string }).content, 'base64'))
+      await send(SETTINGS)
+    })
+    const adding = makeAddSystem({ admin: service.admin, settings: service.fetchSettings, get: deps.get, put, copy: () => ({ home, token: 'token', urlOf: remote }) })
+    return { service, adding, put }
+  }
+  const makeShop = () => makeRepo(SHOP, (folder) => {
+    mkdirSync(join(folder, 'readmes'))
+    writeFileSync(join(folder, 'README.md'), '# Shop')
+    writeFileSync(join(folder, 'readmes/SYSTEM.md'), '# Shop')
+    writeFileSync(join(folder, 'readmes/counter.md'), '# Counter')
+    const playbook = join(folder, '.claude/skills/counter__open-the-shop-playbook')
+    mkdirSync(playbook, { recursive: true })
+    writeFileSync(join(playbook, 'SKILL.md'), '---\nname: counter__open-the-shop-playbook\n---\n# Steps\n')
+  })
+
+  it('offers only the company’s repos that aren’t systems yet, looks inside, and adds one for everyone', async () => {
+    await makeShop()
+    const { service, adding, put } = await asAdmin()
+    expect((await adding.repos()).map((r) => r.repo)).toEqual([SHOP])
+
+    const look = await adding.look(SHOP)
+    expect(look.subSystems).toEqual([{ id: 'counter', name: 'Counter' }])
+    expect(look.checks[0].problems.map((p) => p.message).join()).toContain('CLAUDE.md')
+    expect(look.managers).toEqual([{ login: 'larkspur-riley', name: 'Riley Ash', sees: true }, { login: 'larkspur-morgan', name: 'Morgan Vale', sees: false }])
+    expect(look.seenBy).toEqual(['Riley Ash'])
+    expect(put).not.toHaveBeenCalled()
+
+    expect(await adding.add(wanted)).toEqual({ id: 'shop' })
+    const result = await service.sync([], () => {})
+    expect(result.ok && result.membership.systems.find((s) => s.id === 'shop')).toMatchObject({ name: 'Shop: front', repo: SHOP, subSystems: 1, manager: 'Morgan Vale' })
+  })
+
+  it('is only for admins', async () => {
+    const { adding } = await asAdmin('larkspur-morgan')
+    await expect(adding.repos()).rejects.toThrow('Only an admin can do this.')
+    await expect(adding.add(wanted)).rejects.toThrow('Only an admin can do this.')
+  })
+
+  it('refuses repos it didn’t offer, ones it hasn’t looked at, and settings that wouldn’t work', async () => {
+    await makeShop()
+    const { adding, put } = await asAdmin()
+    await adding.repos()
+    await expect(adding.look('larkspur-bakery/../../secrets')).rejects.toThrow(/can’t be added/)
+    await expect(adding.add(wanted)).rejects.toThrow(/look at that repo first/)
+    await adding.look(SHOP)
+    await expect(adding.add({ ...wanted, manager: 'larkspur-casey' })).rejects.toThrow(/can’t be a manager/)
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it('says when a repo is empty', async () => {
+    mkdirSync(remote(SHOP), { recursive: true })
+    await openRepo(remote(SHOP)).init(['--bare', '-b', 'main'])
+    const { adding } = await asAdmin()
+    await adding.repos()
+    await expect(adding.look(SHOP)).rejects.toThrow(/empty/)
   })
 })
 

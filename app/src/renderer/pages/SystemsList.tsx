@@ -3,10 +3,12 @@ import { iconMap, PencilIcon, RefreshIcon } from '../components/SystemIcons'
 import NewSystemModal from '../components/NewSystemModal'
 import ResyncModal from '../components/ResyncModal'
 import { useToast } from '../components/Toast'
+import { useCompanyNow } from '../hooks/useCompany'
 import { useSystems } from '../hooks/useNavigationData'
 import { primaryColor, softTint } from '../utils/appearance'
 import { useNewLook } from '../utils/newLook'
 import { removeSystem, SystemConfig } from '../utils/systemStore'
+import AddCompanySystem from './AddCompanySystem'
 import './Settings.css'
 
 /** Every system on this computer, with what a person can do to each one. */
@@ -16,6 +18,8 @@ export default function SystemsList() {
   const [editSystem, setEditSystem] = useState<SystemConfig | null>(null)
   const [resyncFor, setResyncFor] = useState<SystemConfig | null>(null)
   const [showAddSystem, setShowAddSystem] = useState(false)
+  const [addingCompany, setAddingCompany] = useState(false)
+  const admin = useCompanyNow()?.membership.person.role === 'admin'
   const { showToast } = useToast()
 
   // Step 1: user clicks Re-sync on a system row.
@@ -52,7 +56,10 @@ export default function SystemsList() {
       <div className="settings-section">
         <div className="settings-section-header">
           <span className="settings-section-title">Your Systems</span>
-          <button className="settings-add-btn" onClick={() => setShowAddSystem(true)}>+ Add System</button>
+          <span>
+            <button className="settings-add-btn" onClick={() => setShowAddSystem(true)}>{admin ? '+ Add a folder of your own' : '+ Add System'}</button>
+            {admin && <button className="settings-add-btn" onClick={() => setAddingCompany(true)}>+ Add a company system</button>}
+          </span>
         </div>
         <div className="settings-systems">
           {systems.map(sys => (
@@ -95,6 +102,7 @@ export default function SystemsList() {
         onDiscard={() => { const s = resyncFor; setResyncFor(null); if (s) void confirmAndResync(s) }}
         onClose={() => setResyncFor(null)}
       />
+      {addingCompany && <AddCompanySystem onClose={() => setAddingCompany(false)} />}
       <NewSystemModal
         isOpen={showAddSystem || !!editSystem}
         system={editSystem}

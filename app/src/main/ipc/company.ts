@@ -2,25 +2,36 @@ import { app, shell, type BrowserWindow } from 'electron'
 import { mkdirSync } from 'fs'
 import { allowedFolders } from '../allowedFolders'
 import { atlasHome } from '../atlasHome'
+import { makeAddSystem } from '../addSystem'
 import { makeCompanyService } from '../company'
 import { getIdentity } from '../githubAuth'
 import { logError } from '../logger'
 import { tokenStore } from '../tokenStore'
+import type { NewSystem } from '../../shared/company/newSystem'
 import { aboutSystem } from '../../shared/company/about'
 import { listDrafts, listProjects, listPublished } from '../work'
 import { searchText } from '../searchText'
 import { loadSystem } from '../../shared/system/loadSystem'
 import { checkFiles, type SubmitCheck } from '../../shared/drafts/submitCheck'
 import { changedFiles, findInDraft, insideOf } from '../submitCheck'
-import { plainError } from '../plainError'
+import { PlainError, plainError } from '../plainError'
 import { handle, handleSystem } from './handle'
 
+const ask = (path: string, init?: RequestInit): Promise<Response> => fetch(`https://api.github.com${path}`, {
+  ...init,
+  headers: { Authorization: `Bearer ${tokenStore().getToken()}`, Accept: 'application/vnd.github+json' },
+})
+
 async function get(path: string): Promise<unknown> {
-  const res = await fetch(`https://api.github.com${path}`, {
-    headers: { Authorization: `Bearer ${tokenStore().getToken()}`, Accept: 'application/vnd.github+json' },
-  })
+  const res = await ask(path)
   if (res.status === 404) return null
-  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${path}`)
+  if (!res.ok) throw new Error(`GitHub ${res.status} for ${path}`)
+  return res.json()
+}
+
+async function put(path: string, body: object): Promise<unknown> {
+  const res = await ask(path, { method: 'PUT', body: JSON.stringify(body) })
+  if (!res.ok) throw new Error(`GitHub ${res.status} for ${path}: ${await res.text()}`)
   return res.json()
 }
 
@@ -38,6 +49,25 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
     addedFolder: (folder) => { try { return allowedFolders().check(folder) } catch { return null } },
   })
 
+  const adding = makeAddSystem({
+    admin: company.admin,
+    settings: company.fetchSettings,
+    get,
+    put,
+    copy: () => {
+      const token = tokenStore().getToken()
+      if (!token) throw new PlainError('You’re signed out. Sign in again from Settings.')
+      return { home, token }
+    },
+  })
+  const answer = <T extends object>(name: string, work: () => Promise<T>) => work().then((r) => ({ ok: true, ...r }), (error: unknown) => {
+    logError(name, error)
+    return { ok: false, error: plainError(error) }
+  })
+
+  handle('company:repos', () => answer('company:repos', async () => ({ repos: await adding.repos() })))
+  handle('company:look', (repo: string) => answer('company:look', async () => ({ look: await adding.look(String(repo)) })))
+  handle('company:addSystem', (system: NewSystem) => answer('company:addSystem', () => adding.add(system)))
   handle('company:status', () => company.status())
   handle('company:join', (repo: string) => company.join(repo))
   handle('company:sync', async (addedFolders: string[]) => {

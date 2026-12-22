@@ -179,6 +179,10 @@ interface ElectronAPI {
       | { ok: false; reason: 'removed' | 'not-joined' | 'failed' }
     >
     showFolder: () => Promise<{ ok: boolean }>
+    /** For admins: the company's repos that aren't systems yet, what's in one, and adding it for everyone. */
+    repos: () => Promise<{ ok: boolean; error?: string; repos?: import('../shared/company/newSystem').RepoChoice[] }>
+    look: (repo: string) => Promise<{ ok: boolean; error?: string; look?: import('../shared/company/newSystem').RepoLook }>
+    addSystem: (system: import('../shared/company/newSystem').NewSystem) => Promise<{ ok: boolean; error?: string; id?: string }>
     onProgress: (cb: (progress: import('../shared/company/membership').SyncProgress) => void) => () => void
   }
   github: {

@@ -6,7 +6,6 @@ import type { Role } from '../../../shared/company/schema'
 import type { RepoLook } from '../../../shared/company/newSystem'
 import { ToastProvider } from '../../components/Toast'
 import { CompanyContext } from '../../hooks/useCompany'
-import { setNewLook } from '../../utils/newLook'
 import { applyCompanySystems } from '../../utils/systemStore'
 import SystemsList from '../SystemsList'
 
@@ -30,11 +29,10 @@ const sync = vi.fn(async () => {
 
 beforeEach(() => {
   localStorage.clear()
-  setNewLook(true)
   updates = 0
   ;(window as unknown as { api: unknown }).api = { company: api }
 })
-afterEach(() => { cleanup(); setNewLook(false); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const show = (role: Role) => render(
   <MemoryRouter>

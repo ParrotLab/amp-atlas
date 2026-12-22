@@ -3,9 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { stampUpdated } from '../../shared/system/updated'
 import CommandPalette from '../components/CommandPalette'
 import ConfirmModal from '../components/ConfirmModal'
-import FileTree from '../components/FileTree'
 import FileViewer from '../components/FileViewer'
-import PropertiesPanel from '../components/PropertiesPanel'
 import { ChartIcon, NetworkIcon } from '../components/SystemIcons'
 import StatusBar from '../components/StatusBar'
 import TabBar from '../components/TabBar'
@@ -41,8 +39,6 @@ import { humanize } from '../utils/draftName'
 import { TEXT_SIZES, useEditorSetting } from '../utils/editorSetting'
 import { useFileListSetting } from '../utils/fileListSetting'
 import { primaryColor } from '../utils/appearance'
-import { detectFileType, getSchema } from '../utils/frontmatterSchemas'
-import { useNewLook } from '../utils/newLook'
 import { getSystem, SystemConfig, updateSystemFolder } from '../utils/systemStore'
 import '../system/SystemScreen.css'
 
@@ -56,7 +52,6 @@ export default function SystemOverview() {
 
   const [treeKey, setTreeKey] = useState(0)           // rebuild the file tree from scratch
   const [treeRefresh, setTreeRefresh] = useState(0)   // reload it, keeping folders open
-  const [propsOpen, setPropsOpen] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
   const [focusMode, setFocusMode] = useState(false)
   const [dialog, setDialog] = useState<DraftDialog | null>(null)
@@ -64,7 +59,6 @@ export default function SystemOverview() {
   // Two people changed the same part, and the person is choosing. Says where they came from.
   const [choosing, setChoosing] = useState<'draft' | 'submit' | null>(null)
 
-  const newLook = useNewLook()
   const { showToast } = useToast()
   const online = useOnline()
   const confirm = useConfirm()
@@ -86,9 +80,9 @@ export default function SystemOverview() {
   const { selectedFile } = tabs
   const draftTitle = status.activeDrafts.find(d => d.branch === status.branch)?.title ?? humanize(status.branch)
   const profile = useProfile()
-  const stamp = useCallback((data: Record<string, unknown>) => newLook ? stampUpdated(data, profile.name) : data, [newLook, profile.name])
+  const stamp = useCallback((data: Record<string, unknown>) => stampUpdated(data, profile.name), [profile.name])
   const doc = useFileDocument(selectedFile, isMain, stamp)
-  const contents = useSystemContents(rootPath, treeKey * 1000 + treeRefresh, newLook)
+  const contents = useSystemContents(rootPath, treeKey * 1000 + treeRefresh)
   const newItem = useNewItem({
     rootPath, isMain, contents, systemName: system?.name ?? '', by: profile.name, tabs, drafts, flush: () => doc.flush(),
     onChanged: async () => { setTreeRefresh(t => t + 1); await status.refresh() },
@@ -103,8 +97,6 @@ export default function SystemOverview() {
   const { friendlyNames } = useFileListSetting()
   const { textSize } = useEditorSetting()
   const relative = (path: string) => path.slice(rootPath.length + 1)
-  // Only files with a known schema (e.g. playbooks) have editable properties.
-  const hasProperties = !doc.problem && !!getSchema(selectedFile ? detectFileType(selectedFile, doc.data) : null)
 
   const live = useLiveUpdate({ version, status, flush: () => doc.flush() })
   const choose = async () => {
@@ -116,7 +108,6 @@ export default function SystemOverview() {
   useFocusMode(focusMode, () => setFocusMode(false))
   useShortcuts({
     editing: !isMain,
-    everywhere: newLook,
     onSearch: () => { if (rootPath) setShowSearch(v => !v) },
     onSave: () => { if (status.isDirty && caps.isGitRepo) void drafts.save() },
     onSubmit: () => setDialog('submit'),
@@ -158,7 +149,6 @@ export default function SystemOverview() {
 
   /** Tabs use the same names as the file list. A playbook's file is always SKILL.md, so never that. */
   const tabName = (tab: { path: string; name: string }) => {
-    if (!newLook) return tab.name
     if (friendlyNames) return describeFile(relative(tab.path), contents?.system).title
     return tab.name === 'SKILL.md' ? tab.path.split('/').slice(-2)[0] : tab.name
   }
@@ -168,10 +158,10 @@ export default function SystemOverview() {
   }
 
   /** This system as it is in the open version, for the pinned tabs. */
-  const here = useMemo(() => newLook && system && contents ? {
+  const here = useMemo(() => system && contents ? {
     id: system.id, companyId: contents.id, name: system.name, icon: system.icon, folder: rootPath,
     color: contents.about?.color ?? primaryColor(system.gradient), about: contents.about, metrics: contents.metrics, contents: contents.system,
-  } : null, [newLook, system, contents, rootPath])
+  } : null, [system, contents, rootPath])
   const pinned = here && tabs.pinned
   const pin = (id: PinnedTab, name: string, icon: ReactNode) => ({ id, name, icon, active: pinned === id, onClick: () => { void doc.flush(); tabs.pin(id) } })
 
@@ -194,8 +184,8 @@ export default function SystemOverview() {
   return (
     <div className="system-screen">
       <div className="system-files">
-        {newLook && system && <SystemName system={system} />}
-        {rootPath && newLook ? (
+        {system && <SystemName system={system} />}
+        {rootPath ? (
           <FileList
             key={`${rootPath} ${treeKey}`}
             rootPath={rootPath}
@@ -208,27 +198,7 @@ export default function SystemOverview() {
             onSearch={() => setShowSearch(true)}
             onNeedDraft={() => showToast('Create a draft to make changes.')}
             onNewItem={kind => caps.isGitRepo ? newItem.start(kind) : explainNoGitHub()}
-            onNewSubSystem={() => files.setPrompt({ kind: 'scaffold', type: 'sub-system' })}
-            onNewFile={parentAbs => files.setPrompt({ kind: 'file', parentAbs })}
-            onNewFolder={parentAbs => files.setPrompt({ kind: 'folder', parentAbs })}
-            onRename={(absPath, isDir) => files.setPrompt({ kind: 'rename', absPath, isDir })}
-            onMove={files.move}
-            onDelete={files.remove}
-          />
-        ) : rootPath ? (
-          <FileTree
-            key={`${rootPath} ${treeKey}`}
-            rootPath={rootPath}
-            onFileSelect={tabs.open}
-            selectedFile={selectedFile}
-            gitModified={changes.modified}
-            gitNew={changes.added}
-            gitDeleted={changes.deleted}
-            refreshToken={treeRefresh}
-            canEdit={!isMain && caps.isGitRepo}
-            onSearch={() => setShowSearch(true)}
-            onNeedDraft={() => showToast('Create a draft to make changes.')}
-            onNewScaffold={type => files.setPrompt({ kind: 'scaffold', type })}
+            onNewSubSystem={() => files.setPrompt({ kind: 'sub-system' })}
             onNewFile={parentAbs => files.setPrompt({ kind: 'file', parentAbs })}
             onNewFolder={parentAbs => files.setPrompt({ kind: 'folder', parentAbs })}
             onRename={(absPath, isDir) => files.setPrompt({ kind: 'rename', absPath, isDir })}
@@ -258,7 +228,7 @@ export default function SystemOverview() {
           onGoLive={review.goLiveAfterPublish}
           onMoveChanges={() => setDialog('move-changes')}
         />
-        <div className="system-document" style={newLook ? { '--doc-scale': TEXT_SIZES[textSize] } as CSSProperties : undefined}>
+        <div className="system-document" style={{ '--doc-scale': TEXT_SIZES[textSize] } as CSSProperties}>
           {pinned === 'map' ? <SystemMapTab system={here!} openFile={selectedFile && relative(selectedFile)} />
             : pinned === 'overview' ? <SystemOverviewTab system={here!} files={contents!.files} />
             : <FileViewer
@@ -267,17 +237,12 @@ export default function SystemOverview() {
             readOnly={isMain}
             body={doc.body}
             onBodyChange={doc.updateBody}
-            writeStatus={doc.status}
-            onToggleProperties={() => setPropsOpen(!propsOpen)}
-            propsOpen={propsOpen}
-            hasProperties={hasProperties}
             focusMode={focusMode}
-            onToggleFocus={() => setFocusMode(v => !v)}
-            onRenameTitle={files.renameOpenFile}
-            externalPrompt={doc.externalPrompt}
-            onReloadExternal={() => doc.resolveExternal('reload')}
-            onKeepExternal={() => doc.resolveExternal('keep')}
-            header={newLook && selectedFile && (
+            clash={doc.clash}
+            onSettleClash={keep => void doc.settleClash(keep)}
+            saveError={doc.saveError}
+            onSaveAgain={doc.saveAgain}
+            header={selectedFile && (
               <DocumentHeader
                 path={relative(selectedFile)}
                 system={contents?.system}
@@ -296,16 +261,6 @@ export default function SystemOverview() {
               />
             )}
           />}
-          {!newLook && (
-            <PropertiesPanel
-              isOpen={propsOpen && !focusMode && hasProperties}
-              onClose={() => setPropsOpen(false)}
-              filePath={selectedFile}
-              data={doc.data}
-              onChange={doc.updateData}
-              readOnly={isMain}
-            />
-          )}
         </div>
         <StatusBar
           editedCount={changes.modified.size}
@@ -334,9 +289,7 @@ export default function SystemOverview() {
           canUseGitHub={githubActionsAvailable(caps, online)}
           onNeedGit={() => showToast('This folder isn’t connected to your company, so there is nothing to save to.')}
           onNeedGitHub={explainNoGitHub}
-          draftTools={version.ownFolders && (
-            <WorkWithClaude folder={rootPath} file={selectedFile?.slice(rootPath.length + 1)} flush={() => doc.flush()} />
-          )}
+          draftTools={<WorkWithClaude folder={rootPath} file={selectedFile?.slice(rootPath.length + 1)} flush={() => doc.flush()} />}
         />
       </div>
 

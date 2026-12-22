@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useToast } from '../components/Toast'
 import { logCrumb } from '../utils/breadcrumb'
 import { humanize } from '../utils/draftName'
@@ -12,7 +11,7 @@ interface Options {
   version: OpenVersion
   status: DraftStatus
   tabs: Tabs
-  /** Show the choices when the same part changed in both. The old look sends people to GitHub. */
+  /** Show the choices when the same part changed in both. */
   onClash: () => void
 }
 
@@ -21,8 +20,6 @@ export function useReviewActions({ systemId, version, status, tabs, onClash }: O
   const { home, rootPath } = version
   const { showToast } = useToast()
   const { prStatus, isMain, branch } = status
-  // Edits that overlap with the Live Version, and where to sort them out.
-  const [conflict, setConflict] = useState<{ files: string[]; prUrl: string | null } | null>(null)
 
   /** Go back to the Live Version and let go of a published draft (the ONLY place a branch is deleted). */
   const retire = async (published: string | null) => {
@@ -34,7 +31,7 @@ export function useReviewActions({ systemId, version, status, tabs, onClash }: O
       else if (systemId) removeDraft(systemId, published)
     }
     status.refreshDrafts()
-    if (version.ownFolders) await status.refreshLive()   // so what was just published is there to see
+    await status.refreshLive()   // so what was just published is there to see
     if (live.folder !== rootPath) return
     await status.refresh()
     await tabs.restore('main')
@@ -59,23 +56,6 @@ export function useReviewActions({ systemId, version, status, tabs, onClash }: O
     return r
   }
 
-  // Same-line clash. Push the draft and open (or reuse) its PR so the overlap can be
-  // resolved in GitHub's web editor, then point the user there.
-  const showConflict = async (files: string[], title: string, description: string, reviewers: string[]) => {
-    let prUrl: string | null = null
-    const pushed = await window.api.git.publish(rootPath)
-    if (pushed.ok && !isMain) {
-      const created = await window.api.git.createPR(rootPath, title, description, reviewers)
-      if (created.ok && created.url) prUrl = created.url
-      else {
-        const st = await window.api.git.prStatus(rootPath)   // PR already existed — get its URL
-        if (st.ok && st.hasPR && st.pr?.url) prUrl = st.pr.url
-      }
-      await status.refreshPr()
-    }
-    setConflict({ files, prUrl })
-  }
-
   // Returns true on success; false (with a toast) on failure, so the modal knows
   // whether to show the success state or return to the form.
   const submit = async (title: string, description: string, reviewers: string[]): Promise<boolean> => {
@@ -87,15 +67,11 @@ export function useReviewActions({ systemId, version, status, tabs, onClash }: O
 
     // Bring the draft up to date with the Live Version before pushing.
     const update = await window.api.git.updateFromLive(rootPath)
-    if (!update.ok && version.ownFolders) { onClash(); return false }
-    if (!update.ok) {
-      await showConflict(update.files, title, description, reviewers)
-      return false
-    }
+    if (!update.ok) { onClash(); return false }
 
     const pushResult = await window.api.git.publish(rootPath)
     if (!pushResult.ok) {
-      showToast(version.ownFolders && pushResult.error ? pushResult.error : "Couldn't submit — check your connection.", {
+      showToast(pushResult.error ?? "Couldn't submit — check your connection.", {
         label: 'Retry',
         onClick: () => { void submit(title, description, reviewers) },
       })
@@ -133,7 +109,7 @@ export function useReviewActions({ systemId, version, status, tabs, onClash }: O
     await status.refreshPr()
   }
 
-  return { submit, pullBack, publishApproved, goLiveAfterPublish, conflict, dismissConflict: () => setConflict(null) }
+  return { submit, pullBack, publishApproved, goLiveAfterPublish }
 }
 
 export type ReviewActions = ReturnType<typeof useReviewActions>

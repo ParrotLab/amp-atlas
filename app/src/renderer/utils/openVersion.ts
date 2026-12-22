@@ -19,27 +19,15 @@ export function rememberDraft(systemId: string, branch: string | null): void {
 }
 
 /**
- * Open the Live Version or a draft of a system, and return the folder to work in. In the new look
- * every draft has a folder of its own. The old look swaps the files in the system's folder, except
- * for drafts that already have their own.
+ * Open the Live Version or a draft of a system, and return the folder to work in. Every
+ * draft has a folder of its own.
  */
 export async function openVersion(
-  system: Pick<SystemConfig, 'id' | 'folderPath'>, branch: string, ownFolders: boolean,
+  system: Pick<SystemConfig, 'id' | 'folderPath'>, branch: string,
 ): Promise<{ ok: boolean; folder: string; error?: string }> {
   const home = system.folderPath
-  let folder = home
-  if (ownFolders) {
-    const r = await window.api.drafts.open(home, branch)
-    if (!r.ok || !r.folder) return { ok: false, folder: home, error: r.error }
-    folder = r.folder
-  } else {
-    const own = isLive(branch) ? undefined : (await window.api.drafts.list(home)).folders?.find(d => d.branch === branch)
-    if (own) folder = own.folder
-    else {
-      const r = await window.api.git.switchBranch(home, branch)
-      if (!r.ok) return { ok: false, folder: home, error: r.error }
-    }
-  }
+  const r = await window.api.drafts.open(home, branch)
+  if (!r.ok || !r.folder) return { ok: false, folder: home, error: r.error }
   rememberDraft(system.id, isLive(branch) ? null : branch)
-  return { ok: true, folder }
+  return { ok: true, folder: r.folder }
 }

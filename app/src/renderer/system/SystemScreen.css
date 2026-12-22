@@ -1,9 +1,9 @@
 .system-screen { display: flex; flex: 1; height: 100%; overflow: hidden; }
 
-.system-files { display: flex; flex-direction: column; width: 250px; min-width: 250px; overflow: hidden; background: #FEFCF9; border-right: 1px solid #EDE8E2; }
+.system-files { display: flex; flex-direction: column; width: 290px; min-width: 290px; overflow: hidden; background: var(--at-panel); border-right: 1px solid var(--at-line); }
 .focus-mode .system-files { display: none; }
 
-.system-main { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow: hidden; background: #F5F0EB; }
+.system-main { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow: hidden; background: #fff; }
 .system-document { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 
 .no-folder { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; }
@@ -24,8 +24,5 @@
 .draft-banner-link { padding: 0; font-size: inherit; font-weight: 600; text-decoration: underline; color: #8B2BFF; background: none; }
 .draft-banner-dismiss { position: absolute; top: 50%; right: 8px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: #b99b5f; background: none; border-radius: 6px; transform: translateY(-50%); }
 
-/* New look */
 .system-name { display: flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 14px 14px 2px; color: #404040; -webkit-app-region: drag; }
 .system-name h1 { overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; color: var(--at-ink); }
-[data-new-look] .system-files { width: 290px; min-width: 290px; background: var(--at-panel); border-right-color: var(--at-line); }
-[data-new-look] .system-main { background: #fff; }

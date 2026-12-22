@@ -6,7 +6,6 @@ import SystemOverview from '../SystemOverview'
 import { ToastProvider } from '../../components/Toast'
 import { forgetEverySystem } from '../../hooks/useEverySystem'
 import { forgetWork } from '../../hooks/useWork'
-import { setNewLook } from '../../utils/newLook'
 import { saveSystems } from '../../utils/systemStore'
 import { createFakeApi, ROOT } from './fakeApi'
 
@@ -20,7 +19,6 @@ beforeEach(() => {
   localStorage.clear()
   forgetEverySystem()
   forgetWork()
-  setNewLook(true)
   Element.prototype.scrollIntoView = () => {}
   saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'book', gradient: '' }])
   const { api, world } = createFakeApi()
@@ -30,7 +28,7 @@ beforeEach(() => {
   })
   ;(window as unknown as { api: unknown }).api = api
 })
-afterEach(() => { cleanup(); setNewLook(false) })
+afterEach(() => { cleanup() })
 
 const open = (path = '/system/demo') => render(
   <ToastProvider>
@@ -72,11 +70,4 @@ it('puts every KPI of the system on its overview, the main one first', async () 
   await screen.findByRole('region', { name: 'Loaves sold' })
   const names = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))
   expect(names.indexOf('Shop visits')).toBe(names.indexOf('Loaves sold') + 1)
-})
-
-it('isn’t there in the old look', async () => {
-  setNewLook(false)
-  open()
-  await screen.findByLabelText('Open file')
-  expect(screen.queryByRole('button', { name: 'Overview' })).toBeNull()
 })

@@ -19,11 +19,11 @@ export interface SystemContents {
 }
 
 /** What a system holds, read again whenever `version` changes. Null until the first read. */
-export function useSystemContents(rootPath: string, version: number, on: boolean): SystemContents | null {
+export function useSystemContents(rootPath: string, version: number): SystemContents | null {
   const [contents, setContents] = useState<{ rootPath: string; value: SystemContents } | null>(null)
 
   useEffect(() => {
-    if (!rootPath || !on) return
+    if (!rootPath) return
     let cancelled = false
     void Promise.all([
       window.api.fs.listFiles(rootPath), window.api.fs.listFolders(rootPath), window.api.system.read(rootPath),
@@ -33,7 +33,7 @@ export function useSystemContents(rootPath: string, version: number, on: boolean
       setContents({ rootPath, value: { files: files.files, folders: folders.folders, system, id: read.id ?? null, name: read.name ?? null, about: read.about ?? null, metrics: read.metrics ?? null } })
     })
     return () => { cancelled = true }
-  }, [rootPath, version, on])
+  }, [rootPath, version])
 
   return contents?.rootPath === rootPath ? contents.value : null
 }

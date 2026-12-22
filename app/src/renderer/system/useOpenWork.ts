@@ -9,7 +9,7 @@ export function useOpenWork() {
   const { showToast } = useToast()
   return async (item: WorkItem) => {
     if (item.number !== undefined && !(item.mine && item.here)) { void navigate(`/review/${item.system.id}/${item.number}`); return }
-    const r = await openVersion({ id: item.system.id, folderPath: item.system.folder }, item.branch, true)
+    const r = await openVersion({ id: item.system.id, folderPath: item.system.folder }, item.branch)
     if (!r.ok) { showToast(`Couldn’t open the draft. ${r.error ?? ''}`); return }
     void navigate(`/system/${item.system.id}`)
   }

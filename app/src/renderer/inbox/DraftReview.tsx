@@ -17,7 +17,6 @@ import { logCrumb } from '../utils/breadcrumb'
 import { ago } from '../utils/clock'
 import { describeFile } from '../utils/describeFile'
 import { removeDraft } from '../utils/draftStore'
-import { useNewLook } from '../utils/newLook'
 import { openVersion } from '../utils/openVersion'
 import { count } from '../utils/when'
 import Decided from './Decided'
@@ -90,7 +89,6 @@ interface DraftReviewProps {
 /** One draft that's waiting for approval: why it exists, who decides, what it changes, and what to do with it. */
 export default function DraftReview({ place, number, item, onDecided }: DraftReviewProps) {
   const navigate = useNavigate()
-  const newLook = useNewLook()
   const online = useOnline()
   const { showToast } = useToast()
   const me = useProfile().login
@@ -152,7 +150,7 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
 
   const edit = async () => {
     if (!pr) return
-    const r = await openVersion({ id: place.id, folderPath: folder }, pr.headRefName, newLook)
+    const r = await openVersion({ id: place.id, folderPath: folder }, pr.headRefName)
     if (r.ok) void navigate(`/system/${place.id}`)
     else showToast(`Couldn’t open the draft. ${r.error ?? ''}`)
   }
@@ -177,7 +175,7 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
     setPublishing(false)
     await finish('publish', `Published “${title}”.`)
     if (!seeIt) return
-    await openVersion({ id: place.id, folderPath: folder }, 'main', newLook)
+    await openVersion({ id: place.id, folderPath: folder }, 'main')
     void navigate(`/system/${place.id}`)
   }
 

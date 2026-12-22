@@ -30,5 +30,8 @@ export function showPlaceholders(markdown: string): string {
   }).join('\n')
 }
 
-/** A markdown file's text, ready to load into the editor. */
-export const toEditorMarkdown = (markdown: string): string => showPlaceholders(reflowMarkdown(markdown))
+/**
+ * A markdown file's text, ready to load into the editor. A hard space at the end of a line, which
+ * Google Docs leaves behind, would make the editor show a whole list item as code nobody can edit.
+ */
+export const toEditorMarkdown = (markdown: string): string => showPlaceholders(reflowMarkdown(markdown.replace(/\u00a0+$/gm, '')))

@@ -11,7 +11,6 @@ import Pill from '../ui/Pill'
 import { PersonShape } from '../ui/Shapes'
 import { GET_CLAUDE_URL } from '../utils/claude'
 import { setEditorSetting, useEditorSetting, type TextSize } from '../utils/editorSetting'
-import { setNewLook } from '../utils/newLook'
 import { signOut } from '../utils/signOut'
 import SystemsList from './SystemsList'
 import './NewSettings.css'
@@ -88,9 +87,6 @@ function Account() {
           <Button variant="outline" size="sm" onClick={() => void support.copyLogs()}>Copy logs</Button>
           <Button variant="outline" size="sm" onClick={support.revealLogs}>Show the file</Button>
           <Button variant="outline" size="sm" onClick={() => void support.report()}>Report a problem</Button>
-        </Line>
-        <Line title="New look" note="Your systems, tabs and drafts stay the same if you go back.">
-          <Button variant="outline" size="sm" onClick={() => setNewLook(false)}>Use the old look</Button>
         </Line>
       </section>
     </>

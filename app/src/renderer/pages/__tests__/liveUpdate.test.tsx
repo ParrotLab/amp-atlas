@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { ClashFile } from '../../../shared/drafts/liveUpdate'
 import { ToastProvider } from '../../components/Toast'
 import { registerDraft } from '../../utils/draftStore'
-import { setNewLook } from '../../utils/newLook'
 import { rememberDraft } from '../../utils/openVersion'
 import { saveSystems } from '../../utils/systemStore'
 import SystemOverview from '../SystemOverview'
@@ -64,7 +63,6 @@ const settled = () => fake.api.drafts.settle.mock.calls[0]
 
 beforeEach(() => {
   localStorage.clear()
-  setNewLook(true)
   Element.prototype.scrollIntoView = vi.fn()
   saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'D', gradient: '' }])
 })
@@ -97,17 +95,6 @@ describe('bringing in what others published', () => {
     fake.world.touch(`${FOLDER}/README.md`)
     await screen.findByText('Your draft now includes what Casey published.')
     expect(screen.queryByText(/newer published changes/)).toBeNull()
-  })
-
-  it('does nothing in the old look', async () => {
-    setNewLook(false)
-    fake = createFakeApi({ current: DRAFT })
-    clashing(clashFile())(fake)
-    ;(window as unknown as { api: unknown }).api = fake.api
-    render(<ToastProvider><MemoryRouter initialEntries={['/system/demo']}><Routes><Route path="/system/:systemId" element={<SystemOverview />} /></Routes></MemoryRouter></ToastProvider>)
-    await screen.findByLabelText('Open file')
-    await new Promise(r => setTimeout(r, 50))
-    expect(fake.api.drafts.bringIn).not.toHaveBeenCalled()
   })
 })
 

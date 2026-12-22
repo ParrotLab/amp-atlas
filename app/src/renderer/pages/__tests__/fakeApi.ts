@@ -87,10 +87,6 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     }
   }
   const dirty = (root: string) => Object.values(changes(root)).some(list => list.length > 0)
-  const go = (branch: string) => {
-    world.current = branch
-    world.saved[branch] = { ...world.files() }
-  }
   const draftBranch = (name: string) => `draft/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
   const fs = {
@@ -111,7 +107,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       const content = filesAt(path)[rel(path)]
       return content === undefined ? { ok: false, error: 'Not found' } : { ok: true, content }
     }),
-    writeFile: vi.fn(async (path: string, content: string) => { filesAt(path)[rel(path)] = content; return { ok: true } }),
+    writeFile: vi.fn(async (path: string, content: string, _expected?: string) => { filesAt(path)[rel(path)] = content; return { ok: true } }),
     stat: vi.fn(async (path: string) => ({ ok: rel(path) in filesAt(path) })),
     watch: vi.fn(async () => ({ ok: true })),
     unwatch: vi.fn(async () => ({ ok: true })),
@@ -153,25 +149,6 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       return { ok: true }
     }),
     discard: vi.fn(async (root: string) => { world.branches[branchAt(root)] = { ...savedAt(root) }; return { ok: true } }),
-    switchBranch: vi.fn(async (_root: string, branch: string): Promise<{ ok: boolean; error?: string }> => {
-      world.branches[branch] ??= { ...LIVE }
-      go(branch)
-      return { ok: true }
-    }),
-    createDraft: vi.fn(async (_root: string, name: string) => {
-      const branch = draftBranch(name)
-      world.branches[branch] = { ...world.branches.main }
-      go(branch)
-      return { ok: true, branch, pulled: true }
-    }),
-    createDraftFromChanges: vi.fn(async (_root: string, name: string) => {
-      const branch = draftBranch(name)
-      world.branches[branch] = { ...world.files() }
-      world.saved[branch] = { ...savedAt(ROOT) }
-      world.branches.main = { ...savedAt(ROOT) }
-      world.current = branch
-      return { ok: true, branch }
-    }),
     deleteBranch: vi.fn(async (_root: string, branch: string): Promise<{ ok: boolean; error?: string; unsaved?: boolean }> => {
       world.folders.delete(branch)
       delete world.branches[branch]
@@ -198,7 +175,6 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     reviewPR: vi.fn(async (_root: string, _number: number, _event: string, _body: string): Promise<{ ok: boolean; error?: string }> => ({ ok: true })),
     reviewRequestCount: vi.fn(async (_root: string, _login: string) => ({ ok: true, count: 0 })),
     checkMerged: vi.fn(async () => world.merged ? { ok: true, merged: true, branch: world.merged } : { ok: true, merged: false }),
-    draftChanges: vi.fn(async () => ({ ok: true, commits: [], filesChanged: [] })),
     listAdoptableBranches: vi.fn(async () => ({
       ok: true, branches: Object.keys(world.branches).filter(b => b !== 'main').map(name => ({ name, isRemoteOnly: false })),
     })),

@@ -1,4 +1,5 @@
 import { mkdir, rename, rm, writeFile, access, readdir } from 'fs/promises'
+import { readFileSync, writeFileSync } from 'fs'
 import { dirname } from 'path'
 import { PlainError } from './plainError'
 
@@ -15,6 +16,23 @@ export async function createFile(p: string, content: string): Promise<void> {
   if (await pathExists(p)) throw new PlainError('A file with that name already exists.')
   await mkdir(dirname(p), { recursive: true })
   await writeFile(p, content, 'utf-8')
+}
+
+export type WriteResult = { ok: true } | { ok: false; changed: string } | { ok: false; gone: true }
+
+/**
+ * Write over a file only if it still says what the page last saw. All in one step, so nothing can
+ * change the file in between, and a window that is closing doesn't leave it half written.
+ */
+export function replaceFile(p: string, content: string, expected: string): WriteResult {
+  let now: string
+  try { now = readFileSync(p, 'utf-8') } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { ok: false, gone: true }
+    throw error
+  }
+  if (now !== expected && now !== content) return { ok: false, changed: now }
+  if (now !== content) writeFileSync(p, content, 'utf-8')
+  return { ok: true }
 }
 
 /** Move/rename; throws if the destination already exists. */

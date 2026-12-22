@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { useToast } from '../components/Toast'
 import { logCrumb } from '../utils/breadcrumb'
 import { displayName } from '../utils/naming'
-import { scaffoldFor, ScaffoldType } from '../utils/scaffold'
+import { subSystemFile } from '../utils/scaffold'
 import type { AskToConfirm } from './useConfirm'
 import type { Tabs } from './useTabs'
 
 export type NamePrompt =
-  | { kind: 'scaffold'; type: ScaffoldType }
+  | { kind: 'sub-system' }
   | { kind: 'file'; parentAbs?: string }      // parentAbs omitted (toolbar) => user must pick a location
   | { kind: 'folder'; parentAbs?: string }
   | { kind: 'rename'; absPath: string; isDir: boolean }
@@ -66,17 +66,8 @@ export function useFileActions({ rootPath, tabs, ask, onChanged }: Options) {
     await onChanged()
   }
 
-  const createScaffold = async (type: ScaffoldType, name: string) => {
-    const { files } = scaffoldFor(type, name, new Date().toISOString().slice(0, 10))
-    for (const f of files) {
-      if (!worked(await window.api.fs.createFile(`${rootPath}/${f.path}`, f.content), "Couldn't create")) return
-    }
-    await onChanged()
-    if (files[0]) tabs.open(`${rootPath}/${files[0].path}`)
-  }
-
-  const createFile = async (abs: string) => {
-    if (!worked(await window.api.fs.createFile(abs, ''), "Couldn't create")) return
+  const createFile = async (abs: string, content = '') => {
+    if (!worked(await window.api.fs.createFile(abs, content), "Couldn't create")) return
     await onChanged()
     tabs.open(abs)
   }
@@ -86,7 +77,10 @@ export function useFileActions({ rootPath, tabs, ask, onChanged }: Options) {
     const p = prompt
     setPrompt(null)
     if (!p) return
-    if (p.kind === 'scaffold') await createScaffold(p.type, name)
+    if (p.kind === 'sub-system') {
+      const { path, content } = subSystemFile(name, new Date().toISOString().slice(0, 10))
+      await createFile(`${rootPath}/${path}`, content)
+    }
     else if (p.kind === 'file') await createFile(`${inFolder(folderRel)}/${asMarkdown(name)}`)
     else if (p.kind === 'folder') {
       if (worked(await window.api.fs.mkdir(`${inFolder(folderRel)}/${name.trim()}`), "Couldn't create")) await onChanged()

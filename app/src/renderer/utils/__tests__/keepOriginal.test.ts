@@ -91,6 +91,19 @@ describe('keepOriginal', () => {
   })
 })
 
+describe('files from Google Docs', () => {
+  it('can edit an address that is its own link', () => {
+    const file = 'See [https://example.com/orders](https://example.com/orders) today\n'
+    expect(edit(file, (e, at) => e.view.dispatch(e.state.tr.insertText('new-', at('orders'))))).toBe('See [https://example.com/new-orders](https://example.com/orders) today\n')
+    expect(edit('See https://example.com/orders today\n', (e, at) => e.view.dispatch(e.state.tr.insertText('ish', at('today') + 5)))).toBe('See https://example.com/orders todayish\n')
+  })
+
+  it('can edit a list with a hard space at the end of a line', () => {
+    const file = '- [First](https://example.com)\n\t- Share it.\u00a0\n- Second\n'
+    expect(edit(file, (e, at) => e.view.dispatch(e.state.tr.insertText('ly', at('First') + 5)))).toBe(file.replace('First', 'Firstly'))
+  })
+})
+
 describe('showPlaceholders', () => {
   it('shows placeholders but leaves HTML, links, comments and code alone', () => {
     expect(showPlaceholders('Hi <first-name>, see `<id>`')).toBe('Hi \\<first-name>, see `<id>`')

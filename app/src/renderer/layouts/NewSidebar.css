@@ -1,5 +1,5 @@
 /* 38px at the top leaves room for the window buttons, which sit over the sidebar. */
-.rail { width: 240px; padding: 38px 12px 16px; background: var(--at-panel); border-right-color: var(--at-line); }
+.rail { display: flex; flex-shrink: 0; flex-direction: column; width: 240px; padding: 38px 12px 16px; background: var(--at-panel); border-right: 1px solid var(--at-line); -webkit-app-region: drag; }
 
 .rail-logo { display: flex; align-items: center; gap: 10px; padding: 14px 10px 16px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; color: var(--at-ink); }
 .rail-logo img { width: 32px; height: 24px; object-fit: contain; }
@@ -20,5 +20,3 @@
 .rail-person > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .rail-person b { color: var(--at-ink); overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .rail-person small { font-size: 11px; color: var(--at-ink-3); }
-
-[data-new-look] .app-main, [data-new-look] .settings-page { background: var(--at-canvas); }

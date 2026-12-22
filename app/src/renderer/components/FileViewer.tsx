@@ -5,8 +5,7 @@ import { applyMarkdownEscapeFix } from '../utils/editorKeymap'
 import { keepOriginal } from '../utils/keepOriginal'
 import { toEditorMarkdown } from '../utils/placeholders'
 import { useFileWatchers } from '../hooks/useFileWatchers'
-import { ExpandIcon, CompressIcon, PanelIcon, EyeIcon } from './SystemIcons'
-import { displayName } from '../utils/naming'
+import { EyeIcon } from './SystemIcons'
 import EditorBubbleMenu from './EditorBubbleMenu'
 import EditorLinkMenu from './EditorLinkMenu'
 import { SlashCommand } from './slashCommand'
@@ -18,31 +17,21 @@ interface FileViewerProps {
   readOnly?: boolean
   body: string
   onBodyChange: (markdown: string) => void
-  writeStatus: 'idle' | 'writing' | 'written'
-  onToggleProperties?: () => void
-  propsOpen?: boolean
-  hasProperties?: boolean
   focusMode?: boolean
-  onToggleFocus?: () => void
-  onRenameTitle?: (newName: string) => void
-  externalPrompt?: boolean
-  onReloadExternal?: () => void
-  onKeepExternal?: () => void
-  /** Shown above the text instead of the usual title and details. */
+  /** The file changed somewhere else while it was being edited here. `both` is null when only one can stay. */
+  clash?: { both: string | null } | null
+  onSettleClash?: (keep: 'theirs' | 'mine' | 'both') => void
+  saveError?: string
+  onSaveAgain?: () => void
+  /** The file's name and details, shown above the text. */
   header?: ReactNode
 }
 
 export default function FileViewer({
-  filePath, rootPath, readOnly, body, onBodyChange, writeStatus, onToggleProperties, propsOpen,
-  hasProperties, focusMode, onToggleFocus, onRenameTitle,
-  externalPrompt, onReloadExternal, onKeepExternal, header,
+  filePath, rootPath, readOnly, body, onBodyChange, focusMode,
+  clash, onSettleClash, saveError, onSaveAgain, header,
 }: FileViewerProps) {
-  const [lastModified, setLastModified] = useState<string>('')
-  const [titleDraft, setTitleDraft] = useState('')
   const [tableMenu, setTableMenu] = useState<{ x: number; y: number } | null>(null)
-
-  // Keep the editable title in sync with the open file.
-  useEffect(() => { setTitleDraft(displayName(filePath?.split('/').pop() || '')) }, [filePath])
 
   // Only meaningful while editing a Draft — never on the read-only Live Version (nothing to
   // coordinate there, and it can't publish). Passing !readOnly also skips the GitHub call on Live.
@@ -101,25 +90,6 @@ export default function FileViewer({
     loaded.current = { original: body, before: editor.getMarkdown() }
   }, [body, editor])
 
-  // Display-only: show "Last edited" from file metadata (does not read content).
-  useEffect(() => {
-    if (!filePath) { setLastModified(''); return }
-    window.api.fs.stat(filePath).then(statResult => {
-      if (statResult.ok && statResult.stats) {
-        const date = new Date(statResult.stats.modified)
-        const now = new Date()
-        const diffMins = Math.floor((now.getTime() - date.getTime()) / 60000)
-        const diffHours = Math.floor(diffMins / 60)
-        const diffDays = Math.floor(diffHours / 24)
-        if (diffMins < 1) setLastModified('Just now')
-        else if (diffMins < 60) setLastModified(`${diffMins} min ago`)
-        else if (diffHours < 24) setLastModified(`${diffHours}h ago`)
-        else if (diffDays < 7) setLastModified(`${diffDays}d ago`)
-        else setLastModified(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))
-      }
-    })
-  }, [filePath, writeStatus])
-
   if (!filePath) {
     return (
       <div className="file-viewer">
@@ -127,11 +97,6 @@ export default function FileViewer({
       </div>
     )
   }
-
-  const fileName = filePath.split('/').pop() || ''
-  const fullPath = rootPath
-    ? filePath.replace(rootPath + '/', '').split('/').join(' / ')
-    : filePath.split('/').slice(-4).join(' / ')
 
   // Right-click inside a table → open the table editing menu (targets the clicked cell).
   const handleTableContextMenu = (e: React.MouseEvent) => {
@@ -150,13 +115,22 @@ export default function FileViewer({
   return (
     <div className={`file-viewer ${focusMode ? 'focus' : ''}`}>
       <div className="file-viewer-content" onContextMenu={handleTableContextMenu}>
-        {externalPrompt && (
-          <div className="file-updated-banner">
-            <span>This file was just updated.</span>
+        {clash && (
+          <div className="file-updated-banner" role="alert">
+            <span>{clash.both !== null
+              ? 'This file also changed somewhere else, such as in Claude. The two changes fit together.'
+              : 'This file also changed somewhere else, in the same place you were typing. Only one version can stay.'}</span>
             <div className="file-updated-actions">
-              <button onClick={onReloadExternal}>Reload</button>
-              <button className="ghost" onClick={onKeepExternal}>Keep editing</button>
+              {clash.both !== null && <button onClick={() => onSettleClash?.('both')}>Keep both</button>}
+              <button className={clash.both !== null ? 'ghost' : ''} onClick={() => onSettleClash?.('mine')}>Keep mine</button>
+              <button className="ghost" onClick={() => onSettleClash?.('theirs')}>Use the other one</button>
             </div>
+          </div>
+        )}
+        {saveError && (
+          <div className="file-updated-banner" role="alert">
+            <span><strong>This isn’t saved yet.</strong> {saveError}</span>
+            <div className="file-updated-actions"><button onClick={onSaveAgain}>Save again</button></div>
           </div>
         )}
         {showWatchers && (
@@ -181,62 +155,7 @@ export default function FileViewer({
             <button className="ghost" onClick={() => setDismissedFile(filePath || '')}>Dismiss</button>
           </div>
         )}
-        {header || <>
-        <div className="file-viewer-header-row">
-          <div className="file-viewer-breadcrumb">
-            {fullPath}
-          </div>
-          <div className="file-viewer-actions">
-            {onToggleFocus && (
-              <button
-                className="file-viewer-icon-btn"
-                onClick={onToggleFocus}
-                title={focusMode ? 'Exit focus mode  (Esc)' : 'Focus mode'}
-                aria-label={focusMode ? 'Exit focus mode' : 'Enter focus mode'}
-              >
-                {focusMode ? <CompressIcon size={17} /> : <ExpandIcon size={17} />}
-              </button>
-            )}
-            {onToggleProperties && hasProperties && (
-              <button
-                className={`file-viewer-icon-btn ${propsOpen ? 'active' : ''}`}
-                onClick={onToggleProperties}
-                title="Properties"
-                aria-label="Toggle properties"
-              >
-                <PanelIcon size={17} />
-              </button>
-            )}
-          </div>
-        </div>
-        {!readOnly && onRenameTitle ? (
-          <input
-            className="file-viewer-title file-viewer-title-input"
-            value={titleDraft}
-            placeholder="Untitled"
-            spellCheck={false}
-            aria-label="File title"
-            onChange={e => setTitleDraft(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
-              else if (e.key === 'Escape') { setTitleDraft(displayName(fileName)); e.currentTarget.blur() }
-            }}
-            onBlur={() => {
-              const clean = titleDraft.trim()
-              if (clean && clean !== displayName(fileName)) onRenameTitle(clean)
-              else setTitleDraft(displayName(fileName))
-            }}
-          />
-        ) : (
-          <div className="file-viewer-title">{displayName(fileName)}</div>
-        )}
-        <div className="file-viewer-meta">
-          {lastModified && <span>Last edited {lastModified}</span>}
-          {readOnly && <span className="file-viewer-readonly">· Read only</span>}
-          {writeStatus === 'writing' && <span className="file-viewer-saving">· Saving...</span>}
-          {writeStatus === 'written' && <span className="file-viewer-saved">· Saved</span>}
-        </div>
-        </>}
+        {header}
         {editor && !readOnly && <EditorBubbleMenu editor={editor} />}
         {editor && !readOnly && <EditorLinkMenu editor={editor} />}
         <EditorContent editor={editor} className="file-viewer-body" />

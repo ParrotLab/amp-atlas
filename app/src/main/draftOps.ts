@@ -39,42 +39,6 @@ export async function listAdoptableBranches(repoPath: string): Promise<Adoptable
   return result
 }
 
-/** Create a new draft that carries the current uncommitted working-tree changes (Flow 2). */
-export async function createDraftFromChanges(repoPath: string, draftName: string): Promise<{ branch: string }> {
-  const git = openRepo(repoPath)
-  await clearStaleIndexLock(repoPath)
-  const branch = slugifyDraft(draftName)
-  // checkoutLocalBranch keeps the dirty working tree; changes follow onto the new branch.
-  await git.checkoutLocalBranch(branch)
-  return { branch }
-}
-
-/** Plain checkout of an existing branch (no stashing — the renderer resolves dirty state first). */
-export async function switchDraft(repoPath: string, branch: string): Promise<void> {
-  await clearStaleIndexLock(repoPath)
-  await openRepo(repoPath).checkout(branch)
-}
-
-/** New Draft: switch to the Live Version, pull latest if possible, then branch. */
-export async function createDraftFromMain(repoPath: string, draftName: string, token?: string): Promise<{ branch: string; pulled: boolean }> {
-  const git = openRepo(repoPath)
-  const info = await git.branch()
-  const base = baseName(info.all)
-  await clearStaleIndexLock(repoPath)
-  await git.checkout(base)
-  let pulled = false
-  try {
-    await prepareRemoteAuth(git, token)
-    await git.raw(['pull', '--ff-only'])
-    pulled = true
-  } catch {
-    // offline / no remote / non-ff — branch from local base with pulled=false
-  }
-  const branch = slugifyDraft(draftName)
-  await git.checkoutLocalBranch(branch)
-  return { branch, pulled }
-}
-
 /**
  * Fetch origin's base branch and fast-forward the local Live Version when possible.
  * Never disturbs the current branch or working tree; diverged/non-ff cases are left as-is.

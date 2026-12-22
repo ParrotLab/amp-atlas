@@ -51,12 +51,6 @@ interface GitStatus {
   isClean: boolean
 }
 
-interface GitBranches {
-  current: string
-  all: string[]
-  branches: Record<string, { name: string; current: boolean; label: string }>
-}
-
 interface GitLogEntry {
   hash: string
   date: string
@@ -68,7 +62,8 @@ interface ElectronAPI {
   fs: {
     readDirectory: (path: string) => Promise<FsResult<FileEntry>>
     readFile: (path: string) => Promise<FsResult>
-    writeFile: (path: string, content: string) => Promise<{ ok: boolean; error?: string }>
+    /** With `expected`, a file that says anything else is left alone, and `changed` is what it says now. */
+    writeFile: (path: string, content: string, expected?: string) => Promise<{ ok: boolean; error?: string; changed?: string; gone?: boolean }>
     stat: (path: string) => Promise<FsResult>
     watch: (path: string) => Promise<{ ok: boolean; error?: string }>
     unwatch: () => Promise<{ ok: boolean }>
@@ -85,9 +80,7 @@ interface ElectronAPI {
   }
   git: {
     status: (repoPath: string) => Promise<{ ok: boolean; error?: string; status?: GitStatus }>
-    branches: (repoPath: string) => Promise<{ ok: boolean; error?: string; branches?: GitBranches }>
     log: (repoPath: string, maxCount?: number) => Promise<{ ok: boolean; error?: string; log?: GitLogEntry[] }>
-    draftChanges: (repoPath: string) => Promise<{ ok: boolean; error?: string; commits?: GitLogEntry[]; filesChanged?: string[] }>
     save: (repoPath: string, message: string) => Promise<{ ok: boolean; error?: string; summary?: { changes: number; insertions: number; deletions: number } }>
     publish: (repoPath: string) => Promise<{ ok: boolean; error?: string }>
     mergePR: (repoPath: string, prNumber: number) => Promise<{ ok: boolean; error?: string }>
@@ -101,10 +94,7 @@ interface ElectronAPI {
     createPR: (repoPath: string, title: string, body: string, reviewers: string[]) => Promise<{ ok: boolean; error?: string; url?: string; alreadyExists?: boolean }>
     convertPrToDraft: (repoPath: string, num: number) => Promise<{ ok: boolean; error?: string }>
     markPrReady: (repoPath: string, num: number) => Promise<{ ok: boolean; error?: string }>
-    createDraft: (repoPath: string, draftName: string) => Promise<{ ok: boolean; error?: string; branch?: string; pulled?: boolean }>
-    createDraftFromChanges: (repoPath: string, draftName: string) => Promise<{ ok: boolean; error?: string; branch?: string }>
     listAdoptableBranches: (repoPath: string) => Promise<{ ok: boolean; error?: string; branches: { name: string; isRemoteOnly: boolean }[] }>
-    switchBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string }>
     deleteBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string; unsaved?: boolean }>
     discard: (repoPath: string) => Promise<{ ok: boolean; error?: string }>
     prStatus: (repoPath: string) => Promise<{ ok: boolean; hasPR: boolean; unknown?: boolean; pr?: { number: number; title: string; url: string; state: string; draft: boolean; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; requestedReviewers: string[]; reviewers: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; body: string } }>

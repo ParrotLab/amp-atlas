@@ -13,8 +13,8 @@
 
 .file-viewer-content {
   width: 100%;
-  max-width: 720px;
-  padding: 48px 40px 0;
+  max-width: 880px;
+  padding: 24px 40px 0;
   overflow-wrap: break-word;
   word-break: break-word;
   /* Fill the column so the editor (below) can grow and stay clickable to the bottom */
@@ -47,25 +47,11 @@
   .file-viewer-content { transition: none; }
 }
 
-.file-viewer-header-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-
 .file-viewer-breadcrumb {
   font-size: 12px;
   color: #B5B1AC;
   font-family: var(--font-mono);
   line-height: 1.5;
-}
-
-.file-viewer-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
 }
 
 .file-viewer-icon-btn {
@@ -98,58 +84,10 @@
   color: #8B2BFF;
 }
 
-.file-viewer-meta {
-  font-size: 13px;
-  color: #B5B1AC;
-  margin-bottom: 24px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #EDE8E2;
-  display: flex;
-  gap: 8px;
-}
-
 .file-viewer-unsaved {
   color: #C47A0A;
   font-weight: 500;
 }
-
-.file-viewer-readonly {
-  color: #B5B1AC;
-  font-weight: 500;
-  font-style: italic;
-}
-
-.file-viewer-saving {
-  color: #8E8B87;
-  font-weight: 500;
-}
-
-.file-viewer-saved {
-  color: #16A34A;
-  font-weight: 500;
-}
-
-.file-viewer-title {
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  margin-bottom: 8px;
-  color: #1a1a2e;
-  margin-bottom: 24px;
-}
-
-/* Editable title (drafts) — looks identical to the static title, edits inline */
-.file-viewer-title-input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: inherit;
-  padding: 0;
-  display: block;
-}
-.file-viewer-title-input::placeholder { color: #C4BFB9; }
 
 .file-viewer-empty {
   display: flex;
@@ -378,7 +316,7 @@
   background: #F3ECFF; border: 1px solid #E0CCFF; border-radius: 10px;
   font-size: 12px; color: #4A2E7A;
 }
-.file-updated-actions { display: flex; gap: 6px; }
+.file-updated-actions { display: flex; flex: none; gap: 6px; }
 .file-updated-actions button {
   padding: 4px 12px; font-size: 12px; font-weight: 500; border-radius: 6px;
   border: none; cursor: pointer; font-family: inherit; background: #8B2BFF; color: #fff;

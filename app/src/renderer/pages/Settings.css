@@ -1,30 +1,8 @@
 .settings-page {
   overflow-y: auto;
   height: 100%;
-  background: #F5F0EB;
+  background: var(--at-canvas);
   padding-top: 52px;
-}
-
-.settings-inner {
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 0 48px 80px;
-}
-
-.settings-header {
-  margin-bottom: 36px;
-}
-
-.settings-title {
-  font-size: 26px;
-  font-weight: 700;
-  color: #1a1a2e;
-  margin-bottom: 4px;
-}
-
-.settings-subtitle {
-  font-size: 14px;
-  color: #8E8B87;
 }
 
 .settings-section {
@@ -174,29 +152,6 @@
 .settings-btn.danger:hover {
   background: #FEF2F2;
 }
-
-/* Info cards */
-.settings-info-card {
-  padding: 18px 20px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-}
-
-.settings-info-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #8E8B87;
-  margin-bottom: 4px;
-}
-
-.settings-info-value {
-  font-size: 14px;
-  color: #1a1a2e;
-  font-weight: 500;
-}
-
-.settings-diagnostics-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 
 .settings-btn.subtle { color: #6b6966; background: transparent; }
 .settings-btn.subtle:hover { color: #3b2a44; background: rgba(0,0,0,0.04); }

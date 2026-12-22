@@ -7,7 +7,6 @@ import type { NewItemKind } from '../utils/newItem'
 import AddMenu from './AddMenu'
 import ArrangeFiles, { arrangementName } from './ArrangeFiles'
 import type { SystemContents } from './useSystemContents'
-import '../components/FileTree.css'
 import './FileList.css'
 
 interface FileListProps {
@@ -182,7 +181,7 @@ export default function FileList(p: FileListProps) {
   return (
     <>
       <div className="file-tree-toolbar">
-        <button className="tree-tool-btn" title="Search files  ⌘K" aria-label="Search files" onClick={p.onSearch}><SearchIcon size={17} /></button>
+        <button className="tree-tool-btn" title="Search files  ⌘P" aria-label="Search files" onClick={p.onSearch}><SearchIcon size={17} /></button>
         <span className="file-list-arrangement">{arrangementName(setting.arrangement)}</span>
         <ArrangeFiles />
         <AddMenu onNewItem={p.onNewItem} onNewFile={ifDraft(() => p.onNewFile())} />

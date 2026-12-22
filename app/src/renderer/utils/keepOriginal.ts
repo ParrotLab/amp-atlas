@@ -13,8 +13,8 @@ import { diffIndices } from 'node-diff3'
  */
 export function keepOriginal(original: string, before: string, after: string): string {
   // The editor keeps an empty line at the end to type on. It isn't part of the file.
-  const base = plainForm(before.trimEnd())
-  const edited = plainForm(after.trimEnd())
+  const base = plainForm(before.trimEnd(), original)
+  const edited = plainForm(after.trimEnd(), original)
   if (base === edited) return original
   return patch(splitLines(original), splitLines(base), splitLines(edited), (o, b, e) =>
     patch(splitWords(o), splitWords(b), splitWords(e), (_o, _b, words) => words))
@@ -123,16 +123,17 @@ const splitWords = (text: string): string[] => text.match(/<[^<>\n]+>|[\p{L}\p{N
 
 /**
  * Undo three habits of the editor, so the text is closer to what people write. It pads table columns
- * to line up, so one longer cell would change every row. It writes a bare address as a link to itself.
+ * to line up, so one longer cell would change every row. It writes a bare address as a link to itself,
+ * which is only undone when the file didn't have it that way.
  * And it writes an empty line as `&nbsp;`.
  */
-function plainForm(markdown: string): string {
+function plainForm(markdown: string, original: string): string {
   let inCode = false
   return markdown.split('\n').map(line => {
     if (/^\s*(```|~~~)/.test(line)) inCode = !inCode
     if (inCode) return line
     if (line === '&nbsp;') return ''
-    const plain = line.replace(/\[([^[\]\s]+)\]\((?:mailto:)?\1\)/g, '$1')
+    const plain = line.replace(/\[([^[\]\s]+)\]\((?:mailto:)?\1\)/g, (link, address: string) => original.includes(link) ? link : address)
     if (!/^\s*\|.*\|\s*$/.test(plain)) return plain
     if (/^[\s|:-]+$/.test(plain) && plain.includes('--')) return plain.replace(/-{3,}/g, '---').replace(/ +/g, '')
     return plain.replace(/ {2,}\|/g, ' |').replace(/\| {2,}(?=\S)/g, '| ')

@@ -6,7 +6,6 @@ import { ShieldIcon } from '../components/SystemIcons'
 import { signOut } from '../utils/signOut'
 import { useSignIn } from '../hooks/useSignIn'
 import Pill from '../ui/Pill'
-import { setNewLook } from '../utils/newLook'
 import { PersonShape } from '../ui/Shapes'
 import ConnectClaude from './ConnectClaude'
 import './Welcome.css'
@@ -187,9 +186,6 @@ export function GetSystems({ membership, progress, onRetry, onOpen }: GetSystems
   )
 }
 
-/** Goes away with the new look's switch. Until then, nobody should get stuck behind it. */
-const OldLook = () => <div><button className="welcome-link" onClick={() => setNewLook(false)}>Go back to the old look</button></div>
-
 function NoCompany({ login, onCheck }: { login: string; onCheck: () => Promise<void> }) {
   const [copied, setCopied] = useState(false)
   const [checking, setChecking] = useState(false)
@@ -214,7 +210,6 @@ function NoCompany({ login, onCheck }: { login: string; onCheck: () => Promise<v
         <small>Atlas checks again every minute and lets you in as soon as you’re added.</small>
         <Button variant="primary" disabled={checking} onClick={() => void check()}>{checking ? 'Checking…' : 'Check again'}</Button>
       </div>
-      <OldLook />
     </Frame>
   )
 }
@@ -227,7 +222,6 @@ function Problem({ title, intro, details = [], onCheck }: { title: string; intro
         <small>Atlas checks again every minute.</small>
         <Button variant="primary" onClick={() => void onCheck()}>Check again</Button>
       </div>
-      <OldLook />
     </Frame>
   )
 }

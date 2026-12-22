@@ -1,3 +1,13 @@
+import { diff3Merge } from 'node-diff3'
+
+const splitLines = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+$/g) ?? []
+
+/** Two people's changes to the same file in one text, or null when they changed the same lines. */
+export function keepBoth(before: string, theirs: string, mine: string): string | null {
+  const parts = diff3Merge(splitLines(theirs), splitLines(before), splitLines(mine), { excludeFalseConflicts: true })
+  return parts.every(p => p.ok) ? parts.flatMap(p => p.ok ?? []).join('') : null
+}
+
 export type ReconcileDecision = 'ignore' | 'reload' | 'prompt'
 
 /**

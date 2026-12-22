@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mkdtempSync, existsSync, writeFileSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { ensureDir, createFile, move, del, listFolders, listFiles } from '../fsops'
+import { ensureDir, createFile, move, del, listFolders, listFiles, replaceFile } from '../fsops'
 
 function tmp(): string { return mkdtempSync(join(tmpdir(), 'amp-fs-')) }
 
@@ -48,6 +48,17 @@ describe('fsops', () => {
     expect(folders).toContain('work/x')
     expect(folders).toContain('reference')
     expect(folders.some(f => f.startsWith('.git'))).toBe(false)
+  })
+
+  it('replaceFile writes only over the text it was told to expect', async () => {
+    const d = tmp()
+    const f = join(d, 'plan.md')
+    writeFileSync(f, 'one')
+    expect(replaceFile(f, 'two', 'one')).toEqual({ ok: true })
+    expect(replaceFile(f, 'three', 'one')).toEqual({ ok: false, changed: 'two' })
+    expect(readFileSync(f, 'utf-8')).toBe('two')
+    expect(replaceFile(join(d, 'gone.md'), 'x', 'y')).toEqual({ ok: false, gone: true })
+    expect(existsSync(join(d, 'gone.md'))).toBe(false)
   })
 
   it('listFiles returns nested files (relative), excluding hidden dirs + node_modules', async () => {

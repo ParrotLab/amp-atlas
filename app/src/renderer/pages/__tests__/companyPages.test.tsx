@@ -18,7 +18,9 @@ import Work from '../Work'
 import { createFakeApi, folderOf, ROOT } from './fakeApi'
 
 const DAY = 86_400_000
-const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString()
+// One moment for all of them, so things from the same day keep their order.
+const NOW = Date.now()
+const ago = (days: number) => new Date(NOW - days * DAY).toISOString()
 const COUNT = '.claude/skills/baking__count-loaves-playbook/SKILL.md'
 
 const review = (number: number, title: string, author: string, more: object = {}) => ({

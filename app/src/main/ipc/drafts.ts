@@ -9,7 +9,7 @@ import {
 import { openRepo } from '../git'
 import type { ClashChoice } from '../../shared/drafts/liveUpdate'
 import { bringIn, ChangedAgainError, readClash, settleClash } from '../liveUpdates'
-import { createDraftFromMain, createDraftFromChanges, switchDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
+import { listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
 import { prepareRemoteAuth } from '../gitAuth'
 import { clearStaleIndexLock } from '../gitLock'
 import { logError } from '../logger'
@@ -105,72 +105,6 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  handleSystem('git:branches', async (repoPath) => {
-    try {
-      const git = openRepo(repoPath)
-      const isRepo = await git.checkIsRepo()
-      if (!isRepo) return { ok: false, error: 'This folder isn’t connected to your company.' }
-
-      const branches = await git.branch()
-      return {
-        ok: true,
-        branches: {
-          current: branches.current,
-          all: branches.all,
-          branches: Object.fromEntries(
-            Object.entries(branches.branches).map(([name, info]) => [
-              name,
-              { name: info.name, current: info.current, label: info.label }
-            ])
-          )
-        }
-      }
-    } catch (error) {
-      logError('git:branches', error)
-      return { ok: false, error: plainError(error) }
-    }
-  })
-
-  // Get commits in the current branch that aren't in main (i.e. what this draft adds)
-  handleSystem('git:draftChanges', async (repoPath) => {
-    try {
-      const git = openRepo(repoPath)
-      const status = await git.status()
-      const currentBranch = status.current
-      if (!currentBranch) return { ok: false, error: 'Open a draft first.' }
-      if (currentBranch === 'main' || currentBranch === 'master') {
-        return { ok: true, commits: [], filesChanged: [] }
-      }
-
-      // Find the base branch (main or master)
-      const branches = await git.branch()
-      const baseBranch = branches.all.includes('main') ? 'main' : branches.all.includes('master') ? 'master' : null
-      if (!baseBranch) return { ok: true, commits: [], filesChanged: [] }
-
-      // Get commits in current branch that aren't in base, excluding merge commits
-      const log = await git.log({ from: baseBranch, to: currentBranch, '--no-merges': null })
-      const commits = log.all
-        .map(entry => ({
-          hash: entry.hash.substring(0, 8),
-          date: entry.date,
-          message: entry.message,
-          author_name: entry.author_name
-        }))
-
-      // Get files changed between base and current
-      let filesChanged: string[] = []
-      try {
-        const diff = await git.diff(['--name-only', `${baseBranch}...${currentBranch}`])
-        filesChanged = diff.split('\n').filter(Boolean)
-      } catch { /* ignore */ }
-
-      return { ok: true, commits, filesChanged }
-    } catch (error) {
-      logError('git:draftChanges', error)
-      return { ok: false, error: plainError(error) }
-    }
-  })
-
   handleSystem('git:log', async (repoPath, maxCount: number = 20) => {
     try {
       const git = openRepo(repoPath)
@@ -220,38 +154,6 @@ export function registerDraftHandlers(): void {
       return { ok: true }
     } catch (error) {
       logError('publish', error)
-      return { ok: false, error: plainError(error) }
-    }
-  })
-
-  handleSystem('git:createDraft', async (repoPath, draftName: string) => {
-    try {
-      const { branch, pulled } = await createDraftFromMain(repoPath, draftName, tokenStore().getToken() ?? undefined)
-      return { ok: true, branch, pulled }
-    } catch (error) {
-      logError('git:createDraft', error)
-      return { ok: false, error: plainError(error) }
-    }
-  })
-
-  // Plain checkout — the renderer resolves any unsaved edits (Save-or-Discard) first; no silent stash.
-  handleSystem('git:switchBranch', async (repoPath, branch: string) => {
-    try {
-      await switchDraft(repoPath, safeBranch(branch))
-      return { ok: true, branch }
-    } catch (error) {
-      logError('git:switchBranch', error)
-      return { ok: false, error: plainError(error) }
-    }
-  })
-
-  // Move uncommitted edits made on the Live Version into a new draft (Flow 2).
-  handleSystem('git:createDraftFromChanges', async (repoPath, draftName: string) => {
-    try {
-      const { branch } = await createDraftFromChanges(repoPath, draftName)
-      return { ok: true, branch }
-    } catch (error) {
-      logError('git:createDraftFromChanges', error)
       return { ok: false, error: plainError(error) }
     }
   })

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useToast } from '../components/Toast'
 import { logCrumb } from '../utils/breadcrumb'
 import { humanize } from '../utils/draftName'
@@ -26,10 +25,8 @@ interface NewDraft { ok: boolean; error?: string; branch?: string; folder?: stri
 
 /** Saving, discarding, and moving between the Live Version and drafts. */
 export function useDraftActions({ systemId, version, status, tabs, ask, flush, resetTree }: Options) {
-  const { home, rootPath, ownFolders } = version
+  const { home, rootPath } = version
   const { showToast } = useToast()
-  // An action waiting for the user to save or discard their edits first.
-  const [pending, setPending] = useState<null | (() => Promise<void>)>(null)
 
   // "Save" = git add + commit. File edits are already written to disk by the editor's autosave.
   const save = async () => {
@@ -62,24 +59,6 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     })
   }
 
-  // Run `action`, but if there are unsaved edits in a draft, prompt Save/Discard first. A draft in
-  // its own folder keeps its unsaved edits, so there is nothing to ask.
-  const guarded = (action: () => Promise<void>) => {
-    if (status.isDirty && !status.isMain && !ownFolders) setPending(() => action)
-    else void action()
-  }
-  const resolvePending = async (mode: 'save' | 'discard' | 'cancel') => {
-    const action = pending
-    setPending(null)
-    if (!action || mode === 'cancel') return
-    if (mode === 'save') {
-      await window.api.git.save(rootPath, `Updated ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)
-    } else {
-      await window.api.git.discard(rootPath)
-    }
-    await action()
-  }
-
   const doSwitch = async (branchName: string): Promise<boolean> => {
     if (!rootPath) return false
     await flush()
@@ -91,7 +70,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     if (!result.ok) {
       showToast(`Couldn’t open that version. ${result.error}`)
       await status.refresh()
-      if (ownFolders) await tabs.restore(status.branch)
+      await tabs.restore(status.branch)
       return false
     }
     const onMain = isLive(branchName)
@@ -108,20 +87,18 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     await tabs.restore(branchName)   // reopen the tabs last used on the branch we switched to
     return true
   }
-  const switchTo = (branchName: string) => guarded(async () => { await doSwitch(branchName) })
+  const switchTo = (branchName: string) => { void doSwitch(branchName) }
 
   // Archive = mark archived in the registry (keep the branch); switch off it first if current.
-  const doArchive = (branchName: string) => guarded(async () => {
+  const doArchive = async (branchName: string) => {
     if (!systemId) return
     if (status.branch === branchName && !await doSwitch('main')) return
-    if (ownFolders) {
-      const away = await window.api.drafts.putAway(home, branchName)
-      if (!away.ok) { showToast(`Couldn’t archive the draft. ${away.error}`); return }
-    }
+    const away = await window.api.drafts.putAway(home, branchName)
+    if (!away.ok) { showToast(`Couldn’t archive the draft. ${away.error}`); return }
     setDraftState(systemId, branchName, 'archived')
     status.refreshDrafts()
     showToast(`Archived "${humanize(branchName)}".`)
-  })
+  }
   const archive = (branchName: string) => ask({
     title: 'Archive this draft?',
     message: `“${humanize(branchName)}” will move out of your drafts and won’t be editable in Atlas anymore. Nothing is deleted — it stays on your computer, and you can add it back anytime from “Add existing work…”.`,
@@ -138,10 +115,10 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     version.show(branch, folder)
   }
 
-  const doCreate = async (name: string) => {
+  const create = async (name: string) => {
     if (!rootPath) return
     await flush()
-    const result: NewDraft = ownFolders ? await window.api.drafts.create(home, name) : await window.api.git.createDraft(rootPath, name)
+    const result: NewDraft = await window.api.drafts.create(home, name)
     if (!result.ok || !result.branch) { showToast(`Couldn’t create the draft. ${result.error}`); return }
     logCrumb(`created draft "${name.trim()}"`)
     // Store the user's original name (keeps capitalization); keep tabs open so they
@@ -153,7 +130,6 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     status.refreshDrafts()
     if (result.pulled === false) showToast('Draft created. Atlas couldn’t check for newer published changes first.')
   }
-  const create = async (name: string) => guarded(() => doCreate(name))
 
   /**
    * Create a draft in its own folder that already has something in it. `fill` writes the files and
@@ -175,7 +151,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
   /** Move edits made directly on the Live Version into a new draft. */
   const createFromChanges = async (name: string) => {
     if (!rootPath) return
-    const result: NewDraft = ownFolders ? await window.api.drafts.moveChanges(home, name) : await window.api.git.createDraftFromChanges(rootPath, name)
+    const result: NewDraft = await window.api.drafts.moveChanges(home, name)
     if (!result.ok || !result.branch) { showToast(`Couldn’t move your changes into a draft. ${result.error}`); return }
     if (systemId) registerDraft(systemId, result.branch, humanize(result.branch))
     if (result.folder) showNew(result.branch, result.folder)
@@ -185,7 +161,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     status.refreshDrafts()
   }
 
-  return { save, discard, switchTo, archive, create, createWith, createFromChanges, isWaiting: !!pending, resolvePending }
+  return { save, discard, switchTo, archive, create, createWith, createFromChanges }
 }
 
 export type DraftActions = ReturnType<typeof useDraftActions>

@@ -21,7 +21,7 @@ export interface CompanyNow {
   sync: () => Promise<void>
 }
 export const CompanyContext = createContext<CompanyNow | null>(null)
-/** Null in the old look, which doesn't know about companies. */
+/** Null outside the company's screens. */
 export const useCompanyNow = (): CompanyNow | null => useContext(CompanyContext)
 
 /** Where the person stands with their company, and the copies of its systems on this computer. */

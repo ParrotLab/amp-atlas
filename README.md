@@ -33,7 +33,7 @@ That's why it's open source. **Use it, fork it and make it your own, or contribu
 
 ## Run it
 
-Atlas is open source — you run it from the source, so it's yours, not an app we install for you. It works on **macOS, Windows, and Linux**. You'll need [Node.js](https://nodejs.org) 18+ and git:
+Atlas is open source — you run it from the source, so it's yours, not an app we install for you. It works on **macOS, Windows, and Linux**. You'll need [Node.js](https://nodejs.org) 22.12+ and git:
 
 ```bash
 git clone https://github.com/ParrotLab/amp-atlas.git

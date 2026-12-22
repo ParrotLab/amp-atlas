@@ -26,7 +26,10 @@ export function registerServerHandlers(server: Server, getWindow: () => BrowserW
     if (event.event === 'inbox' && event.data.arrived) notify(event.data.arrived)
   }
 
-  let listening: { stop: () => void } | null = null
-  handle('server:listen', () => { listening ??= listenLive({ connect: server.live, onEvent: hear }) })
+  let listening: ReturnType<typeof listenLive> | null = null
+  handle('server:listen', () => {
+    if (listening) listening.tryNow()
+    else listening = listenLive({ connect: server.live, onEvent: hear })
+  })
   return { stopListening: () => { listening?.stop(); listening = null } }
 }

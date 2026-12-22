@@ -93,10 +93,10 @@ export interface Agent {
   playbooks: string[]
   tools: string[]
   paused: Paused | null
+  /** Atlas's own playbook-runner, which has no file, so `path` is empty. */
+  builtIn?: true
   /** Left out for people who can't see runs. */
   lastRun?: RunSummary | null
-  /** Comes with Atlas, so it has no file and its path is empty. */
-  builtIn?: true
   /** Admins only. */
   model?: string | null
   budgetUsd?: number | null
@@ -126,10 +126,10 @@ export interface Job {
   retries: number
   /** Why this job can't run as it's written. */
   problem: string | null
+  /** When its schedule starts it next. Null without a schedule, and while it can't start. */
+  nextAt: string | null
   paused: Paused | null
   lastRun: RunSummary | null
-  /** Null without a schedule, and while it can't start. */
-  nextAt: string | null
   /** Admins only. */
   budgetUsd?: number | null
 }
@@ -162,7 +162,7 @@ export interface RunSummary {
   startedAt: string | null
   endedAt: string | null
   error: string | null
-  /** Where the run was recorded: atlas, or an import such as airtable. */
+  /** What recorded it: atlas, schedule, a trigger such as “slack-key:slack”, or an import such as airtable. */
   source: string
   /** Admins only. */
   usage?: Usage
@@ -381,6 +381,27 @@ export interface SystemMetrics {
   values: MetricValue[]
 }
 
+// Live updates -------------------------------------------------------------------------------
+
+/**
+ * GET /v1/live, a stream of server-sent events. Read it with fetch, because it needs the sign-in
+ * header. Each message has an `event` name and JSON `data`, and only holds what this person may see.
+ *
+ * hello         sent first, every time. Anything may have changed while the app wasn't connected, so read again
+ * inbox         something in their inbox changed. `arrived` is set when they were just asked, for a notification
+ * run           a run started, moved to another step or ended (managers and admins)
+ * changed       read this part again
+ * signed-out    sign in again. The stream ends
+ *
+ * A line that starts with a colon arrives every 25 seconds. After a minute without one, connect again.
+ */
+export type LiveEvent =
+  | { event: 'hello'; data: { needsMe: number; fyi: number } }
+  | { event: 'inbox'; data: { item: string; needsMe: number; fyi: number; arrived: InboxItem | null } }
+  | { event: 'run'; data: RunSummary }
+  | { event: 'changed'; data: { what: 'system' | 'metrics' | 'settings' | 'stop'; system: string | null } }
+  | { event: 'signed-out'; data: Record<string, never> }
+
 // For systems, not people. These use a service key --------------------------------------------
 
 /** POST /v1/report/metrics */
@@ -422,21 +443,3 @@ export interface StartRequest {
   /** What the agent should know about this one, in words. */
   request?: string
 }
-
-// Live updates -------------------------------------------------------------------------------
-
-/**
- * GET /v1/live is a stream of server-sent events, read with the usual sign-in header. `hello` comes
- * first on every connection: read everything again then. A line starting with a colon arrives every
- * 25 seconds. After a minute without one, connect again.
- */
-export type LiveEvent =
-  | { event: 'hello'; data: { needsMe: number; fyi: number } }
-  /** `arrived` is only set when this person was just asked. */
-  | { event: 'inbox'; data: { item: string; needsMe: number; fyi: number; arrived: InboxItem | null } }
-  /** Managers and admins. */
-  | { event: 'run'; data: RunSummary }
-  /** Read that part again. */
-  | { event: 'changed'; data: { what: 'system' | 'metrics' | 'settings' | 'stop'; system: string | null } }
-  /** Ends the stream. */
-  | { event: 'signed-out'; data: Record<string, never> }

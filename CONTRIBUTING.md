@@ -17,7 +17,7 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) first — it applies to ev
 
 ## Development setup
 
-**Prerequisites:** Node 18 or later, git, and a GitHub account.
+**Prerequisites:** Node 22.12 or later, git, and a GitHub account.
 
 ```bash
 # Fork the repo on GitHub, then:

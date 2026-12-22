@@ -23,7 +23,10 @@ export function useLive(): void {
         copies = false
       }, TOGETHER)
     })
-    void window.api.server.listen()
     return () => { clearTimeout(timer); stop() }
   }, [])
+
+  // The server's address is in the company's settings, so a look at those can be what makes this possible.
+  const updatedAt = now?.updatedAt
+  useEffect(() => { void window.api.server.listen() }, [updatedAt])
 }

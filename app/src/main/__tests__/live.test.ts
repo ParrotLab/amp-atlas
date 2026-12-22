@@ -24,7 +24,7 @@ describe('staying connected', () => {
     return new Response(new ReadableStream<Uint8Array>({ start: c => { open.push(c); signal.addEventListener('abort', () => { try { c.error(new Error('gone')) } catch { /* closed */ } }) } }))
   })
   const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms)
-  let live: { stop: () => void }
+  let live: ReturnType<typeof listenLive>
   beforeEach(async () => {
     vi.useFakeTimers()
     open = []; signals = []; heard = []
@@ -47,6 +47,22 @@ describe('staying connected', () => {
     expect(signals[1].aborted).toBe(true)
     await pass(10_000)
     expect(connect).toHaveBeenCalledTimes(3)
+  })
+
+  it('tries right away when asked, unless it’s already connected', async () => {
+    live.tryNow()
+    await pass(0)
+    expect(connect).toHaveBeenCalledTimes(1)
+    connect.mockResolvedValueOnce(null)
+    open[0].close()
+    await pass(5_000)
+    expect(connect).toHaveBeenCalledTimes(2)
+    live.tryNow()
+    await pass(0)
+    expect(connect).toHaveBeenCalledTimes(3)
+    say(HELLO)
+    await pass(0)
+    expect(heard).toEqual(['hello'])
   })
 
   it('waits longer each time while the server is down, and stops when told to', async () => {

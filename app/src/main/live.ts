@@ -32,13 +32,14 @@ export interface LiveDeps {
 }
 
 /** Hears from the company's server as things happen, and connects again whenever that stops. */
-export function listenLive({ connect, onEvent }: LiveDeps): { stop: () => void } {
+export function listenLive({ connect, onEvent }: LiveDeps): { stop: () => void; tryNow: () => void } {
   let stopped = false
   let wait = SOONEST
   let current: AbortController | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const listen = async (): Promise<void> => {
+    timer = undefined
     const connection = new AbortController()
     current = connection
     let quiet = setTimeout(() => connection.abort(), QUIET)
@@ -63,5 +64,14 @@ export function listenLive({ connect, onEvent }: LiveDeps): { stop: () => void }
     }
   }
   void listen()
-  return { stop: () => { stopped = true; clearTimeout(timer); current?.abort() } }
+  return {
+    stop: () => { stopped = true; clearTimeout(timer); current?.abort() },
+    /** Don't wait for the next try. Does nothing while it's connected. */
+    tryNow: () => {
+      if (stopped || !timer) return
+      clearTimeout(timer)
+      wait = SOONEST
+      void listen()
+    },
+  }
 }

@@ -1,0 +1,351 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import yaml from 'js-yaml'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import type { Role } from '../../../shared/api/types'
+import { ToastProvider } from '../../components/Toast'
+import { CompanyContext } from '../../hooks/useCompany'
+import { forgetEverySystem } from '../../hooks/useEverySystem'
+import { forgetServer } from '../../hooks/useServer'
+import { forgetWork } from '../../hooks/useWork'
+import RunPage from '../../operations/RunPage'
+import { toCsv } from '../../operations/csv'
+import { saveSystems } from '../../utils/systemStore'
+import AgentPage from '../AgentPage'
+import Home from '../Home'
+import Inbox from '../Inbox'
+import Operations from '../Operations'
+import { createFakeApi, ROOT } from './fakeApi'
+import { createFakeServer, ORDERS, ORDERS_ABOUT, PEOPLE, TEAM } from './fakeServer'
+
+let api: ReturnType<typeof createFakeApi>['api']
+let world: ReturnType<typeof createFakeApi>['world']
+let server: ReturnType<typeof createFakeServer>
+
+beforeEach(() => {
+  localStorage.clear()
+  forgetEverySystem(); forgetWork(); forgetServer()
+  Element.prototype.scrollIntoView = () => {}
+  saveSystems([{ id: 'demo', name: 'Orders', folderPath: ROOT, icon: 'book', gradient: '' }])
+  ;({ api, world } = createFakeApi())
+  Object.assign(world.branches.main, ORDERS)
+  const read = api.system.read.getMockImplementation()!
+  api.system.read.mockImplementation(async folder => ({ ...await read(folder), id: 'orders', about: ORDERS_ABOUT }) as never)
+  api.company.team.mockResolvedValue(TEAM)
+  api.auth.identity.mockResolvedValue({ identity: { login: PEOPLE.morgan.login, name: PEOPLE.morgan.name, avatarUrl: '' } })
+  ;(window as unknown as { api: unknown }).api = api
+})
+afterEach(cleanup)
+
+const Where = () => { const { pathname, search } = useLocation(); return <output aria-label="Address">{pathname + search}</output> }
+const where = () => screen.getByLabelText('Address').textContent
+const asked = (call: string) => server.ask.mock.calls.filter(([name]) => name === call).map(([, ...args]) => args)
+
+function open(path: string, role: Role = 'admin', connected = true) {
+  server = createFakeServer({ role })
+  if (connected) api.server.ask = server.ask as never
+  const membership = { repo: '', company: 'Larkspur Bakery', person: { login: PEOPLE.morgan.login, name: PEOPLE.morgan.name, role }, systems: [{ id: 'orders', name: 'Orders', repo: '', color: '#A34A00', subSystems: 2, manager: '' }], closed: [] }
+  render(
+    <CompanyContext value={{ membership, progress: null, updating: false, updatedAt: null, sync: vi.fn() }}>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/inbox/:itemId?" element={<Inbox />} />
+            <Route path="/operations/:tab?" element={<Operations />} />
+            <Route path="/operations/runs/:runId" element={<RunPage />} />
+            <Route path="/agent/:systemId/:agentId" element={<AgentPage />} />
+            <Route path="*" element={null} />
+          </Routes>
+          <Where />
+        </MemoryRouter>
+      </ToastProvider>
+    </CompanyContext>,
+  )
+}
+const list = async () => within(await screen.findByRole('region', { name: 'Inbox list' }))
+const titles = async () => (await list()).queryAllByRole('button').flatMap(b => b.className.startsWith('inbox-row') ? b.querySelector('b')!.textContent : [])
+const detail = async (name: string | RegExp) => within(await screen.findByRole('region', { name }))
+const press = (key: string) => fireEvent.keyDown(document.body, { key })
+const rows = async (name: string) => within(await screen.findByRole('table', { name })).getAllByRole('row').slice(1).map(r => r.textContent)
+
+describe('the inbox', () => {
+  it('has what needs an answer, what’s only news, and what’s done', async () => {
+    open('/inbox')
+    await waitFor(async () => expect(await titles()).toEqual(['Send a reply about the late birthday cake', 'Which flour should the count use?', 'Sign the new mill agreement', '“Refund order 1038” didn’t work']))
+    expect(await (await list()).findByText('Orders › Customer care · Care agent')).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: 'FYI 2' }))
+    await waitFor(async () => expect(await titles()).toContain('The spring menu is ready to read'))
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(await (await detail(/holiday hours/)).findByText('Sent to 24 people.')).toBeTruthy()
+    expect((await detail(/holiday hours/)).queryByRole('button', { name: /Approve/ })).toBeNull()
+  })
+
+  it('moves with j and k, and e closes only what doesn’t need an answer', async () => {
+    open('/inbox')
+    await detail(/late birthday cake/)
+    press('e')
+    expect(await screen.findByText(/needs a decision/)).toBeTruthy()
+    expect(asked('decide')).toEqual([])
+    press('j'); press('j')
+    await detail('Sign the new mill agreement')
+    press('k')
+    await detail(/Which flour/)
+    press('j')
+    await detail('Sign the new mill agreement')
+    press('e')
+    await waitFor(() => expect(asked('decide')).toEqual([['todo', { action: 'done' }]]))
+    // On to the next one, and this one is gone.
+    await detail(/didn’t work/)
+    await waitFor(async () => expect(await titles()).not.toContain('Sign the new mill agreement'))
+  })
+
+  it('leaves the keys alone while someone types', async () => {
+    open('/inbox')
+    await userEvent.type(await (await detail(/late birthday cake/)).findByLabelText(/Note to the agent/), 'jeek')
+    expect(where()).toBe('/inbox')
+    expect(asked('decide')).toEqual([])
+  })
+
+  it('approves an action exactly as shown, or with what was changed', async () => {
+    open('/inbox/approve')
+    const it = await detail(/late birthday cake/)
+    expect(it.getByText('Goes to 1 person')).toBeTruthy()
+    expect(it.getByText(/The next delivery is on us/)).toBeTruthy()
+    expect(it.getByText('casey@larkspur.example')).toBeTruthy()
+    await userEvent.click(it.getByRole('button', { name: 'Edit first' }))
+    await userEvent.type(it.getByLabelText('Subject'), ' (sorry)')
+    expect(it.queryByLabelText(/^To/)).toBeNull() // who it goes to can't be changed
+    await userEvent.click(it.getByRole('button', { name: 'Approve with your changes' }))
+    await waitFor(() => expect(asked('decide')).toEqual([['approve', { action: 'approve', edits: { subject: 'Your birthday cake (sorry)' } }]]))
+  })
+
+  it('sends an action back only with a note', async () => {
+    open('/inbox/approve')
+    const it = await detail(/late birthday cake/)
+    await userEvent.click(it.getByRole('button', { name: 'Send back with a note' }))
+    expect(asked('decide')).toEqual([])
+    await userEvent.type(it.getByLabelText(/Note to the agent/), 'Say when it will arrive')
+    await userEvent.click(it.getByRole('button', { name: 'Send back with a note' }))
+    await waitFor(() => expect(asked('decide')).toEqual([['approve', { action: 'reject', text: 'Say when it will arrive' }]]))
+  })
+
+  it('answers a question with one of the choices or in other words', async () => {
+    open('/inbox/question')
+    const it = await detail(/Which flour/)
+    expect((it.getByRole('button', { name: 'Send answer' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.click(it.getByRole('radio', { name: 'White' }))
+    await userEvent.type(it.getByLabelText(/your own words/), 'Only the rye')
+    expect((it.getByRole('radio', { name: 'White' }) as HTMLInputElement).checked).toBe(false)
+    await userEvent.click(it.getByRole('button', { name: 'Send answer' }))
+    await waitFor(() => expect(asked('decide')).toEqual([['question', { action: 'answer', text: 'Only the rye' }]]))
+  })
+
+  it('says who was faster, and shows what they decided', async () => {
+    open('/inbox/issue')
+    await detail(/didn’t work/)
+    const real = server.ask.getMockImplementation()!
+    server.ask.mockImplementation(async (name, ...args) => {
+      if (name !== 'decide') return real(name, ...args)
+      Object.assign(server.items.find(i => i.id === 'issue')!, { status: 'done', actions: [], decision: { action: 'resolve', text: null, by: PEOPLE.riley, at: new Date().toISOString() } })
+      return { ok: false, reason: 'already_decided', error: 'Riley Ash already closed this.' }
+    })
+    await userEvent.click((await detail(/didn’t work/)).getByRole('button', { name: 'Run it again' }))
+    expect(await screen.findByText('Riley Ash already closed this.')).toBeTruthy()
+    expect(await (await detail(/didn’t work/)).findByText('Riley Ash closed this')).toBeTruthy()
+  })
+
+  it('marks all the news read', async () => {
+    open('/inbox')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark all FYI read' }))
+    expect(await screen.findByText('Marked 2 updates as read.')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark all FYI read' })).toBeNull())
+    expect(server.items.filter(i => i.status === 'open' && i.type !== 'notice')).toHaveLength(4)
+  })
+
+  it('shows a run’s steps only to people who may see runs', async () => {
+    open('/inbox/approve')
+    expect(await (await detail('What happened so far')).findByText('Used Desk mail, 2 times')).toBeTruthy()
+    cleanup(); forgetServer()
+    open('/inbox/approve', 'user')
+    await detail(/late birthday cake/)
+    expect(asked('run')).toEqual([])
+    expect(screen.queryByText('What happened so far')).toBeNull()
+  })
+
+  it('has the drafts to review when there’s no server, and says what’s missing', async () => {
+    api.git.listPRs.mockResolvedValue({ ok: true, prs: [{
+      number: 4, title: 'Open at 8', body: '', draft: false, author: { login: 'larkspur-riley', name: 'Riley Ash' }, headRefName: 'draft/open', reviewState: 'in_review', requestedReviewers: [PEOPLE.morgan.login],
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), files: ['readmes/guide.md'], changedFiles: 1, reviewDetails: [], url: '',
+    }] })
+    open('/inbox', 'manager', false)
+    await waitFor(async () => expect(await titles()).toEqual(['Open at 8']))
+    expect((await list()).getByText(/Only drafts for now/)).toBeTruthy()
+    const it = await detail('Open at 8')
+    await userEvent.click(await screen.findByRole('button', { name: /guide/i }))
+    expect(await screen.findByText('Open at 8.')).toBeTruthy()
+    await userEvent.click(it.getByRole('button', { name: 'Approve' }))
+    await waitFor(() => expect(api.git.reviewPR).toHaveBeenCalledWith(ROOT, 4, 'approve', ''))
+  })
+
+  it('reviews a draft from the server on GitHub first, then tells the server', async () => {
+    api.git.listPRs.mockResolvedValue({ ok: true, prs: [{
+      number: 4, title: 'Open at 8', body: '', draft: false, author: { login: 'larkspur-riley', name: 'Riley Ash' }, headRefName: 'draft/open', reviewState: 'in_review', requestedReviewers: [],
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), files: ['readmes/guide.md'], changedFiles: 1, reviewDetails: [], url: '',
+    }] })
+    open('/inbox/draft')
+    server.add('draft', 'Open at 8', { type: 'review_draft', repo: 'larkspur/orders', number: 4, url: '', author: 'larkspur-riley', files: ['readmes/guide.md'], approvals: [] }, { from: { kind: 'person', id: 'larkspur-riley', name: 'Riley Ash' }, actions: ['approve', 'send_back'] })
+    window.dispatchEvent(new Event('online'))
+    api.git.reviewPR.mockResolvedValueOnce({ ok: false, error: 'GitHub is down.' })
+    const it = await detail('Open at 8')
+    const approve = await it.findByRole('button', { name: 'Approve' })
+    await userEvent.click(approve)
+    expect(await screen.findByText(/GitHub is down/)).toBeTruthy()
+    expect(asked('decide')).toEqual([])
+    await userEvent.click(approve)
+    await waitFor(() => expect(asked('decide')).toEqual([['draft', { action: 'approve' }]]))
+  })
+})
+
+describe('home and agents', () => {
+  it('lists what needs this person, and opens it', async () => {
+    open('/')
+    await userEvent.click(await screen.findByRole('button', { name: /^Answer: Which flour/ }))
+    expect(where()).toBe('/inbox/question')
+  })
+
+  it('lets an admin pause an agent, and shows its runs', async () => {
+    open('/agent/demo/care-agent')
+    expect(await (await detail('Right now')).findByText('Answer the question about order 1042')).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: 'Pause' }))
+    expect(asked('pauseAgent')).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Pause it' }))
+    expect(await screen.findByRole('button', { name: 'Let it work again' })).toBeTruthy()
+    expect(asked('pauseAgent')).toEqual([['orders', 'care-agent', true]])
+    cleanup(); forgetServer()
+    open('/agent/demo/care-agent', 'manager')
+    await detail('Run log')
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull()
+  })
+})
+
+describe('operations', () => {
+  it('lists runs, filters them, and opens one', async () => {
+    open('/operations')
+    expect(await rows('Runs')).toHaveLength(5)
+    expect((await rows('Runs'))[3]).toContain('None (one prompt)')
+    await userEvent.click(screen.getByRole('button', { name: /^Status/ }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Failed' }))
+    await waitFor(async () => expect(await rows('Runs')).toEqual([expect.stringContaining('Refund order 1038')]))
+    await userEvent.click(screen.getByText('Refund order 1038'))
+    expect(where()).toBe('/operations/runs/run-refund')
+    expect((await screen.findByRole('note')).textContent).toBe('The shop’s till didn’t answer.')
+  })
+
+  it('shows a run’s steps, actions, cost and the Claude Console link to admins', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+    open('/operations/runs/run-reply')
+    const steps = await detail('What the agent did')
+    expect(await steps.findByText('Asked for approval')).toBeTruthy()
+    expect(steps.getByText('A tool didn’t work')).toBeTruthy()
+    const actions = await detail('Actions outside Atlas')
+    expect(actions.getByText(/Sent a reply to order 1042/)).toBeTruthy()
+    expect(actions.queryByText('Read order 1042')).toBeNull()
+    expect((await detail('Cost')).getByText('$0.42')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Open in Claude Console' }))
+    expect(opened).toHaveBeenCalledWith('https://platform.claude.com/sessions/run-reply')
+    await userEvent.click(screen.getByRole('button', { name: 'Stop this run' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Stop it' }))
+    expect(await screen.findByText('Cancelled')).toBeTruthy()
+  })
+
+  it('keeps cost, stopping and the Console from managers, and everything from users', async () => {
+    open('/operations/runs/run-reply', 'manager')
+    await detail('What the agent did')
+    expect(screen.queryByRole('region', { name: 'Cost' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Console|Stop/ })).toBeNull()
+    cleanup(); forgetServer()
+    open('/operations/cost', 'manager')
+    expect(await screen.findByRole('table', { name: 'Runs' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Cost and usage' })).toBeNull()
+    expect(asked('costs')).toEqual([])
+    cleanup(); forgetServer()
+    open('/operations', 'user')
+    await waitFor(() => expect(where()).toBe('/'))
+    expect(asked('runs')).toEqual([])
+  })
+
+  it('never shows a cost nobody reported as zero', async () => {
+    open('/operations/runs/run-label')
+    expect((await detail('Cost')).getAllByText('Not reported')).toHaveLength(3)
+  })
+
+  it('pauses and starts jobs for admins only', async () => {
+    open('/operations/jobs')
+    const names = await rows('Jobs')
+    expect(names[1]).toContain('Weekdays, 7:00 AM')
+    expect(names[2]).toContain('Can’t run: There’s no playbook')
+    expect((screen.getByRole('button', { name: 'Run Tidy the order book now' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.click(screen.getByRole('switch', { name: 'Daily count is on' }))
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Daily count is on' }).getAttribute('aria-checked')).toBe('false'))
+    await userEvent.click(screen.getByRole('button', { name: 'Run Answer customers now' }))
+    expect(asked('runJob')).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Run it now' }))
+    await waitFor(() => expect(where()).toBe('/operations/runs/run-answer-now'))
+    cleanup(); forgetServer()
+    open('/operations/jobs', 'manager')
+    await rows('Jobs')
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByText('Budget')).toBeNull()
+  })
+
+  it('makes a new job as a draft', async () => {
+    open('/operations/jobs', 'manager')
+    await userEvent.click(await screen.findByRole('button', { name: '+ New job' }))
+    await userEvent.type(screen.getByLabelText('Name'), 'Morning replies')
+    const choose = async (what: RegExp, option: string) => { await userEvent.click(screen.getByRole('button', { name: what })); await userEvent.click(await screen.findByRole('option', { name: option })) }
+    await choose(/^Agent/, 'Care agent')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Reply/ }))
+    await choose(/^When it starts/, 'Weekdays')
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    await waitFor(() => expect(where()).toBe('/system/demo'))
+    const file = world.branches['draft/add-morning-replies']['jobs/morning-replies.yaml']
+    expect(yaml.load(file)).toEqual({
+      name: 'Morning replies', agent: 'care-agent', playbooks: ['customer-care__reply-playbook'], owner: PEOPLE.morgan.login, retries: 1,
+      trigger: { schedule: '0 9 * * 1-5', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+    })
+    expect(world.branches.main['jobs/morning-replies.yaml']).toBeUndefined()
+  })
+
+  it('logs every action with who approved it', async () => {
+    open('/operations/log')
+    const log = await rows('Actions')
+    expect(log).toHaveLength(4)
+    expect(log[0]).toMatch(/Sent a reply.*Riley Ash.*1 person.*Done/)
+    expect(log[2]).toMatch(/Refunds over \$200 need an admin.*None.*Stopped by limit/)
+    expect(log[3]).toContain('Sent something with Desk mail')
+  })
+
+  it('shows what work costs, by playbook or model', async () => {
+    open('/operations/cost')
+    expect(await screen.findByText('$86.40')).toBeTruthy()
+    expect(await screen.findByText('$0.60')).toBeTruthy() // 145 of 157 runs said what they cost
+    await userEvent.click(screen.getByRole('button', { name: 'Model' }))
+    expect(await screen.findByText('Claude Opus 5.6')).toBeTruthy()
+    expect((await detail('Started by')).getByText('Helpdesk')).toBeTruthy()
+  })
+
+  it('keeps what loaded when the server goes away, and says so', async () => {
+    open('/operations')
+    await rows('Runs')
+    server.fail('offline')
+    window.dispatchEvent(new Event('online'))
+    expect((await screen.findByText(/can’t reach your company’s server/)).textContent).toContain('may be out of date')
+    expect(await rows('Runs')).toHaveLength(5)
+  })
+})
+
+it('writes a file that a spreadsheet can’t mistake for a formula', () => {
+  expect(toCsv([['a "b"', '=HYPERLINK("x")', '-5', '-x']])).toBe('\uFEFF"a ""b""","\'=HYPERLINK(""x"")",-5,\'-x\r\n')
+})

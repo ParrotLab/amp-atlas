@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react'
+import { NavLink } from 'react-router-dom'
+import Select from '../components/Select'
+import { useCompanyNow } from '../hooks/useCompany'
+import type { Places } from '../hooks/usePlaces'
+import { Page } from '../ui/Card'
+import PageHeader from '../ui/PageHeader'
+import './Operations.css'
+
+/** The heading and tabs every part of Operations shares. */
+export default function Frame({ subtitle, actions, children }: { subtitle: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  const admin = useCompanyNow()?.membership.person.role === 'admin'
+  return (
+    <Page>
+      <PageHeader title="Operations" subtitle={subtitle} actions={actions} />
+      <nav className="page-tabs" aria-label="Operations">
+        <NavLink to="/operations" end>Runs</NavLink>
+        <NavLink to="/operations/jobs">Jobs</NavLink>
+        <NavLink to="/operations/log">Action log</NavLink>
+        {admin && <NavLink to="/operations/cost">Cost and usage</NavLink>}
+      </nav>
+      {children}
+    </Page>
+  )
+}
+
+interface PickProps { label: string; all?: string; value: string; options: [string, string][]; onChange: (value: string) => void }
+/** One filter. Without `all`, something is always chosen. */
+export const Pick = ({ label, all, value, options, onChange }: PickProps) => (
+  <Select label={label} placeholder={all} required={!all} value={value} options={options.map(([v]) => v)} labels={Object.fromEntries(options)} onChange={onChange} />
+)
+
+export const PickSystem = ({ places, value, onChange }: { places: Places; value: string; onChange: (value: string) => void }) => places.systems.length > 1
+  ? <Pick label="System" all="All systems" value={value} options={places.systems.map(s => [s.id, s.name])} onChange={onChange} /> : null
+
+export const Stat = ({ name, value, note }: { name: string; value: ReactNode; note?: ReactNode }) => (
+  <div className="stat"><span>{name}</span><b>{value}</b>{note && <small>{note}</small>}</div>
+)

@@ -6,6 +6,7 @@ import { makeAddSystem } from '../addSystem'
 import { makeCompanyService } from '../company'
 import { getIdentity } from '../githubAuth'
 import { logError } from '../logger'
+import { makeServer, type Server } from '../server'
 import { tokenStore } from '../tokenStore'
 import type { NewSystem } from '../../shared/company/newSystem'
 import { aboutSystem } from '../../shared/company/about'
@@ -16,6 +17,7 @@ import { checkFiles, type SubmitCheck } from '../../shared/drafts/submitCheck'
 import { changedFiles, findInDraft, insideOf } from '../submitCheck'
 import { PlainError, plainError } from '../plainError'
 import { handle, handleSystem } from './handle'
+import { registerServerHandlers } from './server'
 
 const ask = (path: string, init?: RequestInit): Promise<Response> => fetch(`https://api.github.com${path}`, {
   ...init,
@@ -36,7 +38,7 @@ async function put(path: string, body: object): Promise<unknown> {
 }
 
 /** Finding the person's company, joining it, and keeping its systems on this computer. */
-export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): void {
+export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): Server {
   const home = atlasHome()
   const company = makeCompanyService({
     home,
@@ -48,6 +50,9 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
     allowFolder: (folder) => allowedFolders().add(folder),
     addedFolder: (folder) => { try { return allowedFolders().check(folder) } catch { return null } },
   })
+
+  const server = makeServer({ address: company.serverAddress, token: () => tokenStore().getToken() })
+  registerServerHandlers(server)
 
   const adding = makeAddSystem({
     admin: company.admin,
@@ -132,4 +137,5 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
     const error = await shell.openPath(home)
     return { ok: !error }
   })
+  return server
 }

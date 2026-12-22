@@ -228,6 +228,12 @@ export function makeCompanyService(deps: CompanyDeps) {
     return company ? metricsFor(company, system.id, joined.login, []) : null
   }
 
+  /** Where the company's server is, if it has one. */
+  const serverAddress = (): string | null => {
+    const joined = readJoined()
+    return (joined && loadCompany(folderFor(deps.home, joined.repo), lastGoodFile).company?.server) ?? null
+  }
+
   /** The company as its admin sees it. GitHub has the last word on what they can change. */
   const admin = async (): Promise<{ repo: string; company: Company }> => {
     const joined = readJoined()
@@ -243,6 +249,7 @@ export function makeCompanyService(deps: CompanyDeps) {
     admin,
     fetchSettings,
     team,
+    serverAddress,
     metrics,
     settingsFor,
     standardsFor,

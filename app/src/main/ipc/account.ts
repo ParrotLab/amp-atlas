@@ -5,7 +5,7 @@ import { handle } from './handle'
 import { plainError } from '../plainError'
 
 /** Signing in and out with GitHub. */
-export function registerAccountHandlers(): void {
+export function registerAccountHandlers(onSignOut: () => Promise<void>): void {
   handle('auth:startDeviceFlow', async () => {
     try { return { ok: true, ...(await startDeviceFlow()) } } catch (e) { logError('auth', e); return { ok: false, error: plainError(e) } }
   })
@@ -20,5 +20,5 @@ export function registerAccountHandlers(): void {
 
   handle('auth:status', async () => ({ connected: tokenStore().getToken() !== null, everConnected: tokenStore().hasEverConnected() }))
 
-  handle('auth:signOut', async () => { tokenStore().clearToken(); return { ok: true } })
+  handle('auth:signOut', async () => { tokenStore().clearToken(); void onSignOut(); return { ok: true } })
 }

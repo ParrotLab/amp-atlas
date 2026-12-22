@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import mark from '../assets/logos/amp-mark-color.png'
-import { GearIcon, HomeIcon, iconMap, LayersIcon, MailIcon, NetworkIcon, SearchIcon, UsersIcon, WorkIcon } from '../components/SystemIcons'
-import { useReviewCount, useSystems } from '../hooks/useNavigationData'
+import { GearIcon, HomeIcon, iconMap, LayersIcon, MailIcon, NetworkIcon, PulseIcon, SearchIcon, UsersIcon, WorkIcon } from '../components/SystemIcons'
+import { useCompanyNow } from '../hooks/useCompany'
+import { useInboxCount } from '../hooks/useInboxCount'
+import { useSystems } from '../hooks/useNavigationData'
 import { useProfile } from '../hooks/useProfile'
 import { PersonShape } from '../ui/Shapes'
 import './NewSidebar.css'
@@ -18,11 +20,12 @@ function Item({ to, icon, count, children }: { to: string; icon: ReactNode; coun
   )
 }
 
-/** The v2 sidebar. Operations joins it once the server is there. */
+/** The v2 sidebar. Only managers and admins see Operations. */
 export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
   const systems = useSystems()
   const profile = useProfile()
-  const reviewCount = useReviewCount(profile.login)
+  const waiting = useInboxCount()
+  const role = useCompanyNow()?.membership.person.role ?? 'user'
 
   return (
     // Keeps the "sidebar" class so focus mode hides it like the current one.
@@ -33,7 +36,8 @@ export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
       <nav className="rail-nav" aria-label="Main">
         <Item to="/" icon={<HomeIcon size={18} />}>Home</Item>
         <Item to="/map" icon={<NetworkIcon size={18} />}>Company map</Item>
-        <Item to="/inbox" icon={<MailIcon size={18} />} count={reviewCount}>Inbox</Item>
+        <Item to="/inbox" icon={<MailIcon size={18} />} count={waiting}>Inbox</Item>
+        {role !== 'user' && <Item to="/operations" icon={<PulseIcon size={18} />}>Operations</Item>}
         <Item to="/people" icon={<UsersIcon size={18} />}>People & agents</Item>
         <Item to="/work" icon={<WorkIcon size={18} />}>Work</Item>
 

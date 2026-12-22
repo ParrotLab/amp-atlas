@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import type { InboxItem, InboxType } from '../../shared/api/types'
 import type { Agent } from '../../shared/system/readSystem'
 import Button from '../components/Button'
 import { useCompanyNow } from '../hooks/useCompany'
 import { useEverySystem, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
+import { usePlaces, type Places } from '../hooks/usePlaces'
 import { useProfile } from '../hooks/useProfile'
+import { useServer } from '../hooks/useServer'
 import { useWork } from '../hooks/useWork'
+import '../inbox/Inbox.css'
+import { KINDS } from '../inbox/kinds'
 import MiniMap from '../map/MiniMap'
 import NewDraftButton from '../system/NewDraftButton'
 import SubSystemGrid from '../system/SubSystemGrid'
@@ -15,6 +20,7 @@ import Card, { Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { AgentShape, PlaybookShape, SystemShape, WorkShape } from '../ui/Shapes'
+import { ago } from '../utils/clock'
 import { agentSubSystem } from '../utils/describeFile'
 import { agentLink, fileLink, personLink } from '../utils/links'
 import { count, when } from '../utils/when'
@@ -38,6 +44,23 @@ function NeedRow({ item }: { item: WorkItem }) {
       </span>
       {pill && <Pill tone={item.state === 'ready' ? 'good' : 'warning'}>{pill}</Pill>}
       <Button variant={item.state === 'changes' ? 'secondary' : 'primary'} aria-label={`${does}: ${item.title}`} onClick={go}>{does}</Button>
+    </div>
+  )
+}
+
+const DOES: Record<InboxType, string> = { review_draft: 'Review', approve_action: 'Review', needs_input: 'Answer', take_action: 'Open', agent_issue: 'See what happened', notice: 'Read' }
+
+/** Something a person or an agent put in this person's inbox. */
+function AskedRow({ item, places }: { item: InboxItem; places: Places }) {
+  const navigate = useNavigate()
+  const kind = KINDS[item.type]
+  const who = item.from.kind === 'agent' ? places.agent(item.system, item.from.id).name : item.from.name
+  return (
+    <div className="row">
+      <span className={`inbox-icon tone-${kind.tone}`}>{kind.icon}</span>
+      <span className="row-text"><b>{item.title}</b><small>{[places.name(item.system, item.subSystem), who && `from ${who}`, ago(item.createdAt)].filter(Boolean).join(' · ')}</small></span>
+      <Pill tone={kind.tone}>{kind.label}</Pill>
+      <Button aria-label={`${DOES[item.type]}: ${item.title}`} onClick={() => void navigate(`/inbox/${item.id}`)}>{DOES[item.type]}</Button>
     </div>
   )
 }
@@ -131,9 +154,14 @@ export default function Home() {
   const now = new Date()
   const hello = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening'
   const known = whole?.people.find(p => p.login.toLowerCase() === login.toLowerCase())?.name ?? name
-  const needs = work?.items.filter(i => i.needsMe)
+  // The server's list has the drafts too. Without it, Atlas shows the drafts it can find by itself.
+  const places = usePlaces()
+  const inbox = useServer('inbox', [{ group: 'needs-me', limit: 50 }], 60_000)
+  const asked = inbox.value?.items
+  const found = inbox.failure && !asked ? work?.items.filter(i => i.needsMe) : undefined
+  const needs = asked ?? found
   const today = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
-  const summary = needs && (needs.length ? `${count(needs.length, 'thing')} ${needs.length === 1 ? 'needs' : 'need'} you` : 'Nothing needs you right now')
+  const summary = needs && (needs.length ? `${inbox.value?.next ? `${needs.length}+ things` : count(needs.length, 'thing')} ${needs.length === 1 ? 'needs' : 'need'} you` : 'Nothing needs you right now')
 
   const parts = whole && (role === 'user' ? userCards : managerCards)({ whole, work, login })
   return (
@@ -149,8 +177,10 @@ export default function Home() {
           <div className="page-columns">
             <div className="page-column">
               <Card title={needs?.length ? `Needs you · ${needs.length}` : 'Needs you'} action={<Link className="quiet-link" to="/inbox">Open inbox</Link>}>
-                {work?.offline && <p className="card-empty">Atlas couldn’t reach GitHub for every system, so something may be missing.</p>}
-                <Rows items={needs} none="You’re all caught up." row={i => <NeedRow key={i.key} item={i} />} />
+                {!asked && work?.offline && <p className="card-empty">Atlas couldn’t reach GitHub for every system, so something may be missing.</p>}
+                {asked
+                  ? <Rows items={asked} none="You’re all caught up." row={i => <AskedRow key={i.id} item={i} places={places} />} />
+                  : <Rows items={found} none="You’re all caught up." row={i => <NeedRow key={i.key} item={i} />} />}
               </Card>
               {parts!.main}
             </div>

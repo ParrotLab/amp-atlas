@@ -18,7 +18,7 @@
 .rail-person { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 12px 10px 0; border-top: 1px solid var(--at-line); }
 .rail-person .shape-person { color: #fff; background: var(--at-violet); }
 .rail-person > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.rail-person b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.rail-person b { color: var(--at-ink); overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .rail-person small { font-size: 11px; color: var(--at-ink-3); }
 
 [data-new-look] .app-main, [data-new-look] .settings-page { background: var(--at-canvas); }

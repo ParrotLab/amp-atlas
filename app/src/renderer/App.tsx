@@ -8,6 +8,8 @@ import Settings from './pages/Settings'
 import NewSettings from './pages/NewSettings'
 import ClosedSystem from './pages/ClosedSystem'
 import Inbox from './pages/Inbox'
+import Operations from './pages/Operations'
+import RunPage from './operations/RunPage'
 import Review from './pages/Review'
 import Connect from './pages/Connect'
 import { FindCompany, GetSystems, SignIn } from './pages/Welcome'
@@ -58,13 +60,15 @@ export default function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/" element={newLook ? <Home /> : <Dashboard />} />
-          <Route path="/inbox" element={<Inbox />} />
+          <Route path="/inbox/:itemId?" element={<Inbox />} />
           <Route path="/review/:systemId/:prNumber" element={<OpenSystem><Review /></OpenSystem>} />
           <Route path="/system/:systemId" element={<OpenSystem><SystemRoute /></OpenSystem>} />
           {newLook && (
             <>
               <Route path="/map/:systemId?" element={<CompanyMap />} />
               <Route path="/work" element={<Work />} />
+              <Route path="/operations/:tab?" element={<Operations />} />
+              <Route path="/operations/runs/:runId" element={<RunPage />} />
               <Route path="/people/:login?" element={<People />} />
               <Route path="/agent/:systemId/:agentId" element={<OpenSystem><AgentPage /></OpenSystem>} />
               <Route path="/system/:systemId/sub/:subId/:tab?" element={<OpenSystem><SubSystem /></OpenSystem>} />

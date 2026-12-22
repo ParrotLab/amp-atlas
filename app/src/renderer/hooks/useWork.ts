@@ -7,6 +7,10 @@ import { useProfile } from './useProfile'
 let last: SystemWork[] | null = null
 export const forgetWork = (): void => { last = null }
 
+const CHANGED = 'amp:work-changed'
+/** Say that a draft was approved, sent back or published, so the pages that show work read it again. */
+export const workChanged = (): void => { window.dispatchEvent(new Event(CHANGED)) }
+
 async function readWork(system: OpenSystem): Promise<SystemWork> {
   const [local, reviews] = await Promise.all([
     window.api.system.work(system.folder).catch(() => null),
@@ -25,12 +29,18 @@ export function useWork(whole: WholeCompany | null): AllWork | null {
 
   useEffect(() => {
     if (!whole) return
-    let cancelled = false
-    void Promise.all(whole.systems.map(readWork)).then(now => {
-      last = now
-      if (!cancelled) setRead(now)
-    })
-    return () => { cancelled = true }
+    let turn = 0
+    const readAll = () => {
+      const mine = ++turn
+      void Promise.all(whole.systems.map(readWork)).then(now => {
+        if (mine !== turn) return
+        last = now
+        setRead(now)
+      })
+    }
+    readAll()
+    window.addEventListener(CHANGED, readAll)
+    return () => { turn = -1; window.removeEventListener(CHANGED, readAll) }
   }, [whole])
 
   return useMemo(() => whole && read && login ? allWork(whole, read, { login, name }) : null, [whole, read, login, name])

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AskServer } from '../shared/api/calls'
 import type { NewSystem } from '../shared/company/newSystem'
 import type { SyncProgress } from '../shared/company/membership'
 import type { ClashChoice } from '../shared/drafts/liveUpdate'
@@ -95,6 +96,9 @@ const api = {
     identity: () => ipcRenderer.invoke('auth:identity'),
     status: () => ipcRenderer.invoke('auth:status'),
     signOut: () => ipcRenderer.invoke('auth:signOut'),
+  },
+  server: {
+    ask: ((call, ...args) => ipcRenderer.invoke('server:ask', call, ...args)) as AskServer,
   },
   company: {
     status: () => ipcRenderer.invoke('company:status'),

@@ -41,3 +41,21 @@ a.row:hover b, button.row:hover b { color: var(--at-violet-ink); }
 
 .owns { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .owns .row.row { padding: 12px; border: 1px solid var(--at-line); border-radius: 12px; }
+
+.server-problem { display: flex; gap: 16px; align-items: center; justify-content: space-between; font-size: 14px; }
+.may-be-old { padding: 8px 12px; font-size: 13px; color: #92400E; background: #FEF3C7; border-radius: 10px; }
+
+.facts { margin: 0; font-size: 13px; }
+.facts > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--at-line-soft); }
+.facts > div:last-child { padding-bottom: 0; }
+.facts dt { color: var(--at-ink-3); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.markdown-text .tiptap { font-size: 14px; line-height: 1.6; color: #3A3A3A; outline: none; }
+.markdown-text .tiptap > * + * { margin-top: 10px; }
+.markdown-text .tiptap h1, .markdown-text .tiptap h2, .markdown-text .tiptap h3 { font-size: 15px; font-weight: 700; color: var(--at-ink); }
+.markdown-text .tiptap ul { padding-left: 20px; list-style: disc; }
+.markdown-text .tiptap ol { padding-left: 20px; list-style: decimal; }
+.markdown-text .tiptap a { color: var(--at-violet-ink); text-decoration: underline; cursor: pointer; }
+.markdown-text .tiptap code { padding: 1px 5px; font-size: .92em; background: #F1EEE8; border-radius: 4px; }
+.markdown-text .tiptap > p:last-child:not(:first-child):has(> br:only-child) { display: none; }

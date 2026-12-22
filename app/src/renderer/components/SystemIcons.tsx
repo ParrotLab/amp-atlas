@@ -155,3 +155,5 @@ export const iconList = [
   { value: 'anchor', label: 'Anchor' },
   { value: 'crown', label: 'Crown' },
 ]
+export const InfoIcon = ({ size = 18 }: { size?: number }) => <I size={size}><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></I>
+export const PulseIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M2 10h4l2.5-6 3.5 12 2.5-6H18"/></I>

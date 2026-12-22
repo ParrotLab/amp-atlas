@@ -1,0 +1,420 @@
+/**
+ * What the backend's API sends and accepts. This file has no imports, so the app can copy it as is.
+ *
+ * Times are ISO 8601 in UTC. Dates are YYYY-MM-DD in the company's time zone. Money is US dollars.
+ * Fields may be added at any time, so ignore ones you don't know. Changing or removing one needs /v2.
+ */
+
+export type Role = 'user' | 'manager' | 'admin'
+
+/** Every response that isn't 2xx. `message` can be shown to people as is. */
+export interface ApiError { error: { code: ErrorCode; message: string } }
+export type ErrorCode =
+  | 'bad_request'      // 400
+  | 'signed_out'       // 401: sign in again
+  | 'not_allowed'      // 403
+  | 'not_found'        // 404: also used when it's in a system this person can't open
+  | 'already_decided'  // 409: someone else was first. Read the item again to see who
+  | 'conflict'         // 409
+  | 'server_error'     // 500
+  | 'not_available'    // 503: GitHub, Claude or a setting is missing or down
+
+/** Lists come newest first. Send `next` back as `cursor` to get more. */
+export interface Page<T> { items: T[]; next: string | null }
+
+export interface PersonRef { login: string; name: string }
+
+// Signing in ---------------------------------------------------------------------------------
+
+/** POST /v1/sign-in. The GitHub token is used once to prove who this is, and isn't kept. */
+export interface SignInRequest { githubToken: string }
+export interface SignInResponse { token: string; expiresAt: string; me: Me }
+
+/** GET /v1/me */
+export interface Me {
+  login: string
+  name: string
+  role: Role
+  company: string
+  timeZone: string
+  stalledAfterDays: number
+  /** Only the systems this person may open. */
+  systems: System[]
+  /** Set for admins when the settings have a mistake and older ones are in use. */
+  settingsProblems?: { file: string; line: number | null; message: string }[]
+}
+
+// Systems ------------------------------------------------------------------------------------
+
+/** GET /v1/systems, GET /v1/systems/:system */
+export interface System {
+  id: string
+  name: string
+  repo: string
+  color: string
+  summary: string | null
+  manager: PersonRef
+  subSystems: { id: string; name: string; manager: PersonRef }[]
+  /** When the database last matched GitHub. */
+  syncedAt: string | null
+}
+
+/** GET /v1/systems/:system/playbooks */
+export interface Playbook {
+  system: string
+  id: string
+  name: string
+  kind: 'playbook' | 'sop'
+  path: string
+  description: string
+  subSystem: string | null
+  runMode: 'interactive' | 'autonomous' | null
+  stage: 'draft' | 'live' | 'future'
+  grade: 'A' | 'B' | 'C' | 'F' | null
+  owner: string | null
+}
+
+// Agents and jobs ----------------------------------------------------------------------------
+
+export interface Paused { at: string; by: PersonRef }
+
+/**
+ * GET /v1/agents?system=, GET /v1/agents/:system/:agent
+ * POST /v1/agents/:system/:agent/pause and /resume (admins). Pausing stops new runs, not open ones.
+ */
+export interface Agent {
+  system: string
+  id: string
+  name: string
+  path: string
+  description: string
+  runMode: 'interactive' | 'autonomous' | null
+  owner: string | null
+  playbooks: string[]
+  tools: string[]
+  paused: Paused | null
+  /** Left out for people who can't see runs. */
+  lastRun?: RunSummary | null
+  /** Admins only. */
+  model?: string | null
+  budgetUsd?: number | null
+}
+
+export type JobTrigger =
+  | { schedule: string; timeZone: string }
+  /** Something outside Atlas starts it, such as "slack" or "clickup". */
+  | { event: string }
+  /** Only started by hand. */
+  | { manual: true }
+
+/**
+ * Managers and admins. GET /v1/jobs?system=, GET /v1/jobs/:system/:job
+ * Admins only: POST /v1/jobs/:system/:job/pause, /resume and /run. /run answers with a Run.
+ */
+export interface Job {
+  system: string
+  id: string
+  name: string
+  path: string
+  agent: string
+  playbooks: string[]
+  trigger: JobTrigger
+  owner: PersonRef
+  project: string | null
+  retries: number
+  /** Why this job can't run as it's written. */
+  problem: string | null
+  paused: Paused | null
+  lastRun: RunSummary | null
+  /** Admins only. */
+  budgetUsd?: number | null
+}
+
+// Runs ---------------------------------------------------------------------------------------
+
+export type RunType = 'agent_session' | 'prompt_step' | 'script'
+export type RunStatus = 'queued' | 'running' | 'waiting' | 'done' | 'failed' | 'cancelled' | 'stopped_at_budget'
+
+/**
+ * Managers and admins, for the systems they can open.
+ * GET /v1/runs?system=&job=&agent=&status=&type=&startedBy=system|person|agent&since=&until=&limit=&cursor=
+ */
+export interface RunSummary {
+  id: string
+  title: string
+  type: RunType
+  status: RunStatus
+  system: string | null
+  /** Null when its playbooks aren't all in one sub-system. */
+  subSystem: string | null
+  job: string | null
+  agent: string | null
+  startedBy: { kind: 'system' | 'person' | 'agent'; id: string | null; name: string | null }
+  try: number
+  maxTries: number
+  /** Only when the agent reports its steps. */
+  step: { name: string; number: number | null; total: number | null } | null
+  createdAt: string
+  startedAt: string | null
+  endedAt: string | null
+  error: string | null
+  /** Where the run was recorded: atlas, or an import such as airtable. */
+  source: string
+  /** Admins only. */
+  usage?: Usage
+}
+
+/** Null means it wasn't reported. It never means zero. */
+export interface Usage {
+  model: string | null
+  inputTokens: number | null
+  outputTokens: number | null
+  cacheReadTokens: number | null
+  cacheWriteTokens: number | null
+  costUsd: number | null
+  budgetUsd: number | null
+}
+
+/** GET /v1/runs/:run. Admins can also POST /v1/runs/:run/cancel */
+export interface Run extends RunSummary {
+  summary: string | null
+  outputUrl: string | null
+  playbooks: { system: string; id: string; name: string; version: string | null }[]
+  /** The run this one tried again, and the one that tried this again. */
+  retryOf: string | null
+  retriedBy: string | null
+  /** The run whose session had ended, when this one carries on from it. */
+  continues: string | null
+  toolCalls: ToolCall[]
+  inboxItems: { id: string; type: InboxType; title: string; status: InboxStatus }[]
+  /** Admins only: the full session in the Claude Console. */
+  consoleUrl?: string | null
+}
+
+/** GET /v1/runs/:run/events?after=&limit=. Oldest first. `after` is the last position you have. */
+export interface RunEvent {
+  id: string
+  position: number
+  at: string
+  type: 'message' | 'tool' | 'tool_result' | 'error' | 'retry' | 'status' | 'step' | 'request' | 'other'
+  text: string
+  tool: string | null
+  failed: boolean
+}
+
+// Inbox --------------------------------------------------------------------------------------
+
+export type InboxType = 'review_draft' | 'approve_action' | 'needs_input' | 'take_action' | 'agent_issue' | 'notice'
+
+/**
+ * open: needs someone. decided: answered, and the work it allows isn't finished.
+ * done, failed, cancelled: closed. An approved action is only `done` once it worked.
+ */
+export type InboxStatus = 'open' | 'decided' | 'done' | 'failed' | 'cancelled'
+
+export type InboxAction =
+  | 'publish' | 'approve' | 'send_back'     // review_draft
+  | 'approve' | 'reject'                    // approve_action
+  | 'answer'                                // needs_input
+  | 'done' | 'cannot'                       // take_action
+  | 'run_again' | 'pause_agent' | 'resolve' // agent_issue
+  | 'mark_read'                             // notice
+
+/**
+ * GET /v1/inbox?group=needs-me|fyi|done&type=&system=&limit=&cursor=
+ * needs-me comes soonest due first. The others come newest first.
+ * GET /v1/inbox/count answers { needsMe, fyi }. Only needsMe belongs on a badge.
+ */
+export interface InboxItem {
+  id: string
+  type: InboxType
+  status: InboxStatus
+  title: string
+  system: string | null
+  subSystem: string | null
+  asked: PersonRef[]
+  from: { kind: 'system' | 'person' | 'agent'; id: string | null; name: string | null }
+  run: string | null
+  createdAt: string
+  dueAt: string | null
+  decision: { action: InboxAction; text: string | null; by: PersonRef; at: string } | null
+  closedAt: string | null
+}
+
+/** GET /v1/inbox/:item */
+export interface InboxItemDetail extends InboxItem {
+  /** Markdown. */
+  body: string
+  /** What this person can do right now. Empty when they can only look. */
+  actions: InboxAction[]
+  details: InboxDetails
+  /** What happened after the decision, such as why sending failed. */
+  result: string | null
+}
+
+export type InboxDetails =
+  | {
+      type: 'review_draft'
+      repo: string
+      number: number
+      url: string
+      author: string
+      files: string[]
+      /** Each approval it needs, and whether it has it. */
+      approvals: { about: string; why: string | null; ask: PersonRef | null; approved: boolean }[]
+    }
+  | {
+      type: 'approve_action'
+      tool: string
+      /** Exactly what will be sent to the tool. */
+      input: Record<string, unknown>
+      /** The parts of `input` that may be changed while approving. */
+      editable: string[]
+      peopleReached: number
+      sensitive: boolean
+      /** Why only an admin can approve it, when that's so. */
+      adminBecause: string | null
+    }
+  | { type: 'needs_input'; question: string; options: string[] }
+  | { type: 'take_action'; url: string | null; linkName: string | null; clickupTask: string | null }
+  | { type: 'agent_issue'; agent: string | null; job: string | null; error: string; tries: number }
+  | { type: 'notice'; url: string | null }
+
+/**
+ * POST /v1/inbox/:item/decide. Answers with the InboxItemDetail.
+ * The first decision counts. A second one gets `already_decided`.
+ *
+ * review_draft is different: approve, send back or publish on GitHub first, as the person, and then
+ * send the action here. The backend checks GitHub itself, and answers `conflict` if it isn't there.
+ */
+export interface DecideRequest {
+  action: InboxAction
+  /** Needed for send_back, reject, answer and cannot. */
+  text?: string
+  /** approve_action only: the changed parts of `input`. */
+  edits?: Record<string, unknown>
+}
+
+// Action log ---------------------------------------------------------------------------------
+
+/**
+ * Managers and admins. GET /v1/tool-calls?system=&run=&tool=&effect=&outcome=&since=&limit=&cursor=
+ * effect=not-read leaves out calls that only looked at something, and keeps the ones nobody can be sure about.
+ */
+export interface ToolCall {
+  id: string
+  at: string
+  tool: string
+  /** Null when the tool isn't one of ours, so what it did isn't known. */
+  effect: 'read' | 'change' | 'send' | 'delete' | 'pay' | null
+  /** stopped: a limit held it back. */
+  outcome: 'started' | 'worked' | 'failed' | 'stopped'
+  by: { kind: 'person' | 'agent'; id: string | null; name: string | null }
+  system: string | null
+  run: string | null
+  peopleReached: number
+  sensitive: boolean
+  summary: string
+  error: string | null
+  inboxItem: string | null
+  /** Who approved this exact action. Null when it didn't need it, or a limit stopped it. */
+  approvedBy: PersonRef | null
+}
+
+/** Managers and admins. GET /v1/log?system=&since=&limit=&cursor= */
+export interface LogEntry {
+  id: string
+  at: string
+  by: { kind: 'system' | 'person' | 'agent'; id: string | null; name: string | null }
+  /** Such as run.started, inbox.decided, agent.paused, person.role_changed, draft.published. */
+  action: string
+  subject: { kind: string; id: string }
+  system: string | null
+  details: Record<string, unknown>
+}
+
+// Cost ---------------------------------------------------------------------------------------
+
+export type CostGroup = 'agent' | 'playbook' | 'system' | 'model' | 'started-by' | 'day'
+
+/** Admins only. GET /v1/costs?by=&from=&to=&system= */
+export interface Costs {
+  from: string
+  to: string
+  totalUsd: number
+  /** Runs whose cost was never reported, so the total isn't mistaken for everything. */
+  runsWithoutCost: number
+  monthToDateUsd: number
+  monthlyLimitUsd: number | null
+  /**
+   * A run with several playbooks is split evenly between them, so rows add up to the total.
+   * With by=started-by the key starts with its kind, such as "person:riley".
+   */
+  rows: { key: string; name: string; runs: number; costUsd: number; inputTokens: number; outputTokens: number }[]
+}
+
+// Metrics ------------------------------------------------------------------------------------
+
+export interface MetricValue {
+  metric: string
+  name?: string
+  subSystem?: string
+  unit: 'number' | 'percent' | 'dollars' | 'hours'
+  /** Both days included. No `from` means a count at that moment. */
+  window: { from?: string; to: string }
+  measuredAt: string
+  source: string
+  value: number | null
+  error?: string
+}
+
+/** Managers and admins. GET /v1/metrics/:system?since=YYYY-MM-DD&metric= */
+export interface SystemMetrics {
+  system: string
+  /** The newest read, even when it failed. Null when nothing was ever read. */
+  lastRead: { at: string; error: string | null } | null
+  /** For each metric and window: the newest value, and the last good one when the newest failed. */
+  values: MetricValue[]
+}
+
+// For systems, not people. These use a service key --------------------------------------------
+
+/** POST /v1/report/metrics */
+export interface MetricsReport { version: 1; system: string; values: MetricValue[] }
+
+/**
+ * POST /v1/report/runs. For prompt steps and scripts that run outside Claude's agents. Answers { id }.
+ * Send it as `running` before the work starts and again when it ends, with the same source and externalId.
+ */
+export interface RunReport {
+  source: string
+  externalId: string
+  type: 'prompt_step' | 'script'
+  title: string
+  status: 'running' | 'done' | 'failed' | 'cancelled'
+  system?: string
+  job?: string
+  agent?: string
+  playbooks?: string[]
+  startedAt?: string
+  endedAt?: string
+  model?: string
+  inputTokens?: number
+  outputTokens?: number
+  cacheReadTokens?: number
+  cacheWriteTokens?: number
+  /** Left out: worked out from the model and tokens when the model's price is known. */
+  costUsd?: number
+  outputUrl?: string
+  error?: string
+}
+
+/** POST /v1/start/:system/:job. For Slack, ClickUp and other triggers. Answers { id }. */
+export interface StartRequest {
+  /** What set it off, such as "slack". */
+  from: string
+  /** The same id never starts a job twice. */
+  externalId: string
+  /** What the agent should know about this one, in words. */
+  request?: string
+}

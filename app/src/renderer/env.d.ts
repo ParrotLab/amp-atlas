@@ -168,6 +168,8 @@ interface ElectronAPI {
     status: () => Promise<{ connected: boolean; everConnected: boolean }>
     signOut: () => Promise<{ ok: boolean }>
   }
+  /** The company's server: the inbox, runs, jobs, the action log and costs. */
+  server: { ask: import('../shared/api/calls').AskServer }
   company: {
     status: () => Promise<import('../shared/company/membership').CompanyStatus>
     /** Who this person works with, and what needs approval. */

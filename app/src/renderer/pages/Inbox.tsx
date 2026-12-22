@@ -1,247 +1,190 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { getSystems } from '../utils/systemStore'
-import { iconMap, BookIcon, RefreshIcon } from '../components/SystemIcons'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import type { InboxQuery } from '../../shared/api/calls'
+import type { InboxItem, InboxType } from '../../shared/api/types'
+import Button from '../components/Button'
+import Select from '../components/Select'
+import { useToast } from '../components/Toast'
+import { useEverySystem } from '../hooks/useEverySystem'
 import { useOnline } from '../hooks/useOnline'
-import { useProfile } from '../hooks/useProfile'
-import { classifyInboxPR, InboxTab } from '../utils/inboxClassify'
-import { listActive, removeDraft } from '../utils/draftStore'
-import { logCrumb } from '../utils/breadcrumb'
-import InboxRow from '../components/InboxRow'
-import PublishConfirmModal, { ReviewerDetail } from '../components/PublishConfirmModal'
+import { usePlaces, type Places } from '../hooks/usePlaces'
+import { serverChanged, usePages, useServer } from '../hooks/useServer'
+import { useWork } from '../hooks/useWork'
+import DraftReview from '../inbox/DraftReview'
+import ItemDetail from '../inbox/ItemDetail'
+import { endOf, KINDS, QUICK, type Entry } from '../inbox/kinds'
+import { Filters, Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
-import { useNewLook } from '../utils/newLook'
-import { openVersion } from '../utils/openVersion'
-import './Inbox.css'
+import Pill from '../ui/Pill'
+import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
+import { agoShort, due } from '../utils/clock'
+import { count } from '../utils/when'
+import { placeOf, type WorkItem } from '../utils/workItems'
 
-interface Item {
-  systemId: string
-  systemName: string
-  systemColor: string
-  systemIcon: string
-  repoPath: string
-  number?: number          // absent for a local draft not yet submitted for review
-  title: string
-  authorName: string
-  headRefName: string
-  createdAt: string
-  changedFiles?: number
-  url?: string
-  tab: InboxTab
-  action: ReturnType<typeof classifyInboxPR>['action']
-  badge: ReturnType<typeof classifyInboxPR>['badge']
-  reviewDetails?: ReviewerDetail[]
+type Group = InboxQuery['group']
+const TYPES = (Object.keys(KINDS) as InboxType[]).filter(t => t !== 'notice')
+const NOTHING: Record<Group, string> = {
+  'needs-me': 'You’re all caught up.',
+  fyi: 'Nothing new to read.',
+  done: 'What you decide and read shows up here.',
 }
 
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(diff / 3600000)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(diff / 86400000)
-  if (days < 7) return `${days}d ago`
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const fromServer = (places: Places) => (i: InboxItem): Entry => ({
+  id: i.id, type: i.type, title: i.title, system: i.system, at: i.createdAt, dueAt: i.status === 'open' ? i.dueAt : null, ended: endOf(i),
+  from: [places.name(i.system, i.subSystem), i.from.kind === 'agent' ? places.agent(i.system, i.from.id).name : i.from.kind === 'person' && i.from.name].filter(Boolean).join(' · '),
+})
+
+/** A draft Atlas found on GitHub by itself, for companies without a server. */
+const draftId = (i: WorkItem): string => `draft:${i.system.id}:${i.number}`
+const fromDraft = (i: WorkItem): Entry => ({
+  id: draftId(i), type: 'review_draft', title: i.title, system: i.system.companyId, at: i.changedAt ?? '', dueAt: null, ended: null,
+  from: [placeOf(i.system, i.subSystems), i.state === 'changes' ? 'changes asked' : i.state === 'ready' ? 'ready to publish' : i.by].join(' · '),
+})
+
+function Row({ entry, open, onOpen }: { entry: Entry; open: boolean; onOpen: () => void }) {
+  const kind = KINDS[entry.type]
+  const row = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (open) row.current?.scrollIntoView({ block: 'nearest' }) }, [open])
+  const deadline = entry.dueAt ? due(entry.dueAt) : null
+  return (
+    <button ref={row} type="button" className={`inbox-row${open ? ' open' : ''}`} aria-current={open || undefined} onClick={onOpen}>
+      <span className={`inbox-icon tone-${kind.tone}`}>{kind.icon}</span>
+      <span className="inbox-row-text">
+        <b>{entry.title}</b>
+        <small>{entry.from}</small>
+        <span className="inbox-pills"><Pill tone={kind.tone}>{kind.label}</Pill>{entry.ended && <Pill tone={entry.ended.tone}>{entry.ended.label}</Pill>}{deadline?.late && <Pill tone="warning">{deadline.text}</Pill>}</span>
+      </span>
+      {entry.at && <time dateTime={entry.at}>{agoShort(entry.at)}</time>}
+    </button>
+  )
 }
 
-const TABS: { key: InboxTab; label: string }[] = [
-  { key: 'review', label: 'Needs your review' },
-  { key: 'publish', label: 'Ready to publish' },
-  { key: 'drafts', label: 'Your drafts' },
-]
-
-const EMPTY: Record<InboxTab, string> = {
-  review: "You're all caught up — no reviews waiting on you.",
-  publish: 'Nothing to publish right now.',
-  drafts: 'No drafts in progress.',
-}
-
-// Cached across mounts so landing on the Inbox shows the last-known list
-// immediately, then refreshes behind the scenes — no visible reload.
-let itemsCache: Item[] = []
-
+/** Everything waiting on this person, from people and agents, with what they need to decide it. */
 export default function Inbox() {
-  const newLook = useNewLook()
-  const [items, setItems] = useState<Item[]>(() => itemsCache)
-  const [tab, setTab] = useState<InboxTab>('review')
-  const [loading, setLoading] = useState(itemsCache.length === 0)   // cold load only (empty cache)
-  const [refreshing, setRefreshing] = useState(false)               // any load in flight (incl. warm/manual)
-  const [publishTarget, setPublishTarget] = useState<Item | null>(null)  // item whose publish modal is open
-  const online = useOnline()
-  const profile = useProfile()
+  const { itemId } = useParams()
   const navigate = useNavigate()
+  const { showToast } = useToast()
+  const online = useOnline()
+  const places = usePlaces()
+  const [group, setGroup] = useState<Group>('needs-me')
+  const [type, setType] = useState('')
+  const [system, setSystem] = useState('')
 
-  const load = async () => {
-    if (!online) { setLoading(false); return }
-    if (!profile.login) return   // wait for identity; keep whatever we're already showing
-    // No setLoading(true) here: on repeat visits we already have cached items and refresh in
-    // place. `loading` (the skeleton) is cold-load only; `refreshing` drives the subtle in-place
-    // hint and the manual refresh button's spinner.
-    setRefreshing(true)
-    try {
-    const all: Item[] = []
-    for (const sys of getSystems()) {
-      if (!sys.folderPath) continue
-      const prBranches = new Set<string>()   // branches that already have a PR, so we don't double-list them
-      try {
-        const result = await window.api.git.listPRs(sys.folderPath)
-        if (result.ok && result.prs) {
-          for (const pr of result.prs) {
-            prBranches.add(pr.headRefName)
-            const c = classifyInboxPR(pr, profile.login)
-            if (!c.tab) continue
-            all.push({
-              systemId: sys.id, systemName: sys.name, systemColor: sys.gradient, systemIcon: sys.icon,
-              repoPath: sys.folderPath, number: pr.number, title: pr.title,
-              authorName: pr.author.name || pr.author.login, headRefName: pr.headRefName,
-              createdAt: pr.createdAt, changedFiles: pr.changedFiles, url: pr.url,
-              tab: c.tab, action: c.action, badge: c.badge, reviewDetails: pr.reviewDetails,
-            })
-          }
-        }
-      } catch { /* a single system's PR fetch failing shouldn't drop the rest */ }
-      // Local drafts not yet submitted for review (no open PR) — shown in "Your drafts" with a Draft status.
-      for (const d of listActive(sys.id)) {
-        if (prBranches.has(d.branch)) continue
-        all.push({
-          systemId: sys.id, systemName: sys.name, systemColor: sys.gradient, systemIcon: sys.icon,
-          repoPath: sys.folderPath, title: d.title, authorName: profile.name || profile.login,
-          headRefName: d.branch, createdAt: d.lastOpenedAt || d.createdAt,
-          tab: 'drafts', action: 'make-edits', badge: 'draft',
-        })
+  const counts = useServer('inboxCount', [], 30_000)
+  const list = usePages('inbox', { group, ...(type && group !== 'fyi' && { type: type as InboxType }), ...(system && { system }) }, 30_000)
+  // Without a server, Atlas can still find the drafts that wait on someone.
+  const alone = !list.value && !!list.failure
+  const whole = useEverySystem(alone)
+  const work = useWork(alone ? whole : null)
+  const drafts = useMemo(() => work?.items.filter(i => i.needsMe && i.number !== undefined) ?? [], [work])
+  const reading = alone && group === 'needs-me' && !work
+
+  const entries: Entry[] = alone
+    ? group === 'needs-me' ? drafts.map(fromDraft).filter(e => (!system || e.system === system) && (!type || type === 'review_draft')) : []
+    : list.value?.map(fromServer(places)) ?? []
+  const openId = itemId ?? entries[0]?.id
+  const draft = drafts.find(i => draftId(i) === openId)
+
+  const open = (id: string | undefined, replace = false) => void navigate(id ? `/inbox/${encodeURIComponent(id)}` : '/inbox', { replace })
+  /** Go on to whatever is next to this one, because it's about to leave the list. */
+  const decided = (said: string) => {
+    showToast(said)
+    const at = entries.findIndex(e => e.id === openId)
+    open((entries[at + 1] ?? entries[at - 1])?.id, true)
+  }
+
+  const quick = async (entry: Entry) => {
+    const action = QUICK[entry.type]
+    if (!action || group === 'done') { if (group !== 'done') showToast('This one needs a decision, so it can’t just be marked done.'); return }
+    const r = await window.api.server.ask('decide', entry.id, { action })
+    if (r.ok) decided(action === 'mark_read' ? 'Marked as read.' : action === 'done' ? 'Marked as done.' : 'Closed it.')
+    else showToast(r.error)
+    serverChanged()
+  }
+
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {})
+  useEffect(() => {
+    keys.current = e => {
+      const typing = (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')
+      if (typing || e.metaKey || e.ctrlKey || e.altKey || e.repeat && e.key === 'e' || document.querySelector('.modal-overlay')) return
+      const at = entries.findIndex(x => x.id === openId)
+      if (e.key === 'j' || e.key === 'k') {
+        const next = entries[e.key === 'j' ? at + 1 : Math.max(0, at - 1)]
+        if (next) open(next.id, true)
+      } else if (e.key === 'e' && entries[at]) void quick(entries[at])
+      else return
+      e.preventDefault()
+    }
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keys.current(e)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const [clearing, setClearing] = useState(false)
+  const readAll = async () => {
+    setClearing(true)
+    let done = 0
+    let error = ''
+    // They leave the list as they're read, so the first page is always the next ones.
+    while (!error) {
+      const page = await window.api.server.ask('inbox', { group: 'fyi', limit: 100 })
+      if (!page.ok) { error = page.error; break }
+      if (!page.value.items.length) break
+      for (const item of page.value.items) {
+        const r = await window.api.server.ask('decide', item.id, { action: 'mark_read' })
+        if (!r.ok) { error = r.error; break }
+        done++
       }
     }
-    all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    itemsCache = all
-    setItems(all)
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
+    setClearing(false)
+    showToast(error || (done ? `Marked ${count(done, 'update')} as read.` : 'There was nothing new.'))
+    if (group === 'fyi') open(undefined, true)
+    serverChanged()
   }
 
-  useEffect(() => { void load() }, [online, profile.login])
-
-  const count = (t: InboxTab) => items.filter(i => i.tab === t).length
-  const shown = items.filter(i => i.tab === tab)
-
-  const metaFor = (i: Item) => {
-    if (i.number === undefined) return `${i.systemName} · not submitted yet · ${timeAgo(i.createdAt)}`
-    const files = `${i.changedFiles} file${i.changedFiles === 1 ? '' : 's'}`
-    return i.tab === 'review'
-      ? `${i.authorName} · ${i.systemName} · ${files} · ${timeAgo(i.createdAt)}`
-      : `${i.systemName} · ${files} · ${timeAgo(i.createdAt)}`
-  }
-
-  // Merge the target PR to Live, then clean up the draft in Atlas immediately (remote branch is
-  // deleted by mergePR; local branch delete is best-effort). Returns the outcome for the modal.
-  const doMerge = async (): Promise<{ ok: boolean; error?: string }> => {
-    const i = publishTarget
-    if (!i || i.number === undefined) return { ok: false, error: 'There is nothing to publish here.' }
-    logCrumb(`published "${i.title}" (#${i.number}) from Inbox`)
-    const r = await window.api.git.mergePR(i.repoPath, i.number)
-    if (r.ok) {
-      removeDraft(i.systemId, i.headRefName)
-      try { await window.api.git.deleteBranch(i.repoPath, i.headRefName) } catch { /* best-effort */ }
-    }
-    return r
-  }
-  const seeItLive = async () => {
-    const i = publishTarget
-    setPublishTarget(null)
-    if (!i) return
-    await openVersion({ id: i.systemId, folderPath: i.repoPath }, 'main', newLook)
-    navigate(`/system/${i.systemId}`)
-  }
-  const closePublish = () => { setPublishTarget(null); void load() }
-
-  const makeEdits = async (i: Item) => {
-    await openVersion({ id: i.systemId, folderPath: i.repoPath }, i.headRefName, newLook)
-    navigate(`/system/${i.systemId}`)
-  }
-
+  const needs = counts.value?.needsMe ?? (alone && work ? drafts.length : 0)
+  const fyi = counts.value?.fyi ?? 0
   return (
-    <div className="inbox-page">
-      <div className="inbox-inner">
-        {newLook
-          ? <PageHeader title="Inbox" subtitle="Reviews waiting on you, and your work in progress." />
-          : <>
-              <h1 className="inbox-title">Inbox</h1>
-              <p className="inbox-subtitle">Reviews waiting on you, and your work in progress.</p>
-            </>}
-
-        <div className="inbox-tabs-row">
-          <div className="inbox-tabs">
-            {TABS.map(t => (
-              <button
-                key={t.key}
-                className={`inbox-tab ${t.key} ${tab === t.key ? 'on' : ''}`.trim()}
-                onClick={() => setTab(t.key)}
-              >
-                {t.label} <span className="inbox-tab-count">{count(t.key)}</span>
-              </button>
-            ))}
-          </div>
-          {online && (
-            <button
-              className={`inbox-refresh${refreshing ? ' spinning' : ''}`}
-              onClick={() => { void load() }}
-              disabled={refreshing}
-              title="Check for new items"
-              aria-label="Refresh inbox"
-            >
-              <RefreshIcon size={16} />
-            </button>
-          )}
-        </div>
-
-        <div className="inbox-list">
-          {!online && <div className="inbox-empty">You're offline — your inbox will refresh when you reconnect.</div>}
-          {online && loading && (
-            <div className="inbox-skeleton">
-              {[0, 1, 2, 3].map(i => (
-                <div key={i} className="inbox-skeleton-row">
-                  <div className="inbox-skeleton-chip" />
-                  <div className="inbox-skeleton-lines">
-                    <div className="inbox-skeleton-bar title" />
-                    <div className="inbox-skeleton-bar meta" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {online && !loading && shown.length === 0 && <div className="inbox-empty">{EMPTY[tab]}</div>}
-          {online && !loading && shown.map(i => (
-            <InboxRow
-              key={`${i.systemId}-${i.number ?? i.headRefName}`}
-              to={i.number !== undefined ? `/review/${i.systemId}/${i.number}` : `/system/${i.systemId}`}
-              title={i.title}
-              meta={metaFor(i)}
-              color={i.systemColor}
-              icon={(() => { const Icon = iconMap[i.systemIcon] || BookIcon; return <Icon size={17} /> })()}
-              action={i.action}
-              badge={i.badge}
-              url={i.url ?? ''}
-              publishing={false}
-              onPublish={() => setPublishTarget(i)}
-              onMakeEdits={() => makeEdits(i)}
-              onPullBackToDraft={i.number !== undefined ? async () => {
-                const r = await window.api.git.convertPrToDraft(i.repoPath, i.number!)
-                if (r.ok) void load()
-              } : undefined}
+    <Page>
+      <PageHeader
+        title="Inbox"
+        subtitle="Everything waiting on you, across all systems."
+        actions={<><span className="key-hint" aria-hidden="true"><kbd>j</kbd> / <kbd>k</kbd> to move · <kbd>e</kbd> to mark done</span>{fyi > 0 && <Button disabled={clearing} onClick={() => void readAll()}>{clearing ? 'Marking…' : 'Mark all FYI read'}</Button>}</>}
+      />
+      <MayBeOld of={list} />
+      {alone && list.failure!.reason !== 'not_connected' && <NoAnswerYet of={list} />}
+      <div className="inbox-columns">
+        <section className="card flush inbox-list" aria-label="Inbox list">
+          <div className="inbox-tools">
+            <Filters
+              label="Show" value={group}
+              onChange={g => { setGroup(g); open(undefined, true) }}
+              options={[{ value: 'needs-me', label: <>Needs me{needs > 0 && <b> {needs}</b>}</> }, { value: 'fyi', label: <>FYI{fyi > 0 && ` ${fyi}`}</> }, { value: 'done', label: 'Done' }]}
             />
-          ))}
+            <div className="inbox-selects">
+              {group !== 'fyi' && <Select label="Type" placeholder="All types" value={type} options={TYPES} labels={Object.fromEntries(TYPES.map(t => [t, KINDS[t].label]))} onChange={t => { setType(t); open(undefined, true) }} />}
+              {places.systems.length > 1 && <Select label="System" placeholder="All systems" value={system} options={places.systems.map(s => s.id)} labels={Object.fromEntries(places.systems.map(s => [s.id, s.name]))} onChange={s => { setSystem(s); open(undefined, true) }} />}
+            </div>
+          </div>
+          {entries.map(e => <Row key={e.id} entry={e} open={e.id === openId} onOpen={() => open(e.id)} />)}
+          {!entries.length && (
+            <p className="card-empty">
+              {(!list.value && !alone) || reading ? online ? 'Loading…' : 'You’re offline. Your inbox comes back when you reconnect.'
+                : alone && group !== 'needs-me' ? 'This fills up once Atlas is connected to your company’s server.'
+                : type || system ? 'Nothing here with these filters.' : NOTHING[group]}
+            </p>
+          )}
+          {!alone && list.more && <button type="button" className="show-more" onClick={list.more}>Show more</button>}
+          {alone && group === 'needs-me' && !reading && list.failure!.reason === 'not_connected' && <p className="inbox-foot">Only drafts for now. Questions and approvals from agents join them once Atlas is connected to your company’s server.</p>}
+        </section>
+        <div className="page-column">
+          {draft ? <DraftReview key={openId} place={draft.system} number={draft.number!} onDecided={decided} />
+            : openId && !openId.startsWith('draft:') && !alone ? <ItemDetail key={openId} id={openId} onDecided={decided} />
+            : entries.length > 0 && <section className="card"><p className="card-empty">Choose something on the left.</p></section>}
         </div>
       </div>
-      <PublishConfirmModal
-        isOpen={!!publishTarget}
-        itemName={publishTarget?.title ?? 'this version'}
-        withoutApproval={!!publishTarget && publishTarget.badge !== 'approved'}
-        reviews={publishTarget?.reviewDetails}
-        onConfirm={doMerge}
-        onSeeItLive={seeItLive}
-        onClose={closePublish}
-      />
-    </div>
+    </Page>
   )
 }

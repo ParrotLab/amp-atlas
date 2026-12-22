@@ -191,6 +191,12 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       ? { ok: true, hasPR: true, pr: { ...world.pr, url: 'https://github.com/demo/system/pull/7', changesRequestedBy: [], reviewDetails: [] } }
       : { ok: true, hasPR: false }),
     listPRs: vi.fn(async (_root: string): Promise<{ ok: boolean; prs: unknown[] }> => ({ ok: true, prs: [] })),
+    prDiff: vi.fn(async (_root: string, _number: number) => ({ ok: true, files: ['readmes/guide.md'], diff: '' })),
+    prFileDiff: vi.fn(async (_root: string, _number: number, _path: string) => ({ ok: true, lines: [{ type: 'removed', content: 'Open at 9.' }, { type: 'added', content: 'Open at 8.' }] })),
+    prFileContent: vi.fn(async (_root: string, _number: number, _path: string) => ({ ok: true, content: '# Guide' })),
+    latestReview: vi.fn(async (_root: string, _number: number) => ({ ok: true, review: null })),
+    reviewPR: vi.fn(async (_root: string, _number: number, _event: string, _body: string): Promise<{ ok: boolean; error?: string }> => ({ ok: true })),
+    reviewRequestCount: vi.fn(async (_root: string, _login: string) => ({ ok: true, count: 0 })),
     checkMerged: vi.fn(async () => world.merged ? { ok: true, merged: true, branch: world.merged } : { ok: true, merged: false }),
     draftChanges: vi.fn(async () => ({ ok: true, commits: [], filesChanged: [] })),
     listAdoptableBranches: vi.fn(async () => ({
@@ -267,6 +273,8 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       })),
       work: vi.fn(async (_folder: string): Promise<{ ok: boolean; projects: Project[]; published: Published[]; drafts: LocalDraft[] }> => ({ ok: true, projects: [], published: [], drafts: [] })),
       standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), submitCheck: vi.fn(async (folder: string): Promise<{ ok: boolean; error?: string; check?: SubmitCheck }> => ({ ok: true, check: { files: Object.entries(filesAt(folder)).filter(([f, text]) => world.branches.main[f] !== text).map(([path]) => ({ path, change: path in world.branches.main ? 'changed' as const : 'added' as const })), plan: null, checks: [], found: [] } })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
+    // A company without a server. fakeServer.ts has one.
+    server: { ask: vi.fn(async (_call: string, ..._args: unknown[]): Promise<unknown> => ({ ok: false, reason: 'not_connected', error: 'Atlas isn’t connected to a server yet.' })) },
     company: { team: vi.fn(async (): Promise<CompanyTeam | null> => null) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },
     diagnostics: { log: vi.fn() },

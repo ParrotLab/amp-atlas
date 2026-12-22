@@ -10,6 +10,7 @@ import TabBar from '../components/TabBar'
 import { useToast } from '../components/Toast'
 import { useFileDocument } from '../hooks/useFileDocument'
 import { useOnline } from '../hooks/useOnline'
+import ChooseVersion from '../system/ChooseVersion'
 import DraftBanners from '../system/DraftBanners'
 import DraftModals, { DraftDialog } from '../system/DraftModals'
 import FileModals from '../system/FileModals'
@@ -19,11 +20,13 @@ import { useConfirm } from '../system/useConfirm'
 import { useDraftActions } from '../system/useDraftActions'
 import { useDraftStatus } from '../system/useDraftStatus'
 import { useFileActions } from '../system/useFileActions'
+import { useLiveUpdate } from '../system/useLiveUpdate'
 import { useOpenVersion } from '../system/useOpenVersion'
 import { useReviewActions } from '../system/useReviewActions'
 import { useFocusMode, useShortcuts } from '../system/useShortcuts'
 import { useTabs } from '../system/useTabs'
 import { githubActionsAvailable } from '../utils/capabilities'
+import { humanize } from '../utils/draftName'
 import { detectFileType, getSchema } from '../utils/frontmatterSchemas'
 import { useNewLook } from '../utils/newLook'
 import { getSystem, SystemConfig, updateSystemFolder } from '../utils/systemStore'
@@ -44,6 +47,9 @@ export default function SystemOverview() {
   const [focusMode, setFocusMode] = useState(false)
   const [dialog, setDialog] = useState<DraftDialog | null>(null)
 
+  // Two people changed the same part, and the person is choosing. Says where they came from.
+  const [choosing, setChoosing] = useState<'draft' | 'submit' | null>(null)
+
   const newLook = useNewLook()
   const { showToast } = useToast()
   const online = useOnline()
@@ -53,7 +59,7 @@ export default function SystemOverview() {
   const drafts = useDraftActions({
     systemId, version, status, tabs, ask: confirm.ask, flush: () => doc.flush(), resetTree: () => setTreeKey(k => k + 1),
   })
-  const review = useReviewActions({ systemId, version, status, tabs })
+  const review = useReviewActions({ systemId, version, status, tabs, onClash: () => { setDialog(null); setChoosing('submit') } })
   const files = useFileActions({
     rootPath, tabs, ask: confirm.ask,
     onChanged: async () => { setTreeRefresh(t => t + 1); await status.refresh() },
@@ -64,6 +70,13 @@ export default function SystemOverview() {
   const doc = useFileDocument(selectedFile, isMain)
   // Only files with a known schema (e.g. playbooks) have editable properties.
   const hasProperties = !!getSchema(selectedFile ? detectFileType(selectedFile, doc.data) : null)
+
+  const live = useLiveUpdate({ version, status, flush: () => doc.flush() })
+  const choose = async () => {
+    await doc.flush()
+    if ((await window.api.git.status(rootPath)).status?.isClean === false) await drafts.save()
+    setChoosing('draft')
+  }
 
   useFocusMode(focusMode, () => setFocusMode(false))
   useShortcuts({
@@ -112,6 +125,22 @@ export default function SystemOverview() {
     return changes.modified.has(rel) ? 'modified' as const : changes.added.has(rel) ? 'new' as const : undefined
   }
 
+  if (choosing) return (
+    <ChooseVersion
+      folder={rootPath}
+      draftName={status.activeDrafts.find(d => d.branch === status.branch)?.title ?? humanize(status.branch)}
+      systemName={system?.name ?? ''}
+      doneMessage={status.prStatus.hasPR && status.prStatus.state === 'OPEN' && !status.prStatus.draft
+        ? 'Your draft is up to date. Choose “Add to review” to send the update.'
+        : choosing === 'submit' ? 'Your draft is up to date. You can submit it now.' : 'Your draft is up to date.'}
+      onClose={async () => {
+        setChoosing(null)
+        await status.refresh()
+        await live.bringIn()
+      }}
+    />
+  )
+
   return (
     <div className="system-screen">
       <div className="system-files">
@@ -152,6 +181,9 @@ export default function SystemOverview() {
         <DraftBanners
           published={!!status.publishedBranch}
           liveEdited={isMain && status.isDirty}
+          waiting={live.waiting}
+          onSave={drafts.save}
+          onChoose={choose}
           onGoLive={review.goLiveAfterPublish}
           onMoveChanges={() => setDialog('move-changes')}
         />

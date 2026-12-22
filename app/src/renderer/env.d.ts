@@ -107,7 +107,7 @@ interface ElectronAPI {
     switchBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string }>
     deleteBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string; unsaved?: boolean }>
     discard: (repoPath: string) => Promise<{ ok: boolean; error?: string }>
-    prStatus: (repoPath: string) => Promise<{ ok: boolean; hasPR: boolean; pr?: { number: number; title: string; url: string; state: string; draft: boolean; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; requestedReviewers: string[]; reviewers: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; body: string } }>
+    prStatus: (repoPath: string) => Promise<{ ok: boolean; hasPR: boolean; unknown?: boolean; pr?: { number: number; title: string; url: string; state: string; draft: boolean; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; requestedReviewers: string[]; reviewers: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; body: string } }>
     checkMerged: (repoPath: string) => Promise<{ ok: boolean; merged: boolean; branch?: string }>
     listPRs: (repoPath: string) => Promise<{ ok: boolean; prs: Array<{ number: number; title: string; state: string; author: { login: string; name: string }; createdAt: string; headRefName: string; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; url: string; additions: number; deletions: number; changedFiles: number; body: string; requestedReviewers: string[]; reviewers: string[] }> }>
     prDiff: (repoPath: string, prNumber: number) => Promise<{ ok: boolean; files: string[]; error?: string }>
@@ -129,6 +129,10 @@ interface ElectronAPI {
     create: (system: string, name: string) => Promise<{ ok: boolean; error?: string; branch?: string; folder?: string; pulled?: boolean }>
     moveChanges: (system: string, name: string) => Promise<{ ok: boolean; error?: string; branch?: string; folder?: string; pulled?: boolean }>
     putAway: (system: string, branch: string) => Promise<{ ok: boolean; error?: string }>
+    /** These three take the draft's own folder. `apply` false only looks for a clash. */
+    bringIn: (folder: string, apply: boolean) => Promise<{ ok: boolean; error?: string; update?: import('../shared/drafts/liveUpdate').LiveUpdate }>
+    clash: (folder: string) => Promise<{ ok: boolean; error?: string; clash?: import('../shared/drafts/liveUpdate').Clash }>
+    settle: (folder: string, versions: { live: string; draft: string }, choices: import('../shared/drafts/liveUpdate').ClashChoice[]) => Promise<{ ok: boolean; error?: string; changedAgain?: boolean }>
   }
   system: {
     adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>

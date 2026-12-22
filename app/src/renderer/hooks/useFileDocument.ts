@@ -53,6 +53,15 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     setStatus('writing')
     const run = async () => {
       waiting.current = null
+      // Something else, such as a published update, may have changed the file since the last write.
+      // Writing now would undo it, so ask first.
+      const now = await window.api.fs.readFile(filePath)
+      if (now.ok && now.content !== undefined && now.content !== lastWritten.current && now.content !== composed) {
+        pendingDisk.current = now.content
+        setExternalPrompt(true)
+        setStatus('idle')
+        return
+      }
       const result = await window.api.fs.writeFile(filePath, composed)
       if (result.ok) {
         lastWritten.current = composed
@@ -83,6 +92,8 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
   }, [body, write])
 
   const adoptDisk = (raw: string) => {
+    waiting.current = null   // what was typed is being replaced, so it mustn't be written later
+    if (debounce.current) clearTimeout(debounce.current)
     const doc = parseDocument(raw)
     loading.current = true
     lastWritten.current = raw
@@ -111,8 +122,8 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     pendingDisk.current = ''
     if (!disk) return
     if (mode === 'reload') adoptDisk(disk)
-    else lastWritten.current = disk // keep editing; next save overwrites, don't re-prompt
-  }, [])
+    else { lastWritten.current = disk; write(data, body) }   // the person's text wins, so save it
+  }, [data, body, write])
 
   return { data, body, status, updateBody, updateData, flush, externalPrompt, resolveExternal, reconcile }
 }

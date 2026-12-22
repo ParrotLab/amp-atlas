@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { Clash, ClashChoice, LiveUpdate } from '../../../shared/drafts/liveUpdate'
 
 /**
  * A small in-memory stand-in for `window.api`: a folder of files plus drafts, so a screen can be
@@ -26,6 +27,9 @@ export interface FakeWorld {
     reviewState: 'in_review' | 'changes_requested' | 'approved'; reviewers: string[]
   }
   merged: string | null
+  /** What bringing in the Live Version answers. A clash also has the versions to choose from. */
+  update: LiveUpdate
+  clash: Clash
   /** Tell the screen that these files changed on disk, as the folder watcher does. Paths starting with / are used as is. */
   touch: (...rels: string[]) => void
   files: () => Record<string, string>
@@ -51,6 +55,8 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     unpublished: new Set(),
     pr: null,
     merged: null,
+    update: { state: 'current' },
+    clash: { live: 'l1', draft: 'd1', files: [] },
     touch: (...rels) => listeners.forEach(l => l(rels.map(r => r.startsWith('/') ? r : abs(r)))),
     files: () => world.branches[world.current],
   }
@@ -177,7 +183,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     convertPrToDraft: vi.fn(async () => { if (world.pr) world.pr = { ...world.pr, draft: true }; return { ok: true } }),
     markPrReady: vi.fn(async () => { if (world.pr) world.pr = { ...world.pr, draft: false }; return { ok: true } }),
     mergePR: vi.fn(async (root: string) => { world.branches.main = { ...filesAt(root) }; delete world.saved.main; world.pr = null; return { ok: true } }),
-    prStatus: vi.fn(async () => world.pr
+    prStatus: vi.fn(async (): Promise<Record<string, unknown>> => world.pr
       ? { ok: true, hasPR: true, pr: { ...world.pr, url: 'https://github.com/demo/system/pull/7', changesRequestedBy: [], reviewDetails: [] } }
       : { ok: true, hasPR: false }),
     checkMerged: vi.fn(async () => world.merged ? { ok: true, merged: true, branch: world.merged } : { ok: true, merged: false }),
@@ -220,6 +226,16 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       world.branches.main = { ...savedAt(ROOT) }
       world.folders.add(branch)
       return { ok: true, branch, folder: folderOf(branch) }
+    }),
+    bringIn: vi.fn(async (_folder: string, _apply: boolean) => {
+      const update = world.update
+      if (update.state === 'updated') world.update = { state: 'current' }
+      return { ok: true, update }
+    }),
+    clash: vi.fn(async (_folder: string): Promise<{ ok: boolean; error?: string; clash?: Clash }> => ({ ok: true, clash: world.clash })),
+    settle: vi.fn(async (_folder: string, _of: unknown, _choices: ClashChoice[]): Promise<{ ok: boolean; changedAgain?: boolean; error?: string }> => {
+      world.update = { state: 'current' }
+      return { ok: true }
     }),
     putAway: vi.fn(async (_home: string, branch: string): Promise<{ ok: boolean; error?: string }> => {
       world.folders.delete(branch)

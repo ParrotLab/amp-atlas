@@ -36,6 +36,7 @@ export function useDraftStatus(systemId: string | undefined, { home, rootPath, b
   const [caps, setCaps] = useState({ isGitRepo: true, connected: true })
   const [activeDrafts, setActiveDrafts] = useState<DraftEntry[]>([])
   const [prStatus, setPrStatus] = useState<PrStatus>({ hasPR: false })
+  const [reviewOf, setReviewOf] = useState('')   // the draft GitHub last answered about
   const [publishedBranch, setPublishedBranch] = useState<string | null>(null)   // draft merged/published → show banner
 
   // Until the open folder has been looked at, go by what was asked for and not by the last folder.
@@ -117,7 +118,7 @@ export function useDraftStatus(systemId: string | undefined, { home, rootPath, b
   const clearChanges = () => { setChanges(NO_CHANGES); setIsDirty(false) }
 
   // Opening a system refreshes its Live Version from GitHub and records the pull time.
-  const [, setPulls] = useState(0)
+  const [pulls, setPulls] = useState(0)
   const pullLive = useCallback(async () => {
     if (!home) return false
     const r = await window.api.git.refreshMain(home)
@@ -133,8 +134,9 @@ export function useDraftStatus(systemId: string | undefined, { home, rootPath, b
     // Skip GitHub entirely unless this is a connected git repo on a draft — no needless calls
     // (or errors) for systems with no remote / not connected.
     if (!rootPath || !branch || isMain || !caps.isGitRepo || !caps.connected) { setPrStatus({ hasPR: false }); return }
-    const { ok, hasPR, pr } = await window.api.git.prStatus(rootPath)
-    if (!ok) return
+    const { ok, hasPR, pr, unknown } = await window.api.git.prStatus(rootPath)
+    if (!ok || latestRoot.current !== rootPath) return
+    setReviewOf(unknown ? '' : `${rootPath} ${branch}`)
     setPrStatus({
       hasPR,
       number: pr?.number,
@@ -186,7 +188,8 @@ export function useDraftStatus(systemId: string | undefined, { home, rootPath, b
   }, [rootPath, systemId, refreshDrafts])
 
   return {
-    changes, branch, isMain, isDirty, hasUnpublished, lastSaved, caps, activeDrafts, prStatus, publishedBranch,
+    changes, branch, isMain, isDirty, hasUnpublished, lastSaved, caps, activeDrafts, prStatus, publishedBranch, pulls,
+    reviewKnown: reviewOf === `${rootPath} ${branch}`,
     liveUpdatedLabel: pulledAgo ? `Updated ${pulledAgo}` : '',
     refresh, refreshPr, refreshDrafts, refreshLive, clearChanges,
     dismissPublished: () => setPublishedBranch(null),

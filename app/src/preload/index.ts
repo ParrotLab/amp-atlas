@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { SyncProgress } from '../shared/company/membership'
+import type { ClashChoice } from '../shared/drafts/liveUpdate'
 
 const api = {
   fs: {
@@ -63,6 +64,9 @@ const api = {
     create: (system: string, name: string) => ipcRenderer.invoke('drafts:create', system, name),
     moveChanges: (system: string, name: string) => ipcRenderer.invoke('drafts:moveChanges', system, name),
     putAway: (system: string, branch: string) => ipcRenderer.invoke('drafts:putAway', system, branch),
+    bringIn: (folder: string, apply: boolean) => ipcRenderer.invoke('drafts:bringIn', folder, apply),
+    clash: (folder: string) => ipcRenderer.invoke('drafts:clash', folder),
+    settle: (folder: string, versions: { live: string; draft: string }, choices: ClashChoice[]) => ipcRenderer.invoke('drafts:settle', folder, versions, choices),
   },
   system: {
     adoptFolders: (paths: string[]) => ipcRenderer.invoke('system:adoptFolders', paths),

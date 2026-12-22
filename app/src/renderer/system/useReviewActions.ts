@@ -12,10 +12,12 @@ interface Options {
   version: OpenVersion
   status: DraftStatus
   tabs: Tabs
+  /** Show the choices when the same part changed in both. The old look sends people to GitHub. */
+  onClash: () => void
 }
 
 /** Sending a draft for review, pulling it back, and publishing it to the Live Version. */
-export function useReviewActions({ systemId, version, status, tabs }: Options) {
+export function useReviewActions({ systemId, version, status, tabs, onClash }: Options) {
   const { home, rootPath } = version
   const { showToast } = useToast()
   const { prStatus, isMain, branch } = status
@@ -85,6 +87,7 @@ export function useReviewActions({ systemId, version, status, tabs }: Options) {
 
     // Bring the draft up to date with the Live Version before pushing.
     const update = await window.api.git.updateFromLive(rootPath)
+    if (!update.ok && version.ownFolders) { onClash(); return false }
     if (!update.ok) {
       await showConflict(update.files, title, description, reviewers)
       return false

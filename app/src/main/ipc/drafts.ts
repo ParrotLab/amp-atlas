@@ -7,6 +7,8 @@ import {
   UnsavedDraftError, type DraftFolderOptions,
 } from '../draftFolders'
 import { openRepo } from '../git'
+import type { ClashChoice } from '../../shared/drafts/liveUpdate'
+import { bringIn, ChangedAgainError, readClash, settleClash } from '../liveUpdates'
 import { createDraftFromMain, createDraftFromChanges, switchDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
 import { prepareRemoteAuth } from '../gitAuth'
 import { clearStaleIndexLock } from '../gitLock'
@@ -57,6 +59,17 @@ function registerDraftFolderHandlers(): void {
     await putDraftAway(system, safeBranch(branch), draftFolderOptions())
     return {}
   }))
+
+  // These take the draft's own folder.
+  handleSystem('drafts:bringIn', (folder, apply: boolean) => answer('bringIn', async () => ({ update: await bringIn(folder, apply === true) })))
+  handleSystem('drafts:clash', (folder) => answer('readClash', async () => ({ clash: await readClash(folder) })))
+  handleSystem('drafts:settle', async (folder, versions: { live: string; draft: string }, choices: ClashChoice[]) => {
+    try { await settleClash(folder, versions, choices); return { ok: true } }
+    catch (error) {
+      logError('settleClash', error)
+      return { ok: false, changedAgain: error instanceof ChangedAgainError, error: error instanceof Error ? error.message : String(error) }
+    }
+  })
 }
 
 /** Drafts and the Live Version, on this computer and in sync with GitHub. */

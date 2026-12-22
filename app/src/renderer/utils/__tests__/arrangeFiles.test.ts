@@ -20,7 +20,7 @@ const FILES: Record<string, string> = {
   'work/oven/new-door/pitch.md': '', 'work/roadmap/2027.md': '',
 }
 const contents = {
-  files: Object.keys(FILES), folders: ['work/empty', '.github', '.github/workflows'], id: null, name: null,
+  files: Object.keys(FILES), folders: ['work/empty', '.github', '.github/workflows'], id: null, name: null, about: null,
   system: readSystem(FILES),
 }
 const arrange = (arrangement: Arrangement, more = {}) => arrangeFiles(contents, { arrangement, friendlyNames: true, showExtensions: false, ...more })

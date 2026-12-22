@@ -54,7 +54,7 @@ beforeEach(() => {
   localStorage.clear()
   Element.prototype.scrollIntoView = () => {}
   setNewLook(true)
-  saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT } as never])
+  saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'book', gradient: '' }])
 })
 afterEach(cleanup)
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { stampUpdated } from '../../shared/system/updated'
 import CommandPalette from '../components/CommandPalette'
@@ -6,6 +6,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import FileTree from '../components/FileTree'
 import FileViewer from '../components/FileViewer'
 import PropertiesPanel from '../components/PropertiesPanel'
+import { ChartIcon, NetworkIcon } from '../components/SystemIcons'
 import StatusBar from '../components/StatusBar'
 import TabBar from '../components/TabBar'
 import { useToast } from '../components/Toast'
@@ -20,6 +21,7 @@ import FileList from '../system/FileList'
 import FileModals from '../system/FileModals'
 import NewItemDialog from '../system/NewItemDialog'
 import NoFolder from '../system/NoFolder'
+import { SystemMapTab, SystemOverviewTab } from '../system/PinnedTabs'
 import SystemName from '../system/SystemName'
 import { useConfirm } from '../system/useConfirm'
 import { useDraftActions } from '../system/useDraftActions'
@@ -31,13 +33,14 @@ import { useOpenVersion } from '../system/useOpenVersion'
 import { useReviewActions } from '../system/useReviewActions'
 import { useFocusMode, useShortcuts } from '../system/useShortcuts'
 import { useSystemContents } from '../system/useSystemContents'
-import { useTabs } from '../system/useTabs'
+import { useTabs, type PinnedTab } from '../system/useTabs'
 import WorkWithClaude from '../system/WorkWithClaude'
 import { githubActionsAvailable } from '../utils/capabilities'
 import { describeFile } from '../utils/describeFile'
 import { humanize } from '../utils/draftName'
 import { TEXT_SIZES, useEditorSetting } from '../utils/editorSetting'
 import { useFileListSetting } from '../utils/fileListSetting'
+import { primaryColor } from '../utils/appearance'
 import { detectFileType, getSchema } from '../utils/frontmatterSchemas'
 import { useNewLook } from '../utils/newLook'
 import { getSystem, SystemConfig, updateSystemFolder } from '../utils/systemStore'
@@ -164,6 +167,14 @@ export default function SystemOverview() {
     return changes.modified.has(rel) ? 'modified' as const : changes.added.has(rel) ? 'new' as const : undefined
   }
 
+  /** This system as it is in the open version, for the pinned tabs. */
+  const here = useMemo(() => newLook && system && contents ? {
+    id: system.id, companyId: contents.id, name: system.name, icon: system.icon, folder: rootPath,
+    color: contents.about?.color ?? primaryColor(system.gradient), about: contents.about, contents: contents.system,
+  } : null, [newLook, system, contents, rootPath])
+  const pinned = here && tabs.pinned
+  const pin = (id: PinnedTab, name: string, icon: ReactNode) => ({ id, name, icon, active: pinned === id, onClick: () => { void doc.flush(); tabs.pin(id) } })
+
   if (choosing) return (
     <ChooseVersion
       folder={rootPath}
@@ -232,7 +243,8 @@ export default function SystemOverview() {
       <div className="system-main">
         <TabBar
           tabs={tabs.tabs.map(t => ({ ...t, name: tabName(t), status: tabStatus(t.path) }))}
-          activeTab={selectedFile}
+          pinned={here ? [pin('map', 'Map', <NetworkIcon size={14} />), pin('overview', 'Overview', <ChartIcon size={14} />)] : []}
+          activeTab={pinned ? undefined : selectedFile}
           onTabClick={tabs.select}
           onTabClose={tabs.close}
           onReorder={tabs.reorder}
@@ -247,7 +259,9 @@ export default function SystemOverview() {
           onMoveChanges={() => setDialog('move-changes')}
         />
         <div className="system-document" style={newLook ? { '--doc-scale': TEXT_SIZES[textSize] } as CSSProperties : undefined}>
-          <FileViewer
+          {pinned === 'map' ? <SystemMapTab system={here!} openFile={selectedFile && relative(selectedFile)} />
+            : pinned === 'overview' ? <SystemOverviewTab system={here!} files={contents!.files} />
+            : <FileViewer
             filePath={selectedFile}
             rootPath={rootPath}
             readOnly={isMain}
@@ -281,7 +295,7 @@ export default function SystemOverview() {
                 saving={doc.status === 'writing'}
               />
             )}
-          />
+          />}
           {!newLook && (
             <PropertiesPanel
               isOpen={propsOpen && !focusMode && hasProperties}

@@ -2,18 +2,26 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Tab } from '../components/TabBar'
 import { getStoredTabs, setStoredTabs, StoredTab } from '../utils/tabStore'
 
+export type PinnedTab = 'map' | 'overview'
+
 /** The open files of one system: which tabs there are, which is showing, and remembering both per draft. */
 export function useTabs(systemId: string | undefined, rootPath: string, branch: string, wanted: { path: string; done: () => void } | null = null) {
   const [tabs, setTabs] = useState<Tab[]>([])
   const [selectedFile, setSelectedFile] = useState<string>()
 
+  /** One of the pages that are always open, when that's showing instead of a file. */
+  const [pinned, setPinned] = useState<PinnedTab | null>(null)
+
   /** The folder whose tabs are back from last time. */
   const [restored, setRestored] = useState('')
 
   const open = useCallback((path: string) => {
+    setPinned(null)
     setSelectedFile(path)
     setTabs(prev => prev.some(t => t.path === path) ? prev : [...prev, { path, name: path.split('/').pop() || '' }])
   }, [])
+
+  const select = useCallback((path: string) => { setPinned(null); setSelectedFile(path) }, [])
 
   const close = useCallback((path: string) => {
     // Compute the next selection OUTSIDE the setTabs updater — calling setSelectedFile
@@ -125,7 +133,7 @@ export function useTabs(systemId: string | undefined, rootPath: string, branch: 
     void window.api.fs.stat(path).then(s => { if (s.ok) open(path); done?.() })
   }, [wantedPath, done, rootPath, restored, open])
 
-  return { tabs, selectedFile, open, select: setSelectedFile, close, closeDeleted, clear, reorder, repoint, reloadSelected, remember, carryTo, restore }
+  return { tabs, selectedFile, open, select, pinned, pin: setPinned, close, closeDeleted, clear, reorder, repoint, reloadSelected, remember, carryTo, restore }
 }
 
 export type Tabs = ReturnType<typeof useTabs>

@@ -117,3 +117,7 @@
   background: #F0EBE5;
   color: #6B6966;
 }
+
+.tab.pinned { font-family: inherit; background: none; border-top: 0; border-left: 0; border-right: 0; }
+.tab.pinned:hover { background: #F5F0EB; }
+.tab.pinned:focus-visible { outline: 2px solid #8B2BFF; outline-offset: -2px; }

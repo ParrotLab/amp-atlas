@@ -40,4 +40,4 @@ a.row:hover b, button.row:hover b { color: var(--at-violet-ink); }
 .people-line > span { display: inline-flex; gap: 6px; align-items: center; }
 
 .owns { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.owns .row { padding: 12px; border: 1px solid var(--at-line); border-radius: 12px; }
+.owns .row.row { padding: 12px; border: 1px solid var(--at-line); border-radius: 12px; }

@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { readSystem } from '../../../shared/system/readSystem'
 import type { Clash, ClashChoice, LiveUpdate } from '../../../shared/drafts/liveUpdate'
 
 /**
@@ -254,7 +255,8 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       showFolder: vi.fn(async (_folder: string) => ({ ok: true })),
     },
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
-    system: { capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
+    auth: { identity: vi.fn(async () => ({ identity: { login: 'casey', name: 'Casey Lin', avatarUrl: '' } })) },
+    system: { read: vi.fn(async (folder: string) => ({ ok: true, name: null, system: readSystem(filesAt(folder)) })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },
     diagnostics: { log: vi.fn() },
   }

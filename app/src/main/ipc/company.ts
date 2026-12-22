@@ -6,7 +6,9 @@ import { makeCompanyService } from '../company'
 import { getIdentity } from '../githubAuth'
 import { logError } from '../logger'
 import { tokenStore } from '../tokenStore'
-import { handle } from './handle'
+import { loadSystem } from '../../shared/system/loadSystem'
+import { plainError } from '../plainError'
+import { handle, handleSystem } from './handle'
 
 async function get(path: string): Promise<unknown> {
   const res = await fetch(`https://api.github.com${path}`, {
@@ -41,6 +43,15 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
     } catch (error) {
       logError('company', error)
       return { ok: false, reason: 'failed' }
+    }
+  })
+  handleSystem('system:read', async (folder) => {
+    try {
+      const settings = await company.settingsFor(folder)
+      return { ok: true, name: settings?.name ?? null, system: loadSystem(folder, settings) }
+    } catch (error) {
+      logError('system:read', error)
+      return { ok: false, error: plainError(error) }
     }
   })
   handle('company:showFolder', async () => {

@@ -2,6 +2,7 @@ import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
 import type { SimpleGit } from 'simple-git'
 import type { Clash, ClashChoice, ClashFile, LiveUpdate } from '../shared/drafts/liveUpdate'
+import { combineDates, sameDate } from '../shared/drafts/updatedDate'
 import { baseName } from './draftOps'
 import { openRepo } from './git'
 import { clearStaleIndexLock, takeTurns } from './gitLock'
@@ -42,6 +43,28 @@ async function overlaps(git: SimpleGit, draft: string, live: string): Promise<Ov
   return [...found.values()]
 }
 
+/** The three versions of a file as text. Null when one of them isn't a regular text file. */
+async function readTexts(git: SimpleGit, { before, yours, published }: Overlap): Promise<Pick<ClashFile, 'before' | 'yours' | 'published'> | null> {
+  const sides = [before, yours, published]
+  if (sides.some((side) => side && !side.mode.startsWith('100'))) return null
+  const texts = await Promise.all(sides.map(async (side) => side ? git.raw(['cat-file', 'blob', side.id]) : null))
+  if (texts.some((text) => text !== null && /[\0\uFFFD]/.test(text))) return null
+  return { before: texts[0], yours: texts[1], published: texts[2] }
+}
+
+/** Overlaps a person has to decide, and the ones that are only about the “last-updated” date. */
+async function sortOverlaps(git: SimpleGit, draft: string, live: string): Promise<{ toChoose: Overlap[]; solved: ClashChoice[] }> {
+  const toChoose: Overlap[] = []
+  const solved: ClashChoice[] = []
+  for (const overlap of await overlaps(git, draft, live)) {
+    const texts = await readTexts(git, overlap)
+    const text = texts && combineDates(texts)
+    if (text === null) toChoose.push(overlap)
+    else solved.push({ path: overlap.path, text })
+  }
+  return { toChoose, solved }
+}
+
 /** Who published something the draft doesn't have, newest first. */
 async function publishers(git: SimpleGit, live: string, paths: string[] = []): Promise<{ name: string; at: string }[]> {
   const log = await git.raw(['log', '--no-merges', '--format=%an%x1f%aI', `HEAD..${live}`, '--', ...paths])
@@ -64,10 +87,10 @@ export function bringIn(folder: string, apply: boolean): Promise<LiveUpdate> {
     if (!live || (await git.raw(['rev-list', '--count', `HEAD..${live}`])).trim() === '0') return { state: 'current' }
 
     const by = [...new Set((await publishers(git, live)).map((p) => p.name))]
-    const clashing = await overlaps(git, 'HEAD', live)
-    if (clashing.length) {
-      const people = await publishers(git, live, clashing.map((c) => c.path))
-      return { state: 'clash', by: [...new Set(people.map((p) => p.name))], files: clashing.map((c) => c.path) }
+    const { toChoose, solved } = await sortOverlaps(git, 'HEAD', live)
+    if (toChoose.length) {
+      const people = await publishers(git, live, toChoose.map((c) => c.path))
+      return { state: 'clash', by: [...new Set(people.map((p) => p.name))], files: toChoose.map((c) => c.path) }
     }
     if (!apply) return { state: 'current' }
 
@@ -77,7 +100,11 @@ export function bringIn(folder: string, apply: boolean): Promise<LiveUpdate> {
     if (incoming.some((path) => unsaved.has(path) || [...unsaved].some((u) => u.endsWith('/') && path.startsWith(u)))) return { state: 'unsaved' }
 
     await clearStaleIndexLock(folder)
-    await git.raw(['merge', '-m', MESSAGE, live])
+    if (solved.length) {
+      // Finishing by hand needs a saved draft, so a half-done update can always be undone.
+      if (unsaved.size) return { state: 'unsaved' }
+      await mergeWith(folder, git, live, await overlaps(git, 'HEAD', live), solved)
+    } else await git.raw(['merge', '-m', MESSAGE, live])
     return { state: 'updated', by }
   })
 }
@@ -90,18 +117,14 @@ export async function readClash(folder: string): Promise<Clash> {
   if (!live) return { live: '', draft, files: [] }
 
   const files: ClashFile[] = []
-  for (const { path, before, yours, published } of await overlaps(git, draft, live)) {
-    const sides = [before, yours, published].map((side) => side ?? null)
-    const regular = sides.every((side) => !side || side.mode.startsWith('100'))
-    const texts = regular ? await Promise.all(sides.map((side) => side && git.raw(['cat-file', 'blob', side.id]))) : [null, null, null]
-    const isText = regular && texts.every((text) => text === null || !/[\0\uFFFD]/.test(text))
+  for (const overlap of (await sortOverlaps(git, draft, live)).toChoose) {
+    const { path, before, yours, published } = overlap
+    const texts = await readTexts(git, overlap)
     const [newest] = await publishers(git, live, [path])
     files.push({
-      path, isText,
+      path, isText: !!texts,
       // For other files the text only says whether that side still has the file.
-      before: isText ? texts[0] : before ? '' : null,
-      yours: isText ? texts[1] : yours ? '' : null,
-      published: isText ? texts[2] : published ? '' : null,
+      ...(texts ? sameDate(texts) : { before: before ? '' : null, yours: yours ? '' : null, published: published ? '' : null }),
       publishedBy: newest?.name ?? '', publishedAt: newest?.at ?? '',
     })
   }
@@ -114,35 +137,41 @@ export function settleClash(folder: string, { live, draft }: Pick<Clash, 'live' 
     const git = openRepo(folder)
     if ((await git.revparse(['HEAD'])).trim() !== draft || await liveOf(git) !== live) throw new ChangedAgainError()
     if ((await unsavedFiles(git)).size) throw new ChangedAgainError()
-    const clashing = await overlaps(git, draft, live)
-    const chosen = new Map(choices.map((c) => [c.path, c]))
-    if (clashing.length !== chosen.size || !clashing.every((c) => chosen.has(c.path))) throw new ChangedAgainError()
+    const { toChoose, solved } = await sortOverlaps(git, draft, live)
+    const chosen = new Set(choices.map((c) => c.path))
+    if (toChoose.length !== chosen.size || !toChoose.every((c) => chosen.has(c.path))) throw new ChangedAgainError()
 
     await clearStaleIndexLock(folder)
-    try {
-      // Stops at the clashes, which is an error to simple-git and expected here.
-      await git.raw(['merge', '-m', MESSAGE, '--no-ff', live]).catch(() => '')
-      for (const { path, yours, published } of clashing) {
-        const choice = chosen.get(path)!
-        if ('text' in choice) {
-          const file = join(folder, path)
-          rmSync(file, { recursive: true, force: true })   // so a link is replaced, not written through
-          mkdirSync(dirname(file), { recursive: true })
-          writeFileSync(file, choice.text)
-          if ((yours ?? published)?.mode === '100755') chmodSync(file, 0o755)
-          await git.raw(['add', '--force', '--', path])
-        } else if (choice.keep === 'yours' ? yours : published) {
-          await git.raw(['checkout', choice.keep === 'yours' ? '--ours' : '--theirs', '--', path])
-          await git.raw(['add', '--force', '--', path])
-        } else {
-          await git.raw(['rm', '--quiet', '--force', '--ignore-unmatch', '--', path])
-        }
-      }
-      if ((await git.raw(['diff', '--name-only', '--diff-filter=U'])).trim()) throw new Error('Some choices are missing.')
-      await git.raw(['commit', '--no-edit'])
-    } catch (error) {
-      await git.raw(['merge', '--abort']).catch(() => '')
-      throw error
-    }
+    await mergeWith(folder, git, live, await overlaps(git, draft, live), [...choices, ...solved])
   })
+}
+
+/** Merge, using these answers where the two sides clash. If anything goes wrong the draft is as it was. */
+async function mergeWith(folder: string, git: SimpleGit, live: string, clashing: Overlap[], choices: ClashChoice[]): Promise<void> {
+  const chosen = new Map(choices.map((c) => [c.path, c]))
+  try {
+    // Stops at the clashes, which is an error to simple-git and expected here.
+    await git.raw(['merge', '-m', MESSAGE, '--no-ff', live]).catch(() => '')
+    for (const { path, yours, published } of clashing) {
+      const choice = chosen.get(path)!
+      if ('text' in choice) {
+        const file = join(folder, path)
+        rmSync(file, { recursive: true, force: true })   // so a link is replaced, not written through
+        mkdirSync(dirname(file), { recursive: true })
+        writeFileSync(file, choice.text)
+        if ((yours ?? published)?.mode === '100755') chmodSync(file, 0o755)
+        await git.raw(['add', '--force', '--', path])
+      } else if (choice.keep === 'yours' ? yours : published) {
+        await git.raw(['checkout', choice.keep === 'yours' ? '--ours' : '--theirs', '--', path])
+        await git.raw(['add', '--force', '--', path])
+      } else {
+        await git.raw(['rm', '--quiet', '--force', '--ignore-unmatch', '--', path])
+      }
+    }
+    if ((await git.raw(['diff', '--name-only', '--diff-filter=U'])).trim()) throw new Error('Some choices are missing.')
+    await git.raw(['commit', '--no-edit'])
+  } catch (error) {
+    await git.raw(['merge', '--abort']).catch(() => '')
+    throw error
+  }
 }

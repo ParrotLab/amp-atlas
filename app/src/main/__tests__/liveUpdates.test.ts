@@ -165,3 +165,32 @@ it('never writes through a link that leads outside the draft', async () => {
   expect(readFileSync(outside, 'utf-8')).toBe('private\n')
   expect(statSync(outside).isFile()).toBe(true)
 })
+
+describe('the “last-updated” date', () => {
+  const dated = (date: string, first: string, last: string) => `---\nlast-updated: ${date}\n---\n${text(first, last)}`
+  beforeEach(async () => {
+    await publish(() => { write(colleague, 'dated.md', dated('2026-10-01 (Sam)', 'First part', 'Last part')); write(colleague, FILE, text('Start')) })
+    await bringIn(draft, true)
+    write(draft, 'dated.md', dated('2026-10-05 (Sam)', 'Mine', 'Last part'))
+  })
+
+  it('is never something to choose', async () => {
+    await save(draft)
+    await publish(() => write(colleague, 'dated.md', dated('2026-10-04 (Casey)', 'First part', 'Theirs')))
+    expect(await bringIn(draft, true)).toEqual({ state: 'updated', by: ['Casey'] })
+    expect(read(draft, 'dated.md')).toBe(dated('2026-10-05 (Sam)', 'Mine', 'Theirs'))
+    expect(await clean()).toBe(true)
+    expect(await bringIn(draft, true)).toEqual({ state: 'current' })
+  })
+
+  it('is settled along with a real clash', async () => {
+    write(draft, FILE, text('Mine'))
+    await save(draft)
+    await publish(() => { write(colleague, 'dated.md', dated('2026-10-04 (Casey)', 'First part', 'Theirs')); write(colleague, FILE, text('Theirs')) })
+    expect(await bringIn(draft, true)).toMatchObject({ state: 'clash', files: [FILE] })
+    const clash = await readClash(draft)
+    await settleClash(draft, clash, [{ path: FILE, keep: 'yours' }])
+    expect(read(draft, FILE)).toBe(text('Mine'))
+    expect(read(draft, 'dated.md')).toBe(dated('2026-10-05 (Sam)', 'Mine', 'Theirs'))
+  })
+})

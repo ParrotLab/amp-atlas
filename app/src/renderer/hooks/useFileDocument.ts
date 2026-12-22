@@ -1,17 +1,22 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { parseDocument, composeDocument } from '../utils/fileDocument'
+import { parseDocument, composeDocument, propertiesText } from '../utils/fileDocument'
 import { reconcileDecision } from '../utils/reconcile'
 
 export type WriteStatus = 'idle' | 'writing' | 'written'
+
+/** Adjusts the properties on every edit, such as the date it was last updated. */
+type Stamp = (data: Record<string, unknown>) => Record<string, unknown>
+const keep: Stamp = data => data
 
 /**
  * Owns one file's frontmatter `data` + markdown `body`, and is the ONLY writer to disk.
  * Both the editor (body) and the Properties panel (data) feed changes here so they can't
  * clobber each other — every write re-attaches the full frontmatter.
  */
-export function useFileDocument(filePath: string | undefined, readOnly: boolean) {
+export function useFileDocument(filePath: string | undefined, readOnly: boolean, stamp: Stamp = keep) {
   const [data, setData] = useState<Record<string, unknown>>({})
   const [body, setBody] = useState('')
+  const [problem, setProblem] = useState<string>()   // what's wrong with the properties, if anything
   const [status, setStatus] = useState<WriteStatus>('idle')
   const [externalPrompt, setExternalPrompt] = useState(false)
   const pendingDisk = useRef<string>('')
@@ -26,6 +31,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     if (!filePath) {
       setData({})
       setBody('')
+      setProblem(undefined)
       head.current = undefined
       lastWritten.current = ''
       return
@@ -38,6 +44,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
         head.current = doc.head
         setData(doc.data)
         setBody(doc.body)
+        setProblem(doc.problem)
       }
       // allow writes again on next tick
       setTimeout(() => { loading.current = false }, 0)
@@ -82,14 +89,27 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
   }, [])
 
   const updateBody = useCallback((nextBody: string) => {
+    const nextData = problem ? data : stamp(data)
+    setData(nextData)
     setBody(nextBody)
-    write(data, nextBody)
-  }, [data, write])
+    write(nextData, nextBody)
+  }, [data, problem, stamp, write])
 
-  const updateData = useCallback((nextData: Record<string, unknown>) => {
+  const updateData = useCallback((changed: Record<string, unknown>) => {
+    const nextData = stamp(changed)
     setData(nextData)
     write(nextData, body)
-  }, [body, write])
+  }, [body, stamp, write])
+
+  /** Replace the properties with text someone typed. `next` comes from `readPropertiesText`. */
+  const updateHead = useCallback((next: { data: Record<string, unknown>; head?: string }) => {
+    if (!filePath || readOnly || loading.current) return
+    head.current = next.head
+    setData(next.data)
+    setProblem(undefined)
+    write(next.data, body)
+  }, [filePath, readOnly, body, write])
+  const headText = useCallback(() => propertiesText(data, head.current), [data])
 
   const adoptDisk = (raw: string) => {
     waiting.current = null   // what was typed is being replaced, so it mustn't be written later
@@ -100,6 +120,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     head.current = doc.head
     setData(doc.data)
     setBody(doc.body)
+    setProblem(doc.problem)
     setTimeout(() => { loading.current = false }, 0)
   }
 
@@ -125,5 +146,5 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     else { lastWritten.current = disk; write(data, body) }   // the person's text wins, so save it
   }, [data, body, write])
 
-  return { data, body, status, updateBody, updateData, flush, externalPrompt, resolveExternal, reconcile }
+  return { data, body, problem, status, updateBody, updateData, updateHead, headText, flush, externalPrompt, resolveExternal, reconcile }
 }

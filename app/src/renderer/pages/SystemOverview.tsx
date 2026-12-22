@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { stampUpdated } from '../../shared/system/updated'
 import CommandPalette from '../components/CommandPalette'
 import ConfirmModal from '../components/ConfirmModal'
 import FileTree from '../components/FileTree'
@@ -10,9 +11,12 @@ import TabBar from '../components/TabBar'
 import { useToast } from '../components/Toast'
 import { useFileDocument } from '../hooks/useFileDocument'
 import { useOnline } from '../hooks/useOnline'
+import { useProfile } from '../hooks/useProfile'
 import ChooseVersion from '../system/ChooseVersion'
+import DocumentHeader from '../system/DocumentHeader'
 import DraftBanners from '../system/DraftBanners'
 import DraftModals, { DraftDialog } from '../system/DraftModals'
+import FileList from '../system/FileList'
 import FileModals from '../system/FileModals'
 import NoFolder from '../system/NoFolder'
 import SystemName from '../system/SystemName'
@@ -24,10 +28,13 @@ import { useLiveUpdate } from '../system/useLiveUpdate'
 import { useOpenVersion } from '../system/useOpenVersion'
 import { useReviewActions } from '../system/useReviewActions'
 import { useFocusMode, useShortcuts } from '../system/useShortcuts'
+import { useSystemContents } from '../system/useSystemContents'
 import { useTabs } from '../system/useTabs'
 import WorkWithClaude from '../system/WorkWithClaude'
 import { githubActionsAvailable } from '../utils/capabilities'
+import { describeFile } from '../utils/describeFile'
 import { humanize } from '../utils/draftName'
+import { useFileListSetting } from '../utils/fileListSetting'
 import { detectFileType, getSchema } from '../utils/frontmatterSchemas'
 import { useNewLook } from '../utils/newLook'
 import { getSystem, SystemConfig, updateSystemFolder } from '../utils/systemStore'
@@ -68,9 +75,14 @@ export default function SystemOverview() {
 
   const { isMain, caps, changes } = status
   const { selectedFile } = tabs
-  const doc = useFileDocument(selectedFile, isMain)
+  const profile = useProfile()
+  const stamp = useCallback((data: Record<string, unknown>) => newLook ? stampUpdated(data, profile.name) : data, [newLook, profile.name])
+  const doc = useFileDocument(selectedFile, isMain, stamp)
+  const contents = useSystemContents(rootPath, treeKey * 1000 + treeRefresh, newLook)
+  const { friendlyNames } = useFileListSetting()
+  const relative = (path: string) => path.slice(rootPath.length + 1)
   // Only files with a known schema (e.g. playbooks) have editable properties.
-  const hasProperties = !!getSchema(selectedFile ? detectFileType(selectedFile, doc.data) : null)
+  const hasProperties = !doc.problem && !!getSchema(selectedFile ? detectFileType(selectedFile, doc.data) : null)
 
   const live = useLiveUpdate({ version, status, flush: () => doc.flush() })
   const choose = async () => {
@@ -121,6 +133,12 @@ export default function SystemOverview() {
         : 'You’re signed out. Sign in again from Settings to publish and review.',
   )
 
+  /** Tabs use the same names as the file list. A playbook's file is always SKILL.md, so never that. */
+  const tabName = (tab: { path: string; name: string }) => {
+    if (!newLook) return tab.name
+    if (friendlyNames) return describeFile(relative(tab.path), contents?.system).title
+    return tab.name === 'SKILL.md' ? tab.path.split('/').slice(-2)[0] : tab.name
+  }
   const tabStatus = (path: string) => {
     const rel = path.replace(rootPath + '/', '')
     return changes.modified.has(rel) ? 'modified' as const : changes.added.has(rel) ? 'new' as const : undefined
@@ -146,7 +164,26 @@ export default function SystemOverview() {
     <div className="system-screen">
       <div className="system-files">
         {newLook && system && <SystemName system={system} />}
-        {rootPath ? (
+        {rootPath && newLook ? (
+          <FileList
+            key={`${rootPath} ${treeKey}`}
+            rootPath={rootPath}
+            contents={contents}
+            selectedFile={selectedFile}
+            modified={changes.modified}
+            added={changes.added}
+            canEdit={!isMain && caps.isGitRepo}
+            onOpen={tabs.open}
+            onSearch={() => setShowSearch(true)}
+            onNeedDraft={() => showToast('Create a draft to make changes.')}
+            onNewScaffold={type => files.setPrompt({ kind: 'scaffold', type })}
+            onNewFile={parentAbs => files.setPrompt({ kind: 'file', parentAbs })}
+            onNewFolder={parentAbs => files.setPrompt({ kind: 'folder', parentAbs })}
+            onRename={(absPath, isDir) => files.setPrompt({ kind: 'rename', absPath, isDir })}
+            onMove={files.move}
+            onDelete={files.remove}
+          />
+        ) : rootPath ? (
           <FileTree
             key={`${rootPath} ${treeKey}`}
             rootPath={rootPath}
@@ -173,7 +210,7 @@ export default function SystemOverview() {
 
       <div className="system-main">
         <TabBar
-          tabs={tabs.tabs.map(t => ({ ...t, status: tabStatus(t.path) }))}
+          tabs={tabs.tabs.map(t => ({ ...t, name: tabName(t), status: tabStatus(t.path) }))}
           activeTab={selectedFile}
           onTabClick={tabs.select}
           onTabClose={tabs.close}
@@ -205,15 +242,35 @@ export default function SystemOverview() {
             externalPrompt={doc.externalPrompt}
             onReloadExternal={() => doc.resolveExternal('reload')}
             onKeepExternal={() => doc.resolveExternal('keep')}
+            header={newLook && selectedFile && (
+              <DocumentHeader
+                path={relative(selectedFile)}
+                system={contents?.system}
+                systemName={contents?.name ?? system?.name ?? ''}
+                readOnly={isMain}
+                data={doc.data}
+                problem={doc.problem}
+                onChange={doc.updateData}
+                headText={doc.headText}
+                onHeadChange={doc.updateHead}
+                onRename={files.renameOpenFile}
+                onOpen={path => tabs.open(`${rootPath}/${path}`)}
+                focusMode={focusMode}
+                onToggleFocus={() => setFocusMode(v => !v)}
+                saving={doc.status === 'writing'}
+              />
+            )}
           />
-          <PropertiesPanel
-            isOpen={propsOpen && !focusMode && hasProperties}
-            onClose={() => setPropsOpen(false)}
-            filePath={selectedFile}
-            data={doc.data}
-            onChange={doc.updateData}
-            readOnly={isMain}
-          />
+          {!newLook && (
+            <PropertiesPanel
+              isOpen={propsOpen && !focusMode && hasProperties}
+              onClose={() => setPropsOpen(false)}
+              filePath={selectedFile}
+              data={doc.data}
+              onChange={doc.updateData}
+              readOnly={isMain}
+            />
+          )}
         </div>
         <StatusBar
           editedCount={changes.modified.size}

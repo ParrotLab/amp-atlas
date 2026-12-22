@@ -3,7 +3,8 @@ import { join } from 'path'
 import { loadCompany } from '../shared/company/loadCompany'
 import { membershipOf, type CompanyStatus, type Membership, type SyncProgress } from '../shared/company/membership'
 import { readCompany, type Files } from '../shared/company/readCompany'
-import { explainFailure, folderFor, isCopyOf, keepCopy } from './systemCopies'
+import type { SystemConfig } from '../shared/company/schema'
+import { explainFailure, folderFor, isCopyOf, isFrom, keepCopy } from './systemCopies'
 import { logError, logInfo } from './logger'
 
 /** Every company keeps its settings in a private repo with this name. */
@@ -174,8 +175,18 @@ export function makeCompanyService(deps: CompanyDeps) {
     return { ok: true, membership }
   }
 
+  /** What the company's settings say about the system in this folder, if it's one of theirs. */
+  const settingsFor = async (folder: string): Promise<SystemConfig | undefined> => {
+    const joined = readJoined()
+    if (!joined) return undefined
+    const { company } = loadCompany(folderFor(deps.home, joined.repo), lastGoodFile)
+    for (const system of company?.systems ?? []) if (await isFrom(folder, system.repo, deps.urlOf)) return system
+    return undefined
+  }
+
   return {
     status,
+    settingsFor,
     join: joinCompany,
     /** Download what's missing, update the rest, and fix copies that no longer work. One at a time. */
     sync: (addedFolders: string[], report: (progress: SyncProgress) => void): Promise<SyncResult> => {

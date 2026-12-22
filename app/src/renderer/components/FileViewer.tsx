@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import { editorExtensions } from '../utils/markdownSerializer'
 import { applyMarkdownEscapeFix } from '../utils/editorKeymap'
@@ -28,12 +28,14 @@ interface FileViewerProps {
   externalPrompt?: boolean
   onReloadExternal?: () => void
   onKeepExternal?: () => void
+  /** Shown above the text instead of the usual title and details. */
+  header?: ReactNode
 }
 
 export default function FileViewer({
   filePath, rootPath, readOnly, body, onBodyChange, writeStatus, onToggleProperties, propsOpen,
   hasProperties, focusMode, onToggleFocus, onRenameTitle,
-  externalPrompt, onReloadExternal, onKeepExternal,
+  externalPrompt, onReloadExternal, onKeepExternal, header,
 }: FileViewerProps) {
   const [lastModified, setLastModified] = useState<string>('')
   const [titleDraft, setTitleDraft] = useState('')
@@ -179,6 +181,7 @@ export default function FileViewer({
             <button className="ghost" onClick={() => setDismissedFile(filePath || '')}>Dismiss</button>
           </div>
         )}
+        {header || <>
         <div className="file-viewer-header-row">
           <div className="file-viewer-breadcrumb">
             {fullPath}
@@ -233,6 +236,7 @@ export default function FileViewer({
           {writeStatus === 'writing' && <span className="file-viewer-saving">· Saving...</span>}
           {writeStatus === 'written' && <span className="file-viewer-saved">· Saved</span>}
         </div>
+        </>}
         {editor && !readOnly && <EditorBubbleMenu editor={editor} />}
         {editor && !readOnly && <EditorLinkMenu editor={editor} />}
         <EditorContent editor={editor} className="file-viewer-body" />

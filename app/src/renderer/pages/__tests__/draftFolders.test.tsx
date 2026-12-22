@@ -69,9 +69,7 @@ describe('drafts in folders of their own', () => {
   it('opens a new draft in its own folder with the same files open', async () => {
     open()
     await showing(`${ROOT}/README.md`)
-    await waitFor(() => expect(document.querySelector('.tree-item')).toBeTruthy())
-    const guide = [...document.querySelectorAll<HTMLElement>('.tree-item')].find(i => i.textContent?.includes('guide'))!
-    await userEvent.click(guide)
+    await userEvent.click(await screen.findByRole('button', { name: 'Guide' }))
     await showing(`${ROOT}/readmes/guide.md`)
     await userEvent.click((await menu()).getByText(/new draft/i))
     await userEvent.type(dialog().getByPlaceholderText(/content updates/), 'Spring Update')

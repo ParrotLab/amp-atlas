@@ -74,6 +74,7 @@ export const ExpandIcon = ({ size = 18 }: { size?: number }) => <I size={size}><
 export const CompressIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M3 8h5V3M17 8h-5V3M3 12h5v5M17 12h-5v5"/></I>
 export const PanelIcon = ({ size = 18 }: { size?: number }) => <I size={size}><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12 4v12"/></I>
 export const EyeIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.5"/></I>
+export const ArrangeIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></I>
 export const PlusIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M10 4v12M4 10h12"/></I>
 export const CloseIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M5 5l10 10M15 5L5 15"/></I>
 

@@ -46,8 +46,22 @@ export function useFileActions({ rootPath, tabs, ask, onChanged }: Options) {
     window.api.fs.listFolders(rootPath).then(r => setCreateFolders(r.ok ? r.folders : []))
   }, [prompt, rootPath])
 
+  /** Claude finds a playbook or agent by the name inside it, so that has to follow a rename. */
+  const followRename = async (from: string, to: string) => {
+    const named = new RegExp(`^${rootPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/\\.claude/(?:skills/([^/]+)|agents/([^/]+)\\.md)$`)
+    const [before, after] = [from, to].map(path => { const m = named.exec(path); return m?.[1] ?? m?.[2] })
+    if (!before || !after || before === after) return
+    const file = to.endsWith('.md') ? to : `${to}/SKILL.md`
+    const { ok, content } = await window.api.fs.readFile(file)
+    if (!ok || !content) return
+    const next = content.replace(/^---\r?\n[\s\S]*?\r?\n---/, head =>
+      head.replace(/^(name:[ \t]*["']?)([^\s"'#]+)/m, (line, start: string, name: string) => name === before ? start + after : line))
+    if (next !== content) await window.api.fs.writeFile(file, next)
+  }
+
   const relocate = async (from: string, to: string, failure: string) => {
     if (!worked(await window.api.fs.move(from, to), failure)) return
+    await followRename(from, to)
     tabs.repoint(from, to)
     await onChanged()
   }

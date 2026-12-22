@@ -1,6 +1,7 @@
 import { parse } from 'yaml'
 import type { Files } from '../company/readCompany'
 import type { SystemConfig } from '../company/schema'
+import { readUpdated } from './updated'
 
 export type RunMode = 'interactive' | 'autonomous'
 export type Grade = 'A' | 'B' | 'C' | 'F'
@@ -27,6 +28,8 @@ export interface Playbook {
 
 export interface Agent {
   id: string
+  /** Its name for people, such as “Desk agent”. */
+  name: string
   path: string
   description: string
   /** Ids of the playbooks it runs. They may not all exist. */
@@ -108,11 +111,6 @@ function readStatus(value: unknown): { stage: Stage; grade: Grade | null } {
   return { grade: grade ?? null, stage: word === 'draft' || word === 'future' ? word : 'live' }
 }
 
-function readUpdated(value: unknown): Playbook['updated'] {
-  const match = /^(\d{4}-\d{2}-\d{2})(?:\s*\(([^)]+)\))?/.exec(text(value))
-  return match ? { date: match[1], by: match[2]?.trim() ?? null } : null
-}
-
 type Spellings = Map<string, string>
 
 const nameWords = (id: string): string[] =>
@@ -163,7 +161,8 @@ export function readSystem(files: Files, config?: Pick<SystemConfig, 'subSystems
     const id = (playbook ?? agent)![1]
     const shared = { id, path, description: text(p.description), runMode: readRunMode(p['run-mode']) }
     if (agent) {
-      agents.push({ ...shared, playbooks: names(p.skills) })
+      learnSpellings(id, files[path], spellings)
+      agents.push({ ...shared, name: id, playbooks: names(p.skills) })
       continue
     }
     learnSpellings(id, files[path], spellings)
@@ -179,7 +178,7 @@ export function readSystem(files: Files, config?: Pick<SystemConfig, 'subSystems
     })
   }
 
-  for (const playbook of playbooks) playbook.name = friendlyName(playbook.id, spellings)
+  for (const item of [...playbooks, ...agents]) item.name = friendlyName(item.id, spellings)
 
   const ids = new Set([...known.map((s) => s.id), ...playbooks.flatMap((p) => p.subSystem ?? [])])
   const subSystems = [...ids].map((id): SubSystem => {

@@ -8,10 +8,13 @@ interface SelectProps {
   onChange: (value: string) => void
   disabled?: boolean
   placeholder?: string
+  /** What each option is called, when that isn't the option itself. */
+  labels?: Record<string, string>
+  label?: string
 }
 
 /** Branded single-select dropdown (matches the version switcher), replacing native <select>. */
-export default function Select({ value, options, onChange, disabled, placeholder = 'None' }: SelectProps) {
+export default function Select({ value, options, onChange, disabled, placeholder = 'None', labels = {}, label }: SelectProps) {
   const [open, setOpen] = useState(false)
 
   const pick = (v: string) => { onChange(v); setOpen(false) }
@@ -23,10 +26,11 @@ export default function Select({ value, options, onChange, disabled, placeholder
         className={`amp-select-trigger ${open ? 'open' : ''}`}
         disabled={disabled}
         onClick={() => setOpen(o => !o)}
+        aria-label={label && `${label}: ${labels[value] ?? (value || placeholder)}`}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className={`amp-select-value ${value ? '' : 'placeholder'}`}>{value || placeholder}</span>
+        <span className={`amp-select-value ${value ? '' : 'placeholder'}`}>{labels[value] ?? (value || placeholder)}</span>
         <span className="amp-select-chevron"><ChevronDownIcon size={14} /></span>
       </button>
 
@@ -42,7 +46,7 @@ export default function Select({ value, options, onChange, disabled, placeholder
             {options.map(o => (
               <button key={o} type="button" role="option" aria-selected={o === value}
                 className={`amp-select-item ${o === value ? 'active' : ''}`} onClick={() => pick(o)}>
-                <span className="amp-select-item-label">{o}</span>
+                <span className="amp-select-item-label">{labels[o] ?? o}</span>
                 {o === value && <span className="amp-select-check">✓</span>}
               </button>
             ))}

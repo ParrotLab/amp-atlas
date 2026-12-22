@@ -142,6 +142,8 @@ interface ElectronAPI {
   system: {
     adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>
     forgetFolder: (path: string) => Promise<{ ok: boolean }>
+    /** What's in a system: its sub-systems, playbooks and agents. `name` comes from the company's settings. */
+    read: (folder: string) => Promise<{ ok: boolean; error?: string; name?: string | null; system?: import('../shared/system/readSystem').System }>
     capabilities: (repoPath: string) => Promise<{
       ok: boolean; isGitRepo: boolean; connected: boolean
     }>

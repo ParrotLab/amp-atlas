@@ -21,15 +21,21 @@ const githubUrl = (repo: string): string => `https://github.com/${repo}.git`
 /** `repo` is owner/name, already checked by the settings reader, so it can't lead out of `home`. */
 export const folderFor = (home: string, repo: string): string => join(home, ...repo.split('/'))
 
+/** True when a folder was downloaded from this repo. Drafts in folders of their own count too. */
+export async function isFrom(folder: string, repo: string, urlOf = githubUrl): Promise<boolean> {
+  try {
+    if (!existsSync(join(folder, '.git'))) return false
+    const origin = (await openRepo(folder).remote(['get-url', 'origin']))?.trim() ?? ''
+    const parsed = parseOwnerRepo(origin)
+    return parsed ? `${parsed.owner}/${parsed.repo}`.toLowerCase() === repo.toLowerCase() : origin === urlOf(repo)
+  } catch { return false }
+}
+
 /** True when a folder is a working copy of this repo. */
 export async function isCopyOf(folder: string, repo: string, urlOf = githubUrl): Promise<boolean> {
   try {
-    if (!existsSync(join(folder, '.git'))) return false
+    if (!await isFrom(folder, repo, urlOf)) return false
     const git = openRepo(folder)
-    const origin = (await git.remote(['get-url', 'origin']))?.trim() ?? ''
-    const parsed = parseOwnerRepo(origin)
-    const matches = parsed ? `${parsed.owner}/${parsed.repo}`.toLowerCase() === repo.toLowerCase() : origin === urlOf(repo)
-    if (!matches) return false
     await git.revparse(['--verify', 'HEAD^{tree}'])
     await git.status()
     return true

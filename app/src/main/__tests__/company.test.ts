@@ -202,3 +202,13 @@ describe('explaining a failed download', () => {
     ['something else', /try again/i],
   ])('%s', (error, words) => { expect(explainFailure(new Error(error))).toMatch(words) })
 })
+
+describe('what the settings say about a folder', () => {
+  it('finds the system by where it was downloaded from', async () => {
+    const service = await joined()
+    await service.sync([], () => {})
+    expect(await service.settingsFor(join(home, KITCHEN))).toMatchObject({ id: 'kitchen', repo: KITCHEN })
+    expect(await service.settingsFor(work(KITCHEN))).toBeUndefined()
+    expect(await makeCompanyService({ ...deps, dataDir: join(dir, 'new') }).settingsFor(join(home, KITCHEN))).toBeUndefined()
+  })
+})

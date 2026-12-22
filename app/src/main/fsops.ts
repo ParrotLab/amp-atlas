@@ -46,7 +46,11 @@ export async function listFolders(root: string): Promise<string[]> {
   return out
 }
 
-/** All files under root (system-relative), excluding hidden dirs and node_modules. Powers file search. */
+/** Hidden folders are left out, except `.claude`, which holds the playbooks and agents. */
+const isHidden = (rel: string, name: string): boolean =>
+  (name.startsWith('.') && rel !== '.claude') || name === 'node_modules' || rel === '.claude/worktrees'
+
+/** All files a person can open (system-relative). Powers the file list and file search. */
 export async function listFiles(root: string): Promise<string[]> {
   const out: string[] = []
   async function walk(absDir: string, relDir: string): Promise<void> {
@@ -55,7 +59,7 @@ export async function listFiles(root: string): Promise<string[]> {
     for (const e of entries) {
       const rel = relDir ? `${relDir}/${e.name}` : e.name
       if (e.isDirectory()) {
-        if (e.name.startsWith('.') || e.name === 'node_modules') continue
+        if (isHidden(rel, e.name)) continue
         await walk(`${absDir}/${e.name}`, rel)
       } else if (e.isFile() && !e.name.startsWith('.')) {
         out.push(rel)

@@ -18,6 +18,7 @@ import DraftBanners from '../system/DraftBanners'
 import DraftModals, { DraftDialog } from '../system/DraftModals'
 import FileList from '../system/FileList'
 import FileModals from '../system/FileModals'
+import NewItemDialog from '../system/NewItemDialog'
 import NoFolder from '../system/NoFolder'
 import SystemName from '../system/SystemName'
 import { useConfirm } from '../system/useConfirm'
@@ -25,6 +26,7 @@ import { useDraftActions } from '../system/useDraftActions'
 import { useDraftStatus } from '../system/useDraftStatus'
 import { useFileActions } from '../system/useFileActions'
 import { useLiveUpdate } from '../system/useLiveUpdate'
+import { useNewItem } from '../system/useNewItem'
 import { useOpenVersion } from '../system/useOpenVersion'
 import { useReviewActions } from '../system/useReviewActions'
 import { useFocusMode, useShortcuts } from '../system/useShortcuts'
@@ -79,6 +81,10 @@ export default function SystemOverview() {
   const stamp = useCallback((data: Record<string, unknown>) => newLook ? stampUpdated(data, profile.name) : data, [newLook, profile.name])
   const doc = useFileDocument(selectedFile, isMain, stamp)
   const contents = useSystemContents(rootPath, treeKey * 1000 + treeRefresh, newLook)
+  const newItem = useNewItem({
+    rootPath, isMain, contents, systemName: system?.name ?? '', by: profile.name, tabs, drafts, flush: () => doc.flush(),
+    onChanged: async () => { setTreeRefresh(t => t + 1); await status.refresh() },
+  })
   const { friendlyNames } = useFileListSetting()
   const relative = (path: string) => path.slice(rootPath.length + 1)
   // Only files with a known schema (e.g. playbooks) have editable properties.
@@ -176,7 +182,8 @@ export default function SystemOverview() {
             onOpen={tabs.open}
             onSearch={() => setShowSearch(true)}
             onNeedDraft={() => showToast('Create a draft to make changes.')}
-            onNewScaffold={type => files.setPrompt({ kind: 'scaffold', type })}
+            onNewItem={kind => caps.isGitRepo ? newItem.start(kind) : explainNoGitHub()}
+            onNewSubSystem={() => files.setPrompt({ kind: 'scaffold', type: 'sub-system' })}
             onNewFile={parentAbs => files.setPrompt({ kind: 'file', parentAbs })}
             onNewFolder={parentAbs => files.setPrompt({ kind: 'folder', parentAbs })}
             onRename={(absPath, isDir) => files.setPrompt({ kind: 'rename', absPath, isDir })}
@@ -305,6 +312,15 @@ export default function SystemOverview() {
         />
       </div>
 
+      {newItem.asking && contents && (
+        <NewItemDialog
+          start={newItem.asking}
+          contents={contents}
+          draftName={isMain ? undefined : status.activeDrafts.find(d => d.branch === status.branch)?.title ?? humanize(status.branch)}
+          onCreate={newItem.create}
+          onClose={newItem.close}
+        />
+      )}
       <FileModals files={files} rootPath={rootPath} />
       <DraftModals
         open={dialog}

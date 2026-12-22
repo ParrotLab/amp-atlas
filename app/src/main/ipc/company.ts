@@ -48,9 +48,15 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   handleSystem('system:read', async (folder) => {
     try {
       const settings = await company.settingsFor(folder)
-      return { ok: true, name: settings?.name ?? null, system: loadSystem(folder, settings) }
+      return { ok: true, id: settings?.id ?? null, name: settings?.name ?? null, system: loadSystem(folder, settings) }
     } catch (error) {
       logError('system:read', error)
+      return { ok: false, error: plainError(error) }
+    }
+  })
+  handleSystem('system:standards', async (folder) => {
+    try { return { ok: true, standards: await company.standardsFor(folder) } } catch (error) {
+      logError('system:standards', error)
       return { ok: false, error: plainError(error) }
     }
   })

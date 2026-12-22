@@ -1,9 +1,10 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
+import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { loadCompany } from '../shared/company/loadCompany'
 import { membershipOf, type CompanyStatus, type Membership, type SyncProgress } from '../shared/company/membership'
 import { readCompany, type Files } from '../shared/company/readCompany'
 import type { SystemConfig } from '../shared/company/schema'
+import { STANDARDS, type Standards } from '../shared/company/standards'
 import { explainFailure, folderFor, isCopyOf, isFrom, keepCopy } from './systemCopies'
 import { logError, logInfo } from './logger'
 
@@ -184,9 +185,22 @@ export function makeCompanyService(deps: CompanyDeps) {
     return undefined
   }
 
+  /** The company's own starting points for new files. Links are skipped, as in the rest of its settings. */
+  const standardsFor = async (folder: string): Promise<Standards> => {
+    const joined = readJoined()
+    if (!joined || !await settingsFor(folder)) return {}
+    const standards: Standards = {}
+    for (const name of STANDARDS) {
+      const file = join(folderFor(deps.home, joined.repo), 'config/standards', `${name}.md`)
+      try { if (lstatSync(file).isFile()) standards[name] = readFileSync(file, 'utf-8') } catch { /* Atlas has its own */ }
+    }
+    return standards
+  }
+
   return {
     status,
     settingsFor,
+    standardsFor,
     join: joinCompany,
     /** Download what's missing, update the rest, and fix copies that no longer work. One at a time. */
     sync: (addedFolders: string[], report: (progress: SyncProgress) => void): Promise<SyncResult> => {

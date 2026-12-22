@@ -256,7 +256,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     },
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
     auth: { identity: vi.fn(async () => ({ identity: { login: 'casey', name: 'Casey Lin', avatarUrl: '' } })) },
-    system: { read: vi.fn(async (folder: string) => ({ ok: true, name: null, system: readSystem(filesAt(folder)) })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
+    system: { read: vi.fn(async (folder: string) => ({ ok: true, id: null, name: null, system: readSystem(filesAt(folder)) })), standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },
     diagnostics: { log: vi.fn() },
   }

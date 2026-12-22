@@ -211,4 +211,13 @@ describe('what the settings say about a folder', () => {
     expect(await service.settingsFor(work(KITCHEN))).toBeUndefined()
     expect(await makeCompanyService({ ...deps, dataDir: join(dir, 'new') }).settingsFor(join(home, KITCHEN))).toBeUndefined()
   })
+
+  it('gives the company’s own starting points, for its systems only', async () => {
+    const service = await joined()
+    await service.sync([], () => {})
+    const standards = await service.standardsFor(join(home, KITCHEN))
+    expect(standards.playbook).toContain('{{id}}')
+    expect(Object.keys(standards)).toHaveLength(4)
+    expect(await service.standardsFor(work(KITCHEN))).toEqual({})
+  })
 })

@@ -77,6 +77,7 @@ const api = {
     adoptFolders: (paths: string[]) => ipcRenderer.invoke('system:adoptFolders', paths),
     forgetFolder: (path: string) => ipcRenderer.invoke('system:forgetFolder', path),
     read: (folder: string) => ipcRenderer.invoke('system:read', folder),
+    standards: (folder: string) => ipcRenderer.invoke('system:standards', folder),
     capabilities: (repoPath: string) => ipcRenderer.invoke('system:capabilities', repoPath),
   },
   diagnostics: {

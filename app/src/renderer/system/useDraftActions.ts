@@ -131,8 +131,8 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
   })
 
   // Show a draft that just got its own folder, with the same files open.
-  const showNew = (branch: string, folder: string) => {
-    tabs.carryTo(branch)
+  const showNew = (branch: string, folder: string, alsoOpen?: string) => {
+    tabs.carryTo(branch, alsoOpen)
     status.clearChanges()
     tabs.clear()
     version.show(branch, folder)
@@ -155,6 +155,23 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
   }
   const create = async (name: string) => guarded(() => doCreate(name))
 
+  /**
+   * Create a draft in its own folder that already has something in it. `fill` writes the files and
+   * says which one to open. Resolves to the draft's folder, or null when there is no draft.
+   */
+  const createWith = async (name: string, fill: (folder: string) => Promise<string | null>): Promise<string | null> => {
+    await flush()
+    const result: NewDraft = await window.api.drafts.create(home, name)
+    if (!result.ok || !result.branch || !result.folder) { showToast(`Couldn’t create the draft. ${result.error}`); return null }
+    logCrumb(`created draft "${name}"`)
+    if (systemId) registerDraft(systemId, result.branch, name)
+    const file = await fill(result.folder)
+    showNew(result.branch, result.folder, file ? `${rootPath}/${file}` : undefined)
+    resetTree()
+    status.refreshDrafts()
+    return result.folder
+  }
+
   /** Move edits made directly on the Live Version into a new draft. */
   const createFromChanges = async (name: string) => {
     if (!rootPath) return
@@ -168,7 +185,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     status.refreshDrafts()
   }
 
-  return { save, discard, switchTo, archive, create, createFromChanges, isWaiting: !!pending, resolvePending }
+  return { save, discard, switchTo, archive, create, createWith, createFromChanges, isWaiting: !!pending, resolvePending }
 }
 
 export type DraftActions = ReturnType<typeof useDraftActions>

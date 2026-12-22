@@ -6,6 +6,8 @@ export interface SystemContents {
   files: string[]
   folders: string[]
   system: System
+  /** The system's id in the company's settings. */
+  id: string | null
   /** The system's name in the company's settings. */
   name: string | null
 }
@@ -22,7 +24,7 @@ export function useSystemContents(rootPath: string, version: number, on: boolean
     ]).then(([files, folders, read]) => {
       if (cancelled) return
       const system = read.system ?? { subSystems: [], playbooks: [], agents: [], needsFixing: [] }
-      setContents({ rootPath, value: { files: files.files, folders: folders.folders, system, name: read.name ?? null } })
+      setContents({ rootPath, value: { files: files.files, folders: folders.folders, system, id: read.id ?? null, name: read.name ?? null } })
     })
     return () => { cancelled = true }
   }, [rootPath, version, on])

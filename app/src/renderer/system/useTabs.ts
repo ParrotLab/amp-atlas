@@ -68,9 +68,10 @@ export function useTabs(systemId: string | undefined, rootPath: string, branch: 
     if (systemId && branch && tabs.length > 0) setStoredTabs(systemId, branch, { tabs, active: selectedFile, root: rootPath })
   }, [systemId, rootPath, branch, tabs, selectedFile])
 
-  /** Open the same files in another draft when it opens. */
-  const carryTo = (branchName: string) => {
-    if (systemId) setStoredTabs(systemId, branchName, { tabs, active: selectedFile, root: rootPath })
+  /** Open the same files in another draft when it opens, and maybe one that only exists there. */
+  const carryTo = (branchName: string, alsoOpen?: string) => {
+    const also = alsoOpen ? [{ path: alsoOpen, name: alsoOpen.split('/').pop() || '' }] : []
+    if (systemId) setStoredTabs(systemId, branchName, { tabs: [...tabs, ...also], active: alsoOpen ?? selectedFile, root: rootPath })
   }
   useEffect(() => { remember() }, [remember])
 

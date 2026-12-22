@@ -10,6 +10,7 @@ Everything here describes **Larkspur Bakery**, a made-up company. Copy the folde
 | `config/company.yaml` | Name, time zone, and when a draft counts as stalled |
 | `config/people.yaml` | Each person's GitHub username, role and systems |
 | `config/systems/` | One file for each system: its repo, color, sub-systems, managers and KPIs |
+| `config/standards/` | What a new playbook, SOP or project starts with. Atlas fills in the words in `{{double braces}}` |
 | `config/gates.yaml` | Which files need a certain person or role to approve them |
 | `config/inbox.yaml` | Who gets each type of inbox item, and when it's due |
 | `config/guardrails.yaml` | Spending limits, sending limits, and what agents may never do |

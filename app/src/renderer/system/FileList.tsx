@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from 'react'
 import TreeContextMenu, { type ContextTarget } from '../components/TreeContextMenu'
-import { BookIcon, ChevronRightIcon, DocIcon, FilePlusIcon, FolderIcon, FolderPlusIcon, PlusIcon, SearchIcon } from '../components/SystemIcons'
+import { BookIcon, ChevronRightIcon, DocIcon, FolderIcon, FolderPlusIcon, PlusIcon, SearchIcon } from '../components/SystemIcons'
 import { arrangeFiles, type FileRow, type FileSection, pathToFile } from '../utils/arrangeFiles'
 import { useFileListSetting } from '../utils/fileListSetting'
-import type { ScaffoldType } from '../utils/scaffold'
+import type { NewItemKind } from '../utils/newItem'
+import AddMenu from './AddMenu'
 import ArrangeFiles, { arrangementName } from './ArrangeFiles'
 import type { SystemContents } from './useSystemContents'
 import '../components/FileTree.css'
@@ -20,7 +21,9 @@ interface FileListProps {
   onOpen: (absPath: string) => void
   onSearch: () => void
   onNeedDraft: () => void
-  onNewScaffold: (type: ScaffoldType) => void
+  /** Works on the Live Version too, because it can start a draft of its own. */
+  onNewItem: (kind: NewItemKind) => void
+  onNewSubSystem: () => void
   onNewFile: (parentAbs?: string) => void
   onNewFolder: (parentAbs?: string) => void
   onRename: (absPath: string, isDir: boolean) => void
@@ -149,7 +152,10 @@ export default function FileList(p: FileListProps) {
   }
 
   const ifDraft = (run: () => void) => () => { if (canEdit) run(); else p.onNeedDraft() }
-  const addTo = (section: FileSection) => ifDraft(() => section.add === 'file' ? p.onNewFile(absOf(section.folder ?? '')) : p.onNewScaffold(section.add!))
+  const addTo = ({ add, folder }: FileSection) =>
+    add === 'playbook' || add === 'project' ? () => p.onNewItem(add)
+      : ifDraft(() => add === 'file' ? p.onNewFile(absOf(folder ?? '')) : p.onNewSubSystem())
+  const canAdd = ({ add }: FileSection) => canEdit || add === 'playbook' || add === 'project'
 
   const renderSection = (section: FileSection) => {
     if (!section.label) return <div key={section.id}>{section.rows.map(row => renderRow(row, 0))}</div>
@@ -164,7 +170,7 @@ export default function FileList(p: FileListProps) {
           </button>
           <span className="file-row-count">{section.count || ''}</span>
           {section.add
-            ? <button className={`tree-section-add ${canEdit ? '' : 'disabled'}`} title={canEdit ? ADD_LABEL[section.add] : 'Switch to a draft first'} aria-label={`${ADD_LABEL[section.add]} in ${section.label}`} aria-disabled={!canEdit} onClick={addTo(section)}><PlusIcon size={14} /></button>
+            ? <button className={`tree-section-add ${canAdd(section) ? '' : 'disabled'}`} title={canAdd(section) ? ADD_LABEL[section.add] : 'Switch to a draft first'} aria-label={`${ADD_LABEL[section.add]} in ${section.label}`} aria-disabled={!canAdd(section)} onClick={addTo(section)}><PlusIcon size={14} /></button>
             : <span className="file-section-space" />}
         </div>
         {open && (section.rows.length ? section.rows.map(row => renderRow(row, 0)) : <div className="tree-empty">Nothing here yet</div>)}
@@ -179,7 +185,7 @@ export default function FileList(p: FileListProps) {
         <button className="tree-tool-btn" title="Search files  ⌘K" aria-label="Search files" onClick={p.onSearch}><SearchIcon size={17} /></button>
         <span className="file-list-arrangement">{arrangementName(setting.arrangement)}</span>
         <ArrangeFiles />
-        <button className={`tree-tool-btn ${canEdit ? '' : 'disabled'}`} title={canEdit ? 'New file' : 'Switch to a draft to add files'} aria-label="New file" aria-disabled={!canEdit} onClick={ifDraft(() => p.onNewFile())}><FilePlusIcon size={17} /></button>
+        <AddMenu onNewItem={p.onNewItem} onNewFile={ifDraft(() => p.onNewFile())} />
         <button className={`tree-tool-btn ${canEdit ? '' : 'disabled'}`} title={canEdit ? 'New folder' : 'Switch to a draft to add folders'} aria-label="New folder" aria-disabled={!canEdit} onClick={ifDraft(() => p.onNewFolder())}><FolderPlusIcon size={17} /></button>
       </div>
       <nav className="file-tree" aria-label="Files">{sections.map(renderSection)}</nav>

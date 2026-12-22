@@ -11,6 +11,14 @@ files:
   - "!node_modules/dugite/git/libexec/git-core/git-credential-manager*"
   - "!node_modules/dugite/git/libexec/git-core/createdump"
   - "!node_modules/dugite/git/libexec/git-core/{cs,de,es,fr,it,ja,ko,pl,pt-BR,ru,tr,zh-Hans,zh-Hant}"
+# Other programs on the computer can't use Atlas to run their own code, where they could ask for the
+# saved GitHub sign-in as if they were Atlas.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 # Programs can't start from inside the app's archive.
 asarUnpack:
   - node_modules/dugite/git/**

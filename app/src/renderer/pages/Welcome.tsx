@@ -95,7 +95,7 @@ const ROLE_NOTES = {
   admin: 'You can publish, approve, and change your company’s settings.',
 }
 
-/** “Hannah for Delivery, Kristin for AI Ops”, or just the name when it's the same person everywhere. */
+/** “Morgan for Kitchen, Riley for Orders”, or just the name when it's the same person everywhere. */
 function approvers({ systems }: Membership): string {
   const names = [...new Set(systems.map(s => s.manager))]
   return names.length === 1 ? names[0] : names.map(n => `${n} for ${systems.filter(s => s.manager === n).map(s => s.name).join(' and ')}`).join(', ')

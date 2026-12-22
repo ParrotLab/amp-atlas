@@ -134,8 +134,8 @@ export function openDraft(system: string, branch: string, options: DraftFolderOp
     const known = (await git.branch(['-a'])).all
     if (!known.includes(branch) && !known.includes(`remotes/origin/${branch}`)) {
       // Someone else's draft, sent for review since this computer last looked.
-      const auth = await prepareRemoteAuth(git, options.token)
-      await git.raw([...auth, 'fetch', 'origin', `+refs/heads/${branch}:refs/remotes/origin/${branch}`])
+      await prepareRemoteAuth(git, options.token)
+      await git.raw(['fetch', 'origin', `+refs/heads/${branch}:refs/remotes/origin/${branch}`])
     }
     const folder = await newFolder(system, branch, options.drafts)
     await git.raw(['worktree', 'add', folder, branch])

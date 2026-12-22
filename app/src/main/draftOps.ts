@@ -64,8 +64,8 @@ export async function createDraftFromMain(repoPath: string, draftName: string, t
   await git.checkout(base)
   let pulled = false
   try {
-    const auth = await prepareRemoteAuth(git, token)
-    await git.raw([...auth, 'pull', '--ff-only'])
+    await prepareRemoteAuth(git, token)
+    await git.raw(['pull', '--ff-only'])
     pulled = true
   } catch {
     // offline / no remote / non-ff — branch from local base with pulled=false
@@ -89,9 +89,9 @@ async function refresh(repoPath: string, token?: string): Promise<{ updated: boo
   const info = await git.branch()
   const base = baseName(info.all)
   const before = await git.revparse([base]).catch(() => '')
-  const auth = await prepareRemoteAuth(git, token)
+  await prepareRemoteAuth(git, token)
   try {
-    await git.raw([...auth, 'fetch', 'origin', base])
+    await git.raw(['fetch', 'origin', base])
   } catch {
     return { updated: false, reached: false } // offline / no remote
   }
@@ -101,7 +101,7 @@ async function refresh(repoPath: string, token?: string): Promise<{ updated: boo
     try { await git.merge(['--ff-only', `origin/${base}`]) } catch { /* diverged — leave local as-is */ }
   } else {
     // Advance the local base ref to origin without checking it out (fast-forward only).
-    try { await git.raw([...auth, 'fetch', 'origin', `${base}:${base}`]) } catch { /* non-ff — ignore */ }
+    try { await git.raw(['fetch', 'origin', `${base}:${base}`]) } catch { /* non-ff — ignore */ }
   }
   const after = await git.revparse([base]).catch(() => '')
   return { updated: before !== after, reached: true }
@@ -122,8 +122,8 @@ export async function updateFromLive(repoPath: string, token?: string): Promise<
 
   // Fetch the latest Live Version. Offline / no remote => nothing to merge, proceed.
   try {
-    const auth = await prepareRemoteAuth(git, token)
-    await git.raw([...auth, 'fetch', 'origin', base])
+    await prepareRemoteAuth(git, token)
+    await git.raw(['fetch', 'origin', base])
   } catch {
     return { ok: true, updated: false }
   }

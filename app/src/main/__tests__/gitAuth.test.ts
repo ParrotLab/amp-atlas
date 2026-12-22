@@ -3,7 +3,8 @@ import { mkdtempSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { simpleGit } from 'simple-git'
-import { authConfigArgs, ensureHttpsRemote, prepareRemoteAuth } from '../gitAuth'
+import { openRepo } from '../git'
+import { ensureHttpsRemote, prepareRemoteAuth, signIn } from '../gitAuth'
 import { buildAuthHeader } from '../authHeader'
 
 async function repoWithOrigin(originUrl: string): Promise<string> {
@@ -14,12 +15,16 @@ async function repoWithOrigin(originUrl: string): Promise<string> {
   return dir
 }
 
-describe('authConfigArgs', () => {
-  it('injects the extraheader git config scoped to github https', () => {
-    expect(authConfigArgs('tok123')).toEqual([
-      '-c',
-      `http.https://github.com/.extraheader=${buildAuthHeader('tok123')}`,
-    ])
+describe('signIn', () => {
+  it('signs in to GitHub only, and keeps the token out of the command', async () => {
+    const commands: string[] = []
+    const git = signIn(openRepo(await repoWithOrigin('https://github.com/example-org/other-repo.git')), 'tok123')
+    git.outputHandler((command, _out, _err, args) => { commands.push([command, ...args].join(' ')) })
+    const headerFor = async (url: string) => (await git.raw(['config', '--get-urlmatch', 'http.extraheader', url]).catch(() => '')).trim()
+    expect(await headerFor('https://github.com/example-org/other-repo.git')).toBe(buildAuthHeader('tok123'))
+    expect(await headerFor('https://example.com/x.git')).toBe('')
+    expect(commands.length).toBeGreaterThan(0)
+    expect(commands.join('\n')).not.toContain(buildAuthHeader('tok123').split(' ').pop())
   })
 })
 
@@ -47,20 +52,18 @@ describe('ensureHttpsRemote', () => {
 })
 
 describe('prepareRemoteAuth', () => {
-  it('rewrites an ssh origin to https and returns auth args when given a token', async () => {
+  it('rewrites an ssh origin to https when given a token', async () => {
     const dir = await repoWithOrigin('git@github.com:example-org/other-repo.git')
-    const git = simpleGit(dir)
-    const args = await prepareRemoteAuth(git, 'tok123')
-    expect(args).toEqual(authConfigArgs('tok123'))
+    const git = openRepo(dir)
+    await prepareRemoteAuth(git, 'tok123')
     expect((await git.remote(['get-url', 'origin']))?.trim())
       .toBe('https://github.com/example-org/other-repo.git')
   })
 
-  it('returns no auth args and does not touch origin without a token', async () => {
+  it('does not touch origin without a token', async () => {
     const dir = await repoWithOrigin('git@github.com:example-org/other-repo.git')
-    const git = simpleGit(dir)
-    const args = await prepareRemoteAuth(git, undefined)
-    expect(args).toEqual([])
+    const git = openRepo(dir)
+    await prepareRemoteAuth(git, undefined)
     expect((await git.remote(['get-url', 'origin']))?.trim())
       .toBe('git@github.com:example-org/other-repo.git')
   })

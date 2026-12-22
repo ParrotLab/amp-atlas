@@ -25,6 +25,18 @@ export interface ReviewPlan {
   canSkip: boolean
 }
 
+/**
+ * Files that make things happen by themselves on everyone's computer or on GitHub, so an admin
+ * looks at them in every company, whatever its own gates say.
+ */
+const RUNS_BY_ITSELF: Company['approvals']['gates'][number] = {
+  name: 'Automatic actions',
+  why: 'These files can run things on everyone’s computer.',
+  systems: 'all',
+  files: ['**/.claude/settings*.json', '**/.claude/hooks/**', '**/.mcp.json', '.github/workflows/**'],
+  approvers: 'admin',
+}
+
 const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
 
 /** `*` matches any part of a name, and `**` also matches folders. */
@@ -91,7 +103,7 @@ export function planReview(company: Company, system: SystemConfig, contents: Sys
 
   const approvals: Approval[] = []
   const gated = new Set<string>()
-  for (const gate of company.approvals.gates) {
+  for (const gate of [RUNS_BY_ITSELF, ...company.approvals.gates]) {
     if (gate.systems !== 'all' && !gate.systems.includes(system.id)) continue
     const covered = files.filter((file) => gate.files.some((pattern) => matches(pattern, file)))
     if (!covered.length) continue

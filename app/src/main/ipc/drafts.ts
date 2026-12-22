@@ -215,8 +215,8 @@ export function registerDraftHandlers(): void {
       const token = tokenStore().getToken()
       if (!token) return { ok: false, error: 'You’re signed out. Sign in again from Settings.' }
       await makeSafeToSend(repoPath, branch)
-      const auth = await prepareRemoteAuth(git, token)
-      await git.raw([...auth, 'push', 'origin', branch, '--set-upstream'])
+      await prepareRemoteAuth(git, token)
+      await git.raw(['push', 'origin', branch, '--set-upstream'])
       return { ok: true }
     } catch (error) {
       logError('publish', error)

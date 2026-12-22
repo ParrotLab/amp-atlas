@@ -35,12 +35,20 @@ export function gitEnvironment(from: NodeJS.ProcessEnv = process.env): Record<st
   return { ...env, PATH: [programs, env.PATH].filter(Boolean).join(delimiter) } as Record<string, string>
 }
 
+/** Git sends this with every request to GitHub, and to nowhere else. */
+export const SIGN_IN_SETTING = 'http.https://github.com/.extraheader'
+
 /** Work with the files in a folder. Everything Atlas does with Git goes through here. */
 export function openRepo(folder: string, options: Partial<SimpleGitOptions> = {}): SimpleGit {
   return simpleGit(folder, {
     ...options,
     // simple-git refuses these variables because they could come from anywhere. Here they only
-    // ever come from `gitEnvironment`, which drops any that were already set.
-    unsafe: { allowUnsafeConfigPaths: true, allowUnsafeTemplateDir: true },
+    // ever come from Atlas: `gitEnvironment` drops any that were already set.
+    allowEnvironment: [
+      'GIT_EXEC_PATH', 'GIT_CONFIG_SYSTEM', 'GIT_TEMPLATE_DIR', 'PREFIX', 'GIT_SSL_CAINFO', 'GIT_TERMINAL_PROMPT',
+      'GIT_AUTHOR_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME', 'GIT_COMMITTER_EMAIL',
+      'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0',
+    ],
+    allowConfig: [SIGN_IN_SETTING],
   }).env(gitEnvironment())
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { classifyInboxPR } from '../inboxClassify'
 
-const me = 'kristi'
+const me = 'casey'
 const pr = (over: Partial<Parameters<typeof classifyInboxPR>[0]>) =>
   ({ author: { login: 'other' }, requestedReviewers: [], reviewState: 'in_review' as const, ...over })
 

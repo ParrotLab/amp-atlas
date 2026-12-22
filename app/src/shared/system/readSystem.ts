@@ -125,7 +125,7 @@ function learnSpellings(id: string, source: string, spellings: Spellings): void 
   }
 }
 
-/** “performance__eod-compliance-check-playbook” becomes “EOD compliance check”. */
+/** “desk__take-order-playbook” becomes “Take order”. */
 function friendlyName(id: string, spellings: Spellings): string {
   const name = nameWords(id).map((word) => spellings.get(word) ?? word).join(' ')
   return name.charAt(0).toUpperCase() + name.slice(1)

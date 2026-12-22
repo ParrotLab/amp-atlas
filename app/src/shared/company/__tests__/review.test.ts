@@ -67,6 +67,11 @@ describe('who approves a draft', () => {
     const gates = [{ name: 'Recipes', systems: 'all' as const, files: ['**'], approvers: ['morgan'] }]
     expect(asks('morgan', ['README.md'], company(gates))).toEqual([['Recipes', 'sam']])
   })
+  it('always has an admin look at files that run things by themselves', () => {
+    const files = ['.claude/settings.json', '.claude/hooks/a.sh', 'work/baking/.mcp.json', '.github/workflows/check.yml']
+    for (const file of files) expect(asks('morgan', [file])).toEqual([['Automatic actions', 'riley']])
+    expect(asks('casey', ['.claude/skills/count-loaves/settings.json'])).toEqual([['Baking', 'morgan']])
+  })
   it('asks an admin for everything when the company says so', () => {
     expect(asks('casey', ['readmes/baking.md'], company([], 'admin'))).toEqual([['Kitchen', 'riley']])
   })

@@ -283,7 +283,8 @@ async function hasUnsentWork(repoPath: string, branch: string, sentSha: string):
   const unsent = async () => (await git.raw(['rev-list', '--count', branch, '--not', sentSha])).trim() !== '0'
   try { return await unsent() } catch {
     // The review has newer changes that aren't on this computer yet.
-    await git.raw([...await prepareRemoteAuth(git, tokenStore().getToken() ?? undefined), 'fetch', 'origin', branch])
+    await prepareRemoteAuth(git, tokenStore().getToken() ?? undefined)
+    await git.raw(['fetch', 'origin', branch])
     return unsent()
   }
 }

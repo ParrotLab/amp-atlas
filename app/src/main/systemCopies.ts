@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync, rmSync } from 'fs'
 import { basename, dirname, join } from 'path'
 import { openRepo } from './git'
-import { authConfigArgs } from './gitAuth'
+import { signIn } from './gitAuth'
 import { clearStaleIndexLock } from './gitLock'
 import { parseOwnerRepo } from './githubUrl'
 import { refreshMain } from './draftOps'
@@ -60,12 +60,11 @@ export async function keepCopy(repo: string, { home, token, urlOf = githubUrl, o
   rmSync(partial, { recursive: true, force: true })
   mkdirSync(dirname(folder), { recursive: true })
   try {
-    await openRepo(dirname(folder), {
-      config: authConfigArgs(token).filter((arg) => arg !== '-c'),
+    await signIn(openRepo(dirname(folder), {
       // Give up on a connection that has gone quiet.
       timeout: { block: 60_000 },
       progress: ({ stage, progress }) => { if (stage === 'receiving') onPercent?.(progress) },
-    }).clone(urlOf(repo), partial)
+    }), token).clone(urlOf(repo), partial)
     if (existsSync(folder)) {
       const aside = join(home, 'Replaced copies')
       mkdirSync(aside, { recursive: true })

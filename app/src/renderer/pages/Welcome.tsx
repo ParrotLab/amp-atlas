@@ -247,5 +247,5 @@ export function FindCompany({ status, onJoin, onCheck }: { status: Exclude<Compa
   if (status.state === 'broken') {
     return <Problem title="Your company’s settings need a fix" intro="Atlas can’t read them right now. Send this to your admin." details={status.problems} onCheck={onCheck} />
   }
-  return <Problem title="Atlas can’t reach GitHub" intro="Check your internet connection. Nothing is lost." onCheck={onCheck} />
+  return <Problem title="Atlas can’t connect" intro="Check your internet connection. Nothing is lost." onCheck={onCheck} />
 }

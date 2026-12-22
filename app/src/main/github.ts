@@ -4,36 +4,39 @@ import { tokenStore } from './tokenStore'
 import { parseOwnerRepo } from './githubUrl'
 import { parsePatch } from './diffParse'
 import { prepareRemoteAuth } from './gitAuth'
+import { PlainError } from './plainError'
 
 const API = 'https://api.github.com'
 
-class TokenError extends Error {}
+class TokenError extends PlainError {
+  constructor() { super('You’re signed out. Sign in again from Settings.') }
+}
 
-export class UnsentWorkError extends Error {
+export class UnsentWorkError extends PlainError {
   constructor() { super('This draft has changes that aren’t in the review yet. Open the draft, choose “Add to review”, then publish.') }
 }
 
 async function gh(path: string, init: RequestInit = {}): Promise<unknown> {
   const token = tokenStore().getToken()
-  if (!token) throw new TokenError('not connected')
+  if (!token) throw new TokenError()
   const res = await fetch(`${API}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', ...(init.headers || {}) },
   })
-  if (res.status === 401) { tokenStore().clearToken(); throw new TokenError('expired') }
+  if (res.status === 401) { tokenStore().clearToken(); throw new TokenError() }
   if (!res.ok) throw new Error(`GitHub ${res.status}: ${await res.text()}`)
   return res.status === 204 ? null : res.json()
 }
 
 async function ghGraphql(query: string, variables: Record<string, unknown>): Promise<unknown> {
   const token = tokenStore().getToken()
-  if (!token) throw new TokenError('not connected')
+  if (!token) throw new TokenError()
   const res = await fetch(`${API}/graphql`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ query, variables }),
   })
-  if (res.status === 401) { tokenStore().clearToken(); throw new TokenError('expired') }
+  if (res.status === 401) { tokenStore().clearToken(); throw new TokenError() }
   if (!res.ok) throw new Error(`GitHub GraphQL ${res.status}: ${await res.text()}`)
   const json = await res.json() as { data?: unknown; errors?: { message: string }[] }
   if (json.errors?.length) throw new Error(json.errors.map(e => e.message).join('; '))
@@ -62,7 +65,7 @@ export async function markReadyForReview(repoPath: string, num: number): Promise
 async function ownerRepo(repoPath: string): Promise<{ owner: string; repo: string }> {
   const url = (await openRepo(repoPath).remote(['get-url', 'origin']))?.trim() || ''
   const or = parseOwnerRepo(url)
-  if (!or) throw new Error('This system has no GitHub remote')
+  if (!or) throw new PlainError('This system isn’t connected to your company yet.')
   return or
 }
 

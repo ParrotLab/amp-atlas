@@ -7,9 +7,9 @@ export default function Connect({ onConnected }: { onConnected: () => void }) {
   return (
     <div className="connect-screen">
       <div className="connect-card">
-        <div className="connect-title">Connect to GitHub</div>
-        <div className="connect-sub">AMP Atlas works with your team's GitHub. Connect once to publish and review.</div>
-        {!device && status === 'idle' && <button className="connect-btn" onClick={start}>Connect to GitHub</button>}
+        <div className="connect-title">Sign in with GitHub</div>
+        <div className="connect-sub">You sign in once, and Atlas does the rest.</div>
+        {!device && status === 'idle' && <button className="connect-btn" onClick={start}>Sign in with GitHub</button>}
         {device && (
           <div className="connect-code-wrap">
             <div className="connect-code-label">Enter this code on GitHub (we copied it for you):</div>

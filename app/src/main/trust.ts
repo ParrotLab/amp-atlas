@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'url'
+import { PlainError } from './plainError'
 
 export interface AppLocation {
   /** The built page, for packaged apps and previews. */
@@ -23,6 +24,6 @@ export function isSafeExternalUrl(url: string): boolean {
 
 /** Refuse draft names that git would read as an option instead of a name. */
 export function safeBranch(name: string): string {
-  if (typeof name !== 'string' || !name || name.startsWith('-')) throw new Error('That draft name isn’t valid.')
+  if (typeof name !== 'string' || !name || name.startsWith('-')) throw new PlainError('That draft name isn’t valid.')
   return name
 }

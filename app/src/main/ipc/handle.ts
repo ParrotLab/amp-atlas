@@ -3,6 +3,7 @@ import { allowedFolders } from '../allowedFolders'
 import { logError } from '../logger'
 import { isAppUrl } from '../trust'
 import { appLocation, getMainWindow } from '../window'
+import { plainError } from '../plainError'
 
 /** Only Atlas's own page, in the main window's top frame, may ask the main process for anything. */
 function isTrusted(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
@@ -26,7 +27,7 @@ export function handleSystem<A extends unknown[]>(channel: string, listener: (re
   handle(channel, (repoPath: string, ...args: A) => {
     let folder: string
     try { folder = allowedFolders().check(repoPath) }
-    catch (error) { return { ok: false, error: (error as Error).message } }
+    catch (error) { return { ok: false, error: plainError(error) } }
     return listener(folder, ...args)
   })
 }

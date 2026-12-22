@@ -17,6 +17,7 @@ import { hasUnpublishedWork, resyncFromLive } from '../resync'
 import { tokenStore } from '../tokenStore'
 import { safeBranch } from '../trust'
 import { handleSystem } from './handle'
+import { plainError } from '../plainError'
 
 const draftFolderOptions = (): DraftFolderOptions => ({
   drafts: join(atlasHome(), 'Drafts'),
@@ -28,7 +29,7 @@ const draftFolderOptions = (): DraftFolderOptions => ({
 function registerDraftFolderHandlers(): void {
   const answer = async <T extends object>(name: string, work: () => Promise<T>) => {
     try { return { ok: true, ...(await work()) } }
-    catch (error) { logError(name, error); return { ok: false, error: error instanceof Error ? error.message : String(error) } }
+    catch (error) { logError(name, error); return { ok: false, error: plainError(error) } }
   }
   const allow = (folder: string): string => { allowedFolders().add(folder); return folder }
 
@@ -67,7 +68,7 @@ function registerDraftFolderHandlers(): void {
     try { await settleClash(folder, versions, choices); return { ok: true } }
     catch (error) {
       logError('settleClash', error)
-      return { ok: false, changedAgain: error instanceof ChangedAgainError, error: error instanceof Error ? error.message : String(error) }
+      return { ok: false, changedAgain: error instanceof ChangedAgainError, error: plainError(error) }
     }
   })
 }
@@ -79,7 +80,7 @@ export function registerDraftHandlers(): void {
     try {
       const git = openRepo(repoPath)
       const isRepo = await git.checkIsRepo()
-      if (!isRepo) return { ok: false, error: 'Not a git repository' }
+      if (!isRepo) return { ok: false, error: 'This folder isn’t connected to your company.' }
 
       const status = await git.status()
       return {
@@ -99,7 +100,7 @@ export function registerDraftHandlers(): void {
         }
       }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -107,7 +108,7 @@ export function registerDraftHandlers(): void {
     try {
       const git = openRepo(repoPath)
       const isRepo = await git.checkIsRepo()
-      if (!isRepo) return { ok: false, error: 'Not a git repository' }
+      if (!isRepo) return { ok: false, error: 'This folder isn’t connected to your company.' }
 
       const branches = await git.branch()
       return {
@@ -124,7 +125,8 @@ export function registerDraftHandlers(): void {
         }
       }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:branches', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -134,7 +136,7 @@ export function registerDraftHandlers(): void {
       const git = openRepo(repoPath)
       const status = await git.status()
       const currentBranch = status.current
-      if (!currentBranch) return { ok: false, error: 'No branch' }
+      if (!currentBranch) return { ok: false, error: 'Open a draft first.' }
       if (currentBranch === 'main' || currentBranch === 'master') {
         return { ok: true, commits: [], filesChanged: [] }
       }
@@ -145,9 +147,8 @@ export function registerDraftHandlers(): void {
       if (!baseBranch) return { ok: true, commits: [], filesChanged: [] }
 
       // Get commits in current branch that aren't in base, excluding merge commits
-      const log = await git.log({ from: baseBranch, to: currentBranch })
+      const log = await git.log({ from: baseBranch, to: currentBranch, '--no-merges': null })
       const commits = log.all
-        .filter(entry => !entry.message.startsWith('Merge '))
         .map(entry => ({
           hash: entry.hash.substring(0, 8),
           date: entry.date,
@@ -164,7 +165,8 @@ export function registerDraftHandlers(): void {
 
       return { ok: true, commits, filesChanged }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:draftChanges', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -172,7 +174,7 @@ export function registerDraftHandlers(): void {
     try {
       const git = openRepo(repoPath)
       const isRepo = await git.checkIsRepo()
-      if (!isRepo) return { ok: false, error: 'Not a git repository' }
+      if (!isRepo) return { ok: false, error: 'This folder isn’t connected to your company.' }
 
       const log = await git.log({ maxCount })
       return {
@@ -185,7 +187,8 @@ export function registerDraftHandlers(): void {
         }))
       }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:log', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -197,7 +200,8 @@ export function registerDraftHandlers(): void {
       const result = await git.commit(message)
       return { ok: true, summary: { changes: result.summary.changes, insertions: result.summary.insertions, deletions: result.summary.deletions } }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:save', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -206,15 +210,15 @@ export function registerDraftHandlers(): void {
     try {
       const git = openRepo(repoPath)
       const branch = (await git.status()).current
-      if (!branch) return { ok: false, error: 'No branch found' }
+      if (!branch) return { ok: false, error: 'Open a draft first.' }
       const token = tokenStore().getToken()
-      if (!token) return { ok: false, error: 'Not connected to GitHub' }
+      if (!token) return { ok: false, error: 'You’re signed out. Sign in again from Settings.' }
       const auth = await prepareRemoteAuth(git, token)
       await git.raw([...auth, 'push', 'origin', branch, '--set-upstream'])
       return { ok: true }
     } catch (error) {
       logError('publish', error)
-      return { ok: false, error: String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -223,7 +227,8 @@ export function registerDraftHandlers(): void {
       const { branch, pulled } = await createDraftFromMain(repoPath, draftName, tokenStore().getToken() ?? undefined)
       return { ok: true, branch, pulled }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:createDraft', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -233,7 +238,8 @@ export function registerDraftHandlers(): void {
       await switchDraft(repoPath, safeBranch(branch))
       return { ok: true, branch }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:switchBranch', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -243,7 +249,8 @@ export function registerDraftHandlers(): void {
       const { branch } = await createDraftFromChanges(repoPath, draftName)
       return { ok: true, branch }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:createDraftFromChanges', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -267,7 +274,8 @@ export function registerDraftHandlers(): void {
     try {
       return { ok: true, branches: await listAdoptableBranches(repoPath) }
     } catch (error) {
-      return { ok: false, error: String(error), branches: [] }
+      logError('git:listAdoptableBranches', error)
+      return { ok: false, error: plainError(error), branches: [] }
     }
   })
 
@@ -281,7 +289,7 @@ export function registerDraftHandlers(): void {
       if (status.current === branch) {
         const branches = await git.branch()
         const mainBranch = branches.all.includes('main') ? 'main' : branches.all.includes('master') ? 'master' : null
-        if (!mainBranch) return { ok: false, error: 'No main branch to switch to' }
+        if (!mainBranch) return { ok: false, error: 'This system has no Live Version yet.' }
         await git.checkout(mainBranch)
       }
 
@@ -290,7 +298,8 @@ export function registerDraftHandlers(): void {
       return { ok: true }
     } catch (error) {
       if (error instanceof UnsavedDraftError) return { ok: false, unsaved: true, error: error.message }
-      return { ok: false, error: String(error) }
+      logError('git:deleteBranch', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -301,18 +310,19 @@ export function registerDraftHandlers(): void {
       await git.clean('f', ['-d'])
       return { ok: true }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('git:discard', error)
+      return { ok: false, error: plainError(error) }
     }
   })
 
   handleSystem('git:hasUnpublishedWork', async (repoPath) => {
     try { return { ok: true, hasWork: await hasUnpublishedWork(repoPath) } }
-    catch (error) { logError('resync', error); return { ok: false, hasWork: false, error: String(error) } }
+    catch (error) { logError('resync', error); return { ok: false, hasWork: false, error: plainError(error) } }
   })
 
   handleSystem('git:resyncFromLive', async (repoPath) => {
     try { await resyncFromLive(repoPath, tokenStore().getToken() ?? undefined); return { ok: true } }
-    catch (error) { logError('resync', error); return { ok: false, error: String(error) } }
+    catch (error) { logError('resync', error); return { ok: false, error: plainError(error) } }
   })
 
   // Probe what this system can do: is it a git repo, and is GitHub connected (token present)?

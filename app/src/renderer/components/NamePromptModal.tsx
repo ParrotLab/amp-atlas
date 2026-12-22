@@ -19,7 +19,7 @@ export default function NamePromptModal({ isOpen, onSave, onSkip }: NamePromptMo
       isOpen={isOpen}
       onClose={onSkip}
       title="What should we call you?"
-      subtitle="Your GitHub account doesn't have a display name set. We'll use this to label your drafts and reviews — you can change it anytime in Settings."
+      subtitle="Atlas shows this on your drafts and reviews. You can change it in Settings."
       footer={
         <>
           <Button variant="ghost" onClick={onSkip}>Skip for now</Button>

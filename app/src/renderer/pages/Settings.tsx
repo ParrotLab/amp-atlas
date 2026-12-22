@@ -53,7 +53,7 @@ export default function Settings() {
     const r = await window.api.diagnostics.recent()
     if (r.ok) await navigator.clipboard.writeText(r.text)
     if (shouldOpenForm(SUPPORT_FORM_URL)) window.open(SUPPORT_FORM_URL)
-    else showToast('Logs copied — attach them to a GitHub issue.')
+    else showToast('Logs copied. Paste them into your report.')
   }
 
   // Step 1: user clicks Re-sync on a system row.
@@ -141,11 +141,11 @@ export default function Settings() {
         </div>
 
         <div className="settings-section">
-          <div className="settings-section-title" style={{ marginBottom: '14px' }}>GitHub</div>
+          <div className="settings-section-title" style={{ marginBottom: '14px' }}>Account</div>
           <div className="settings-info-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <div className="settings-info-label">Publishing &amp; review</div>
-              <div className="settings-info-value">{identity ? `Connected as ${profile.name ? `${profile.name} · ` : ''}@${identity.login}` : 'Connected to GitHub.'}</div>
+              <div className="settings-info-value">{identity ? `Signed in as ${profile.name ? `${profile.name} · ` : ''}@${identity.login}` : 'Signed in.'}</div>
             </div>
             <button className="settings-btn danger" onClick={handleSignOut}>Sign out</button>
           </div>

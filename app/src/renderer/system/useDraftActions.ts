@@ -89,7 +89,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     tabs.clear()
     const result = await version.open(branchName)
     if (!result.ok) {
-      showToast(`Couldn't switch: ${result.error}`)
+      showToast(`Couldn’t open that version. ${result.error}`)
       await status.refresh()
       if (ownFolders) await tabs.restore(status.branch)
       return false
@@ -116,7 +116,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     if (status.branch === branchName && !await doSwitch('main')) return
     if (ownFolders) {
       const away = await window.api.drafts.putAway(home, branchName)
-      if (!away.ok) { showToast(`Couldn't archive: ${away.error}`); return }
+      if (!away.ok) { showToast(`Couldn’t archive the draft. ${away.error}`); return }
     }
     setDraftState(systemId, branchName, 'archived')
     status.refreshDrafts()
@@ -142,7 +142,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     if (!rootPath) return
     await flush()
     const result: NewDraft = ownFolders ? await window.api.drafts.create(home, name) : await window.api.git.createDraft(rootPath, name)
-    if (!result.ok || !result.branch) { showToast(`Couldn't create draft: ${result.error}`); return }
+    if (!result.ok || !result.branch) { showToast(`Couldn’t create the draft. ${result.error}`); return }
     logCrumb(`created draft "${name.trim()}"`)
     // Store the user's original name (keeps capitalization); keep tabs open so they
     // can continue right where they were on the Live Version.
@@ -151,7 +151,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     resetTree()
     if (!result.folder) await status.refresh()
     status.refreshDrafts()
-    if (result.pulled === false) showToast("Draft created from your local Live Version (offline — couldn't pull latest).")
+    if (result.pulled === false) showToast('Draft created. Atlas couldn’t check for newer published changes first.')
   }
   const create = async (name: string) => guarded(() => doCreate(name))
 
@@ -159,7 +159,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
   const createFromChanges = async (name: string) => {
     if (!rootPath) return
     const result: NewDraft = ownFolders ? await window.api.drafts.moveChanges(home, name) : await window.api.git.createDraftFromChanges(rootPath, name)
-    if (!result.ok || !result.branch) { showToast(`Couldn't move changes into a draft: ${result.error}`); return }
+    if (!result.ok || !result.branch) { showToast(`Couldn’t move your changes into a draft. ${result.error}`); return }
     if (systemId) registerDraft(systemId, result.branch, humanize(result.branch))
     if (result.folder) showNew(result.branch, result.folder)
     else tabs.clear()

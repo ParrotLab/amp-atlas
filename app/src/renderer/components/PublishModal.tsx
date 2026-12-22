@@ -4,6 +4,7 @@ import Modal from './Modal'
 import Button from './Button'
 import Input from './Input'
 import { editorExtensions } from '../utils/markdownSerializer'
+import { useNewLook } from '../utils/newLook'
 import './PublishModal.css'
 
 interface PublishModalProps {
@@ -35,6 +36,7 @@ export default function PublishModal({ isOpen, onClose, onPublish, draftName, mo
   // hasPR drives prefill (reuse the existing PR's title/body); inReview drives the labels —
   // a pulled-back draft PR is "Submit for review", not "Add to review".
   const inReview = hasPR && !draft
+  const newLook = useNewLook()
   const [title, setTitle] = useState('')
   const [selectedReviewers, setSelectedReviewers] = useState<string[]>([])
   const descEditor = useEditor({ extensions: editorExtensions(), editable: true, content: '' })
@@ -119,7 +121,7 @@ export default function PublishModal({ isOpen, onClose, onPublish, draftName, mo
           {submittedPR && (
             <div className="publish-pr-ref">
               <div className="publish-pr-title">{submittedPR.title}</div>
-              <button className="publish-pr-link" onClick={() => window.open(submittedPR.url)}>Review #{submittedPR.number} · View on GitHub</button>
+              {!newLook && <button className="publish-pr-link" onClick={() => window.open(submittedPR.url)}>Review #{submittedPR.number} · View on GitHub</button>}
             </div>
           )}
           <div style={{ marginTop: '18px' }}>

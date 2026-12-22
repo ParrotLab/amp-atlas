@@ -1,5 +1,6 @@
 import { mkdir, rename, rm, writeFile, access, readdir } from 'fs/promises'
 import { dirname } from 'path'
+import { PlainError } from './plainError'
 
 async function pathExists(p: string): Promise<boolean> {
   try { await access(p); return true } catch { return false }
@@ -11,14 +12,14 @@ export async function ensureDir(p: string): Promise<void> {
 
 /** Create a file, making parent dirs; throws if the file already exists (never clobbers). */
 export async function createFile(p: string, content: string): Promise<void> {
-  if (await pathExists(p)) throw new Error('A file with that name already exists')
+  if (await pathExists(p)) throw new PlainError('A file with that name already exists.')
   await mkdir(dirname(p), { recursive: true })
   await writeFile(p, content, 'utf-8')
 }
 
 /** Move/rename; throws if the destination already exists. */
 export async function move(from: string, to: string): Promise<void> {
-  if (await pathExists(to)) throw new Error('Something with that name already exists there')
+  if (await pathExists(to)) throw new PlainError('Something with that name already exists there.')
   await mkdir(dirname(to), { recursive: true })
   await rename(from, to)
 }

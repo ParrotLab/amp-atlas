@@ -60,7 +60,7 @@ export default function TabBar({ tabs, activeTab, onTabClick, onTabClose, onReor
                 setDropAt({ index: i, after: e.clientX > rect.left + rect.width / 2 })
               }}
             >
-              {tab.status && <span className={`tab-dirty ${tab.status}`} aria-label="Uncommitted changes" />}
+              {tab.status && <span className={`tab-dirty ${tab.status}`} aria-label="Unsaved changes" />}
               <span className="tab-name">{displayName(tab.name)}</span>
               <button
                 className="tab-close"

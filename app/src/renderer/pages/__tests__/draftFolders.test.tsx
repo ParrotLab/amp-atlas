@@ -165,7 +165,7 @@ describe('drafts in folders of their own', () => {
     await showing(`${folderOf(DRAFT)}/README.md`)
     await onVersion('Draft: Spring Update')
     await switchTo('Draft: Other Idea')
-    await screen.findByText(/Couldn't switch: folder is busy/)
+    await screen.findByText(/Couldn’t open that version. folder is busy/)
     await showing(`${folderOf(DRAFT)}/README.md`)
   })
 })

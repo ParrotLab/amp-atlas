@@ -164,7 +164,7 @@ export default function Review() {
     logCrumb(`${reviewAction === 'approve' ? 'approved' : 'requested changes on'} review #${prNum}${pr ? ` ("${pr.title}")` : ''}`)
     const result = await window.api.git.reviewPR(repoPath, prNum, reviewAction, comment)
     if (result.ok) setStatus('done')
-    else { alert(`Couldn't submit review: ${result.error}`); setStatus('idle') }
+    else { alert(`Couldn’t send your review. ${result.error}`); setStatus('idle') }
   }
 
   const makeEdits = async () => {
@@ -251,7 +251,8 @@ export default function Review() {
                 )}
               </div>
               <Badge variant={badge.variant}>{badge.label}</Badge>
-              <div className="review-menu-wrap">
+              {/* The new look never sends people to GitHub. */}
+              {!newLook && <div className="review-menu-wrap">
                 <button className="review-kebab" onClick={() => setMenuOpen(o => !o)} aria-label="More actions">⋯</button>
                 {menuOpen && (
                   <>
@@ -261,7 +262,7 @@ export default function Review() {
                     </div>
                   </>
                 )}
-              </div>
+              </div>}
             </div>
 
             {isAuthor && pr.reviewState !== 'in_review' && feedback && feedback.body && (

@@ -137,7 +137,7 @@ export default function Inbox() {
   // deleted by mergePR; local branch delete is best-effort). Returns the outcome for the modal.
   const doMerge = async (): Promise<{ ok: boolean; error?: string }> => {
     const i = publishTarget
-    if (!i || i.number === undefined) return { ok: false, error: 'No pull request to publish.' }
+    if (!i || i.number === undefined) return { ok: false, error: 'There is nothing to publish here.' }
     logCrumb(`published "${i.title}" (#${i.number}) from Inbox`)
     const r = await window.api.git.mergePR(i.repoPath, i.number)
     if (r.ok) {

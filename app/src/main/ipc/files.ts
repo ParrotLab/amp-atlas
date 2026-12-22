@@ -5,6 +5,8 @@ import { allowedFolders } from '../allowedFolders'
 import { ensureDir, createFile, move as movePath, del as delPath, listFolders, listFiles } from '../fsops'
 import { startWatch, stopWatch } from '../watcher'
 import { handle } from './handle'
+import { logError } from '../logger'
+import { plainError } from '../plainError'
 
 /** Reading, writing and watching the files in a system. */
 export function registerFileHandlers(getWindow: () => BrowserWindow | null): void {
@@ -24,7 +26,7 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
         })
       return { ok: true, entries: results }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -33,7 +35,7 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
       const content = await readFile(allowedFolders().check(filePath), 'utf-8')
       return { ok: true, content }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -72,7 +74,7 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
         }
       }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -81,7 +83,7 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
       await writeFile(allowedFolders().check(filePath), content, 'utf-8')
       return { ok: true }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      logError('fs:writeFile', error); return { ok: false, error: plainError(error) }
     }
   })
 
@@ -95,7 +97,7 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
       })
       return { ok: true }
     } catch (error) {
-      return { ok: false, error: String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
@@ -105,26 +107,26 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
   })
 
   handle('fs:mkdir', async (path: string) => {
-    try { await ensureDir(allowedFolders().check(path)); return { ok: true } } catch (error) { return { ok: false, error: String(error) } }
+    try { await ensureDir(allowedFolders().check(path)); return { ok: true } } catch (error) { logError('fs:mkdir', error); return { ok: false, error: plainError(error) } }
   })
 
   handle('fs:createFile', async (path: string, content: string) => {
-    try { await createFile(allowedFolders().check(path), content); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
+    try { await createFile(allowedFolders().check(path), content); return { ok: true } } catch (error) { logError('fs:createFile', error); return { ok: false, error: plainError(error) } }
   })
 
   handle('fs:move', async (from: string, to: string) => {
-    try { await movePath(allowedFolders().checkEntry(from), allowedFolders().checkEntry(to)); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
+    try { await movePath(allowedFolders().checkEntry(from), allowedFolders().checkEntry(to)); return { ok: true } } catch (error) { logError('fs:move', error); return { ok: false, error: plainError(error) } }
   })
 
   handle('fs:delete', async (path: string) => {
-    try { await delPath(allowedFolders().checkEntry(path)); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
+    try { await delPath(allowedFolders().checkEntry(path)); return { ok: true } } catch (error) { logError('fs:delete', error); return { ok: false, error: plainError(error) } }
   })
 
   handle('fs:listFolders', async (root: string) => {
-    try { return { ok: true, folders: await listFolders(allowedFolders().check(root)) } } catch (error) { return { ok: false, error: String(error), folders: [] } }
+    try { return { ok: true, folders: await listFolders(allowedFolders().check(root)) } } catch (error) { return { ok: false, error: plainError(error), folders: [] } }
   })
 
   handle('fs:listFiles', async (root: string) => {
-    try { return { ok: true, files: await listFiles(allowedFolders().check(root)) } } catch (error) { return { ok: false, error: String(error), files: [] } }
+    try { return { ok: true, files: await listFiles(allowedFolders().check(root)) } } catch (error) { return { ok: false, error: plainError(error), files: [] } }
   })
 }

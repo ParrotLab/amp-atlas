@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Badge from './Badge'
 import { primaryColor, softTint } from '../utils/appearance'
 import { InboxAction, InboxBadge } from '../utils/inboxClassify'
+import { useNewLook } from '../utils/newLook'
 import './InboxRow.css'
 
 interface InboxRowProps {
@@ -30,6 +31,8 @@ const BADGE = {
 
 export default function InboxRow({ to, title, meta, color, icon, action, badge, url, publishing, onPublish, onMakeEdits, onPullBackToDraft }: InboxRowProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const onGitHub = !useNewLook() && !!url   // the new look never sends people to GitHub
+  const canPullBack = badge === 'inreview' && !!onPullBackToDraft
   const tint = softTint(primaryColor(color))
 
   const primary =
@@ -48,19 +51,19 @@ export default function InboxRow({ to, title, meta, color, icon, action, badge, 
       <div className="inboxrow-right">
         {badge && <Badge variant={BADGE[badge].variant}>{BADGE[badge].label}</Badge>}
         {primary}
-        <div className="inboxrow-menu-wrap">
+        {(action === 'view' || canPullBack || onGitHub) && <div className="inboxrow-menu-wrap">
           <button className="inboxrow-kebab" onClick={() => setMenuOpen(o => !o)} aria-label="More actions">⋯</button>
           {menuOpen && (
             <>
               <div className="inboxrow-menu-scrim" onClick={() => setMenuOpen(false)} />
               <div className="inboxrow-menu">
                 {action === 'view' && <button className="inboxrow-menu-item" onClick={() => { setMenuOpen(false); onMakeEdits() }}>Make edits</button>}
-                {badge === 'inreview' && onPullBackToDraft && <button className="inboxrow-menu-item" onClick={() => { setMenuOpen(false); onPullBackToDraft() }}>Move back to draft</button>}
-                {url && <button className="inboxrow-menu-item" onClick={() => { setMenuOpen(false); window.open(url) }}>View on GitHub</button>}
+                {canPullBack && <button className="inboxrow-menu-item" onClick={() => { setMenuOpen(false); onPullBackToDraft() }}>Move back to draft</button>}
+                {onGitHub && <button className="inboxrow-menu-item" onClick={() => { setMenuOpen(false); window.open(url) }}>View on GitHub</button>}
               </div>
             </>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   )

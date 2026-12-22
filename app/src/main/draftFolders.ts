@@ -4,6 +4,7 @@ import { baseName, refreshMain, slugifyDraft } from './draftOps'
 import { openRepo } from './git'
 import { prepareRemoteAuth } from './gitAuth'
 import { clearStaleIndexLock, takeTurns } from './gitLock'
+import { PlainError } from './plainError'
 
 /**
  * Every draft gets a folder of its own (a Git worktree), so two drafts never touch each other's
@@ -24,7 +25,7 @@ export interface DraftFolderOptions {
 }
 
 /** Shown to people as is. */
-export class UnsavedDraftError extends Error {
+export class UnsavedDraftError extends PlainError {
   constructor() { super('This draft has changes that aren’t saved yet, so Atlas kept it.') }
 }
 
@@ -86,7 +87,7 @@ async function moveOut(system: string, branch: string, { drafts }: DraftFolderOp
   const git = openRepo(system)
   await clearStaleIndexLock(system)
   const status = await git.status()
-  if (status.conflicted.length) throw new Error('This draft is in the middle of an update. Finish that first.')
+  if (status.conflicted.length) throw new PlainError('This draft is in the middle of an update. Finish that first.')
   const base = baseName((await git.branch()).all)
   const folder = await newFolder(system, branch, drafts)
 

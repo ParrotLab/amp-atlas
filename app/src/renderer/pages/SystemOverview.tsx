@@ -116,8 +116,8 @@ export default function SystemOverview() {
     !online
       ? "You're offline — keep editing; publishing and review need a connection."
       : caps.connected
-        ? 'Connect a GitHub-backed system to publish and review.'
-        : 'Reconnect to GitHub in Settings to publish and review.',
+        ? 'This folder isn’t connected to your company, so it can’t be published or reviewed.'
+        : 'You’re signed out. Sign in again from Settings to publish and review.',
   )
 
   const tabStatus = (path: string) => {
@@ -239,7 +239,7 @@ export default function SystemOverview() {
           prStatus={status.prStatus}
           canUseGit={caps.isGitRepo}
           canUseGitHub={githubActionsAvailable(caps, online)}
-          onNeedGit={() => showToast("This folder isn't connected to version control.")}
+          onNeedGit={() => showToast('This folder isn’t connected to your company, so there is nothing to save to.')}
           onNeedGitHub={explainNoGitHub}
         />
       </div>

@@ -5,6 +5,7 @@ import { authConfigArgs } from './gitAuth'
 import { clearStaleIndexLock } from './gitLock'
 import { parseOwnerRepo } from './githubUrl'
 import { refreshMain } from './draftOps'
+import { plainError } from './plainError'
 
 export interface CopyOptions {
   /** Atlas's own folder on this computer. */
@@ -73,10 +74,5 @@ export async function keepCopy(repo: string, { home, token, urlOf = githubUrl, o
 }
 
 /** What a failed download means for the person, in words they can act on. */
-export function explainFailure(error: unknown): string {
-  const text = String(error)
-  if (/not found|403|denied|authentication failed/i.test(text)) return 'GitHub says you can’t open this one yet. Ask your admin to give you access.'
-  if (/no space left/i.test(text)) return 'This computer is out of space. Free some up and try again.'
-  if (/could not resolve|unable to access|timed? ?out|connection|network|block timeout/i.test(text)) return 'Atlas couldn’t reach GitHub. Check your connection and try again.'
-  return 'The download didn’t finish. Try again, and tell your admin if it keeps happening.'
-}
+export const explainFailure = (error: unknown): string =>
+  plainError(error, 'The download didn’t finish. Try again, and tell your admin if it keeps happening.')

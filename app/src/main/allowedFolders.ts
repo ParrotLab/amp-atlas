@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from 'fs'
 import { homedir } from 'os'
 import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'path'
+import { PlainError } from './plainError'
 
 /** Shown to people as is, so it stays free of technical words. */
 export const NOT_ALLOWED = 'Atlas can only open files in the systems you’ve added to it.'
@@ -36,7 +37,7 @@ function isInside(parent: string, child: string): boolean {
  * exist yet, and a link inside a system must not lead outside it.
  */
 export function realPath(path: string): string {
-  if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0')) throw new Error(NOT_ALLOWED)
+  if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0')) throw new PlainError(NOT_ALLOWED)
   let current = resolve(path)
   const missing: string[] = []
   for (;;) {
@@ -44,10 +45,10 @@ export function realPath(path: string): string {
     try { lstatSync(current) } catch { present = false }
     // A link to nowhere is present but has no real path, so this throws and the path is refused.
     if (present) {
-      try { return join(realpathSync.native(current), ...missing) } catch { throw new Error(NOT_ALLOWED) }
+      try { return join(realpathSync.native(current), ...missing) } catch { throw new PlainError(NOT_ALLOWED) }
     }
     const up = dirname(current)
-    if (up === current) throw new Error(NOT_ALLOWED)
+    if (up === current) throw new PlainError(NOT_ALLOWED)
     missing.unshift(basename(current))
     current = up
   }
@@ -73,14 +74,14 @@ export function makeAllowedFolders(file: string): AllowedFolders {
 
   const add = (folder: string): void => {
     const real = realPath(folder)
-    if (!statSync(real).isDirectory()) throw new Error(NOT_ALLOWED)
+    if (!statSync(real).isDirectory()) throw new PlainError(NOT_ALLOWED)
     if (!folders.includes(real)) folders.push(real)
   }
 
   const check = (path: string): string => {
     const real = realPath(path)
     const root = folders.find((f) => real === f || isInside(f, real))
-    if (!root || touchesGitFolder(relative(root, real))) throw new Error(NOT_ALLOWED)
+    if (!root || touchesGitFolder(relative(root, real))) throw new PlainError(NOT_ALLOWED)
     return real
   }
 
@@ -107,11 +108,11 @@ export function makeAllowedFolders(file: string): AllowedFolders {
     },
     check,
     checkEntry: (path) => {
-      if (typeof path !== 'string' || !isAbsolute(path)) throw new Error(NOT_ALLOWED)
+      if (typeof path !== 'string' || !isAbsolute(path)) throw new PlainError(NOT_ALLOWED)
       const entry = resolve(path)
       const name = basename(entry)
       const real = join(check(dirname(entry)), name)
-      if (!name || touchesGitFolder(name) || folders.includes(real)) throw new Error(NOT_ALLOWED)
+      if (!name || touchesGitFolder(name) || folders.includes(real)) throw new PlainError(NOT_ALLOWED)
       return real
     },
   }

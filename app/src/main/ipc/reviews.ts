@@ -1,6 +1,7 @@
 import * as github from '../github'
 import { logError, logInfo } from '../logger'
 import { handleSystem } from './handle'
+import { plainError } from '../plainError'
 
 /** Reviewing, approving and publishing drafts through GitHub. */
 export function registerReviewHandlers(): void {
@@ -8,18 +9,18 @@ export function registerReviewHandlers(): void {
     try { logInfo('git', `publish (merge) PR #${num}`); await github.mergePR(repoPath, num); return { ok: true } }
     catch (error) {
       logError('mergePR', error)
-      return { ok: false, error: error instanceof github.UnsentWorkError ? error.message : String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
   handleSystem('git:latestReview', async (repoPath, num: number) => {
     try { return { ok: true, review: await github.latestReview(repoPath, num) } }
-    catch (error) { logError('latestReview', error); return { ok: false, review: null, error: String(error) } }
+    catch (error) { logError('latestReview', error); return { ok: false, review: null, error: plainError(error) } }
   })
 
   handleSystem('git:updatePR', async (repoPath, num: number, title: string, body: string, reviewers: string[]) => {
     try { logInfo('git', `update PR #${num}${reviewers.length ? ` · re-request: ${reviewers.join(', ')}` : ''}`); await github.updatePR(repoPath, num, title, body, reviewers); return { ok: true } }
-    catch (error) { logError('updatePR', error); return { ok: false, error: String(error) } }
+    catch (error) { logError('updatePR', error); return { ok: false, error: plainError(error) } }
   })
 
   handleSystem('git:createPR', async (repoPath, title: string, body: string, reviewers: string[]) => {
@@ -28,18 +29,18 @@ export function registerReviewHandlers(): void {
       return { ok: true, ...(await github.createPR(repoPath, title, body, reviewers)) }
     } catch (error) {
       logError('createPR', error)
-      return { ok: false, error: String(error) }
+      return { ok: false, error: plainError(error) }
     }
   })
 
   handleSystem('git:convertPrToDraft', async (repoPath, num: number) => {
     try { await github.convertToDraft(repoPath, num); return { ok: true } }
-    catch (error) { logError('convertPrToDraft', error); return { ok: false, error: String(error) } }
+    catch (error) { logError('convertPrToDraft', error); return { ok: false, error: plainError(error) } }
   })
 
   handleSystem('git:markPrReady', async (repoPath, num: number) => {
     try { await github.markReadyForReview(repoPath, num); return { ok: true } }
-    catch (error) { logError('markPrReady', error); return { ok: false, error: String(error) } }
+    catch (error) { logError('markPrReady', error); return { ok: false, error: plainError(error) } }
   })
 
   handleSystem('git:prStatus', async (repoPath) => {
@@ -55,7 +56,7 @@ export function registerReviewHandlers(): void {
   })
 
   handleSystem('git:prDiff', async (repoPath, prNumber: number) => {
-    try { return { ok: true, files: await github.prFiles(repoPath, prNumber) } } catch (error) { return { ok: false, error: String(error), files: [] } }
+    try { return { ok: true, files: await github.prFiles(repoPath, prNumber) } } catch (error) { return { ok: false, error: plainError(error), files: [] } }
   })
 
   handleSystem('git:fileWatchers', async (repoPath, relPath: string) => {
@@ -69,18 +70,18 @@ export function registerReviewHandlers(): void {
   })
 
   handleSystem('git:prFileDiff', async (repoPath, prNumber: number, filePath: string) => {
-    try { return { ok: true, ...(await github.prFileDiff(repoPath, prNumber, filePath)) } } catch (error) { return { ok: false, error: String(error), lines: [] } }
+    try { return { ok: true, ...(await github.prFileDiff(repoPath, prNumber, filePath)) } } catch (error) { return { ok: false, error: plainError(error), lines: [] } }
   })
 
   handleSystem('git:prFileContent', async (repoPath, prNumber: number, filePath: string) => {
-    try { return { ok: true, ...(await github.prFileContent(repoPath, prNumber, filePath)) } } catch (error) { return { ok: false, content: '', error: String(error) } }
+    try { return { ok: true, ...(await github.prFileContent(repoPath, prNumber, filePath)) } } catch (error) { return { ok: false, content: '', error: plainError(error) } }
   })
 
   handleSystem('git:reviewPR', async (repoPath, prNumber: number, action: 'approve' | 'request-changes', body: string) => {
-    try { logInfo('git', `review PR #${prNumber}: ${action}`); await github.reviewPR(repoPath, prNumber, action, body); return { ok: true } } catch (error) { logError('review', error); return { ok: false, error: String(error) } }
+    try { logInfo('git', `review PR #${prNumber}: ${action}`); await github.reviewPR(repoPath, prNumber, action, body); return { ok: true } } catch (error) { logError('review', error); return { ok: false, error: plainError(error) } }
   })
 
   handleSystem('github:collaborators', async (repoPath) => {
-    try { return { ok: true, collaborators: await github.collaborators(repoPath) } } catch (e) { return { ok: false, error: String(e), collaborators: [] } }
+    try { return { ok: true, collaborators: await github.collaborators(repoPath) } } catch (e) { return { ok: false, error: plainError(e), collaborators: [] } }
   })
 }

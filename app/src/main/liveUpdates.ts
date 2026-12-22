@@ -5,9 +5,10 @@ import type { Clash, ClashChoice, ClashFile, LiveUpdate } from '../shared/drafts
 import { baseName } from './draftOps'
 import { openRepo } from './git'
 import { clearStaleIndexLock, takeTurns } from './gitLock'
+import { PlainError } from './plainError'
 
 /** Shown to people as is. */
-export class ChangedAgainError extends Error {
+export class ChangedAgainError extends PlainError {
   constructor() { super('The Live Version or your draft changed again while you were choosing. Look at the choices once more.') }
 }
 

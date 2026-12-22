@@ -256,7 +256,7 @@ describe('moving between versions', () => {
     open({ branches: [DRAFT] }, f => f.api.git.switchBranch.mockResolvedValue({ ok: false, error: 'folder is busy' }))
     await showing('README.md')
     await switchTo('Draft: Spring Update')
-    await screen.findByText(/Couldn't switch: folder is busy/)
+    await screen.findByText(/Couldn’t open that version. folder is busy/)
   })
 
   it('archives a draft without deleting it', async () => {

@@ -207,7 +207,7 @@ export default function StatusBar({
               disabled={refreshState === 'refreshing'}
               className={refreshState === 'done' ? 'btn-refreshed' : ''}
               onClick={runRefresh}
-              title="Pull the latest Live Version from GitHub"
+              title="Get the latest Live Version"
             >
               {refreshState === 'refreshing' ? 'Refreshing…' : refreshState === 'done' ? 'Refreshed' : 'Refresh'}
             </Button>

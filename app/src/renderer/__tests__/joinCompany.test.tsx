@@ -14,6 +14,7 @@ const casey: Membership = {
   company: 'Larkspur Bakery',
   person: { login: 'larkspur-casey', name: 'Casey Lin', role: 'user' },
   systems: [kitchen],
+  closed: [],
 }
 
 let status: CompanyStatus

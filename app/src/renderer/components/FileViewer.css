@@ -163,7 +163,7 @@
 /* TipTap rendered content styles */
 .file-viewer-body .tiptap {
   outline: none;
-  font-size: 15px;
+  font-size: calc(15px * var(--doc-scale, 1));
   line-height: 1.75;
   color: #5C5955;
   cursor: text;
@@ -189,7 +189,7 @@
 }
 
 .file-viewer-body .tiptap h1 {
-  font-size: 28px;
+  font-size: calc(28px * var(--doc-scale, 1));
   font-weight: 700;
   color: #1a1a2e;
   margin-top: 36px;
@@ -199,7 +199,7 @@
 }
 
 .file-viewer-body .tiptap h2 {
-  font-size: 22px;
+  font-size: calc(22px * var(--doc-scale, 1));
   font-weight: 700;
   color: #1a1a2e;
   margin-top: 32px;
@@ -208,7 +208,7 @@
 }
 
 .file-viewer-body .tiptap h3 {
-  font-size: 17px;
+  font-size: calc(17px * var(--doc-scale, 1));
   font-weight: 600;
   color: #1a1a2e;
   margin-top: 24px;
@@ -216,7 +216,7 @@
 }
 
 .file-viewer-body .tiptap h4 {
-  font-size: 15px;
+  font-size: calc(15px * var(--doc-scale, 1));
   font-weight: 600;
   color: #3D3832;
   margin-top: 20px;
@@ -287,7 +287,7 @@
   margin: 16px 0;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--doc-scale, 1));
   line-height: 1.6;
 }
 
@@ -315,7 +315,7 @@
   border: 1px solid #EDE8E2;
   padding: 8px 12px;
   text-align: left;
-  font-size: 13px;
+  font-size: calc(13px * var(--doc-scale, 1));
 }
 
 .file-viewer-body .tiptap th {
@@ -394,6 +394,6 @@
 .file-watchers-banner .ghost { margin-left: auto; }
 .file-watchers-banner strong { color: #8a5a12; font-weight: 600; }
 .file-watchers-banner .ghost {
-  background: none; border: none; color: #9a7433; cursor: pointer; font-size: 13px; white-space: nowrap;
+  background: none; border: none; color: #9a7433; cursor: pointer; font-size: calc(13px * var(--doc-scale, 1)); white-space: nowrap;
 }
 .file-watchers-banner .ghost:hover { color: #7a5a1e; text-decoration: underline; }

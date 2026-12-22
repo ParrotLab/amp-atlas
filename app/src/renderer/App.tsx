@@ -4,12 +4,15 @@ import AppLayout from './layouts/AppLayout'
 import Dashboard from './pages/Dashboard'
 import SystemOverview from './pages/SystemOverview'
 import Settings from './pages/Settings'
+import NewSettings from './pages/NewSettings'
+import ClosedSystem from './pages/ClosedSystem'
 import Inbox from './pages/Inbox'
 import Review from './pages/Review'
 import Connect from './pages/Connect'
 import { FindCompany, GetSystems, SignIn } from './pages/Welcome'
 import { useAuth } from './hooks/useAuth'
-import { useCompany } from './hooks/useCompany'
+import { CompanyContext, useCompany } from './hooks/useCompany'
+import { useSystems } from './hooks/useNavigationData'
 import { useNewLook } from './utils/newLook'
 
 // Key by systemId so switching systems fully remounts the view — no stale tabs,
@@ -19,13 +22,23 @@ function SystemRoute() {
   return <SystemOverview key={systemId} />
 }
 
+/** Says why when a page belongs to a system the person can't open. */
+function OpenSystem({ children }: { children: ReactNode }) {
+  const { systemId = '' } = useParams()
+  const newLook = useNewLook()
+  const systems = useSystems()
+  return newLook && !systems.some(s => s.id === systemId) ? <ClosedSystem id={systemId} /> : children
+}
+
+const SettingsRoute = () => useNewLook() ? <NewSettings /> : <Settings />
+
 /** In the new look, Atlas opens once it knows the person's company and role. */
 function CompanyGate({ children }: { children: ReactNode }) {
-  const { status, progress, gettingReady, check, join, sync, open } = useCompany()
+  const { status, progress, gettingReady, updating, updatedAt, check, join, sync, open } = useCompany()
   if (!status) return null // brief: finding the company
   if (status.state !== 'joined') return <FindCompany status={status} onJoin={join} onCheck={check} />
   if (gettingReady) return <GetSystems membership={status.membership} progress={progress} onRetry={sync} onOpen={open} />
-  return children
+  return <CompanyContext value={{ membership: status.membership, progress, updating, updatedAt, sync }}>{children}</CompanyContext>
 }
 
 export default function App() {
@@ -40,9 +53,9 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/inbox" element={<Inbox />} />
-          <Route path="/review/:systemId/:prNumber" element={<Review />} />
-          <Route path="/system/:systemId" element={<SystemRoute />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/review/:systemId/:prNumber" element={<OpenSystem><Review /></OpenSystem>} />
+          <Route path="/system/:systemId" element={<OpenSystem><SystemRoute /></OpenSystem>} />
+          <Route path="/settings/:section?" element={<SettingsRoute />} />
         </Route>
       </Routes>
     </HashRouter>

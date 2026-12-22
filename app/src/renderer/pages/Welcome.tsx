@@ -3,7 +3,7 @@ import type { CompanyStatus, CopyProgress, Membership, SyncProgress } from '../.
 import mark from '../assets/logos/amp-mark-color.png'
 import Button from '../components/Button'
 import { ShieldIcon } from '../components/SystemIcons'
-import { AUTH_CHANGED_EVENT } from '../hooks/useAuth'
+import { signOut } from '../utils/signOut'
 import { useSignIn } from '../hooks/useSignIn'
 import Pill from '../ui/Pill'
 import { setNewLook } from '../utils/newLook'
@@ -187,11 +187,6 @@ export function GetSystems({ membership, progress, onRetry, onOpen }: GetSystems
   )
 }
 
-async function switchAccount(): Promise<void> {
-  await window.api.auth.signOut()
-  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT))
-}
-
 /** Goes away with the new look's switch. Until then, nobody should get stuck behind it. */
 const OldLook = () => <div><button className="welcome-link" onClick={() => setNewLook(false)}>Go back to the old look</button></div>
 
@@ -213,7 +208,7 @@ function NoCompany({ login, onCheck }: { login: string; onCheck: () => Promise<v
       <section className="welcome-card">
         <b>Signed in with the wrong account?</b>
         <p>If you have a personal and a work GitHub account, use the one your company invited.</p>
-        <div><Button variant="outline" onClick={() => void switchAccount()}>Use a different GitHub account</Button></div>
+        <div><Button variant="outline" onClick={() => void signOut()}>Use a different GitHub account</Button></div>
       </section>
       <div className="welcome-row">
         <small>Atlas checks again every minute and lets you in as soon as you’re added.</small>

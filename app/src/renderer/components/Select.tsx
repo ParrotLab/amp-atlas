@@ -11,10 +11,12 @@ interface SelectProps {
   /** What each option is called, when that isn't the option itself. */
   labels?: Record<string, string>
   label?: string
+  /** There's always a choice, so leave out the empty one. */
+  required?: boolean
 }
 
 /** Branded single-select dropdown (matches the version switcher), replacing native <select>. */
-export default function Select({ value, options, onChange, disabled, placeholder = 'None', labels = {}, label }: SelectProps) {
+export default function Select({ value, options, onChange, disabled, placeholder = 'None', labels = {}, label, required }: SelectProps) {
   const [open, setOpen] = useState(false)
 
   const pick = (v: string) => { onChange(v); setOpen(false) }
@@ -38,11 +40,11 @@ export default function Select({ value, options, onChange, disabled, placeholder
         <>
           <div className="amp-select-overlay" onClick={() => setOpen(false)} />
           <div className="amp-select-menu" role="listbox">
-            <button type="button" role="option" aria-selected={!value}
+            {!required && <button type="button" role="option" aria-selected={!value}
               className={`amp-select-item ${value ? '' : 'active'}`} onClick={() => pick('')}>
               <span className="amp-select-item-label">{placeholder}</span>
               {!value && <span className="amp-select-check">✓</span>}
-            </button>
+            </button>}
             {options.map(o => (
               <button key={o} type="button" role="option" aria-selected={o === value}
                 className={`amp-select-item ${o === value ? 'active' : ''}`} onClick={() => pick(o)}>

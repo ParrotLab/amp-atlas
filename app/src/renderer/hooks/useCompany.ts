@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { CompanyStatus, Membership, SyncProgress } from '../../shared/company/membership'
 import { applyCompanySystems, getSystems } from '../utils/systemStore'
 
@@ -11,20 +11,38 @@ function applyProgress({ settings, systems }: SyncProgress): void {
   applyCompanySystems(systems.flatMap(s => s.folder ? [{ ...s, folder: s.folder }] : []), systems.map(s => s.id))
 }
 
+/** What the pages can say about the company once someone is in. */
+export interface CompanyNow {
+  membership: Membership
+  progress: SyncProgress | null
+  updating: boolean
+  /** When the copies on this computer were last checked, if they were since Atlas opened. */
+  updatedAt: Date | null
+  sync: () => Promise<void>
+}
+export const CompanyContext = createContext<CompanyNow | null>(null)
+/** Null in the old look, which doesn't know about companies. */
+export const useCompanyNow = (): CompanyNow | null => useContext(CompanyContext)
+
 /** Where the person stands with their company, and the copies of its systems on this computer. */
 export function useCompany() {
   const [status, setStatus] = useState<CompanyStatus | null>(null)
   const [progress, setProgress] = useState<SyncProgress | null>(null)
   // Someone who joined earlier goes straight in. Only a person who joins now sees the downloads.
   const [gettingReady, setGettingReady] = useState(false)
+  const [updating, setUpdating] = useState(false)
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const joined = status?.state === 'joined'
 
   const check = useCallback(async () => { setStatus(await window.api.company.status()) }, [])
 
   const sync = useCallback(async () => {
-    const result = await window.api.company.sync(getSystems().map(s => s.folderPath).filter(Boolean))
-    if (result.ok) setStatus({ state: 'joined', membership: result.membership })
-    else if (result.reason !== 'failed') await check()
+    setUpdating(true)
+    try {
+      const result = await window.api.company.sync(getSystems().map(s => s.folderPath).filter(Boolean))
+      if (result.ok) { setStatus({ state: 'joined', membership: result.membership }); setUpdatedAt(new Date()) }
+      else if (result.reason !== 'failed') await check()
+    } finally { setUpdating(false) }
   }, [check])
 
   useEffect(() => { void check() }, [check])
@@ -56,5 +74,5 @@ export function useCompany() {
     } finally { joining.current = false }
   }
 
-  return { status, progress, gettingReady, check, join, sync, open: () => setGettingReady(false) }
+  return { status, progress, gettingReady, updating, updatedAt, check, join, sync, open: () => setGettingReady(false) }
 }

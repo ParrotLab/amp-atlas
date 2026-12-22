@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useParams } from 'react-router-dom'
 import { stampUpdated } from '../../shared/system/updated'
 import CommandPalette from '../components/CommandPalette'
@@ -36,6 +36,7 @@ import WorkWithClaude from '../system/WorkWithClaude'
 import { githubActionsAvailable } from '../utils/capabilities'
 import { describeFile } from '../utils/describeFile'
 import { humanize } from '../utils/draftName'
+import { TEXT_SIZES, useEditorSetting } from '../utils/editorSetting'
 import { useFileListSetting } from '../utils/fileListSetting'
 import { detectFileType, getSchema } from '../utils/frontmatterSchemas'
 import { useNewLook } from '../utils/newLook'
@@ -87,6 +88,7 @@ export default function SystemOverview() {
     onChanged: async () => { setTreeRefresh(t => t + 1); await status.refresh() },
   })
   const { friendlyNames } = useFileListSetting()
+  const { textSize } = useEditorSetting()
   const relative = (path: string) => path.slice(rootPath.length + 1)
   // Only files with a known schema (e.g. playbooks) have editable properties.
   const hasProperties = !doc.problem && !!getSchema(selectedFile ? detectFileType(selectedFile, doc.data) : null)
@@ -233,7 +235,7 @@ export default function SystemOverview() {
           onGoLive={review.goLiveAfterPublish}
           onMoveChanges={() => setDialog('move-changes')}
         />
-        <div className="system-document">
+        <div className="system-document" style={newLook ? { '--doc-scale': TEXT_SIZES[textSize] } as CSSProperties : undefined}>
           <FileViewer
             filePath={selectedFile}
             rootPath={rootPath}

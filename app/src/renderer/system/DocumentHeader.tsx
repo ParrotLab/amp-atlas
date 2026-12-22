@@ -3,6 +3,7 @@ import type { System } from '../../shared/system/readSystem'
 import { CompressIcon, ExpandIcon, PanelIcon } from '../components/SystemIcons'
 import { PropertyChip } from '../ui/Pill'
 import { AgentShape, PlaybookShape } from '../ui/Shapes'
+import { useEditorSetting } from '../utils/editorSetting'
 import { describeFile } from '../utils/describeFile'
 import { displayName } from '../utils/naming'
 import { readChips } from '../utils/properties'
@@ -32,6 +33,7 @@ export interface DocumentHeaderProps {
 export default function DocumentHeader(p: DocumentHeaderProps) {
   const { path, system, data, problem } = p
   const [showProperties, setShowProperties] = useState(false)
+  const { showProperties: showChips } = useEditorSetting()
   const about = describeFile(path, system)
   const fileName = path.split('/').pop() ?? ''
   const [title, setTitle] = useState('')
@@ -90,7 +92,7 @@ export default function DocumentHeader(p: DocumentHeaderProps) {
       ) : <h1 className="doc-title">{about.title}</h1>}
       {description && !showProperties && <p className="doc-description" title={description}>{description}</p>}
 
-      {hasProperties && (
+      {hasProperties && (showChips || showProperties) && (
         <div className="doc-chips">
           {chips.map(chip => <PropertyChip key={chip.name} name={chip.name}>{chip.value}</PropertyChip>)}
           <button className="doc-link" aria-expanded={showProperties} onClick={toggle}>{showProperties ? 'Hide properties' : 'All properties'}</button>

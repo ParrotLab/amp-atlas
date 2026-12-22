@@ -14,7 +14,7 @@ import './AppLayout.css'
 function routeLabel(pathname: string): string {
   if (pathname === '/') return 'opened Dashboard'
   if (pathname === '/inbox') return 'opened Inbox'
-  if (pathname === '/settings') return 'opened Settings'
+  if (pathname.startsWith('/settings')) return 'opened Settings'
   const sys = pathname.match(/^\/system\/([^/]+)/)
   if (sys) return `opened system "${getSystem(sys[1])?.name ?? sys[1]}"`
   const rev = pathname.match(/^\/review\/([^/]+)\/([^/]+)/)

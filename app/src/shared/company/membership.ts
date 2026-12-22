@@ -8,7 +8,11 @@ export interface Membership {
   company: string
   person: { login: string; name: string; role: Role }
   systems: MemberSystem[]
+  /** The company's other systems. They have names, so Atlas can say who to ask, but nothing else about them. */
+  closed: ClosedSystem[]
 }
+
+export interface ClosedSystem { id: string; name: string; manager: string }
 
 export interface MemberSystem {
   id: string
@@ -24,18 +28,21 @@ export interface MemberSystem {
 export function membershipOf(company: Company, repo: string, login: string): Membership | null {
   const person = findPerson(company.people, login)
   if (!person) return null
+  const nameOf = (login: string): string => findPerson(company.people, login)?.name ?? login
+  const open = systemsFor(company, person)
   return {
     repo,
     company: company.name,
     person: { login: person.github, name: person.name, role: person.role },
-    systems: systemsFor(company, person).map((s) => ({
+    systems: open.map((s) => ({
       id: s.id,
       name: s.name,
       repo: s.repo,
       color: s.color,
       subSystems: s.subSystems.length,
-      manager: findPerson(company.people, s.manager)?.name ?? s.manager,
+      manager: nameOf(s.manager),
     })),
+    closed: company.systems.filter((s) => !open.includes(s)).map((s) => ({ id: s.id, name: s.name, manager: nameOf(s.manager) })),
   }
 }
 

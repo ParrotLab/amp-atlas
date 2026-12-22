@@ -85,7 +85,7 @@ describe('finding a company', () => {
     const status = await makeCompanyService(deps).status()
     expect(status).toMatchObject({
       state: 'found',
-      memberships: [{ repo: SETTINGS, company: 'Larkspur Bakery', person: { name: 'Casey Lin', role: 'user' }, systems: [{ id: 'kitchen', repo: KITCHEN }] }],
+      memberships: [{ repo: SETTINGS, company: 'Larkspur Bakery', person: { name: 'Casey Lin', role: 'user' }, systems: [{ id: 'kitchen', repo: KITCHEN }], closed: [{ id: 'orders', name: 'Orders' }] }],
     })
   })
 

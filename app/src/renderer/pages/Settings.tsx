@@ -79,7 +79,9 @@ export default function Settings() {
   const handleRemoveSystem = (systemId: string, systemName: string) => {
     const confirmed = window.confirm(`Remove "${systemName}"?\n\nThis only removes it from AMP Atlas — your files won't be deleted.`)
     if (!confirmed) return
+    const folder = systems.find(s => s.id === systemId)?.folderPath
     const updated = removeSystem(systemId)
+    if (folder && !updated.some(s => s.folderPath === folder)) void window.api.system.forgetFolder(folder)
     setSystems(updated)
   }
 

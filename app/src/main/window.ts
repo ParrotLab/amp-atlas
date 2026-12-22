@@ -1,11 +1,19 @@
 import { shell, BrowserWindow, Menu, MenuItem } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
+import { isAppUrl, isSafeExternalUrl, type AppLocation } from './trust'
 
 let mainWindow: BrowserWindow | null = null
 
 export function getMainWindow(): BrowserWindow | null {
   return mainWindow
+}
+
+export function appLocation(): AppLocation {
+  return {
+    indexFile: join(__dirname, '../renderer/index.html'),
+    devUrl: is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined,
+  }
 }
 
 /** Open the main window. */
@@ -20,14 +28,24 @@ export function createWindow(): void {
     backgroundColor: '#F5F0EB',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       spellcheck: true
     }
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isSafeExternalUrl(details.url)) shell.openExternal(details.url)
     return { action: 'deny' }
+  })
+
+  // The window only ever shows Atlas. A link or dropped file must not replace it.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!isAppUrl(url, appLocation())) event.preventDefault()
+  })
+
+  // Copying text is the only browser permission Atlas uses.
+  mainWindow.webContents.session.setPermissionRequestHandler((_contents, permission, callback) => {
+    callback(permission === 'clipboard-sanitized-write')
   })
 
   // Native right-click menu: spell-check suggestions in editable fields plus the standard
@@ -71,9 +89,7 @@ export function createWindow(): void {
     if (menu.items.length > 0) menu.popup()
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  const { devUrl, indexFile } = appLocation()
+  if (devUrl) mainWindow.loadURL(devUrl)
+  else mainWindow.loadFile(indexFile)
 }

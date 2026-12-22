@@ -123,6 +123,8 @@ interface ElectronAPI {
     resyncFromLive: (repoPath: string) => Promise<{ ok: boolean; error?: string }>
   }
   system: {
+    adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>
+    forgetFolder: (path: string) => Promise<{ ok: boolean }>
     capabilities: (repoPath: string) => Promise<{
       ok: boolean; isGitRepo: boolean; connected: boolean
     }>

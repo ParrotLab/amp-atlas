@@ -1,14 +1,16 @@
-import { dialog, ipcMain, type BrowserWindow } from 'electron'
+import { dialog, type BrowserWindow } from 'electron'
 import { join } from 'path'
 import { readdir, readFile, writeFile, stat } from 'fs/promises'
+import { allowedFolders } from '../allowedFolders'
 import { ensureDir, createFile, move as movePath, del as delPath, listFolders, listFiles } from '../fsops'
 import { startWatch, stopWatch } from '../watcher'
+import { handle } from './handle'
 
 /** Reading, writing and watching the files in a system. */
 export function registerFileHandlers(getWindow: () => BrowserWindow | null): void {
-  ipcMain.handle('fs:readDirectory', async (_event, dirPath: string) => {
+  handle('fs:readDirectory', async (dirPath: string) => {
     try {
-      const entries = await readdir(dirPath, { withFileTypes: true })
+      const entries = await readdir(allowedFolders().check(dirPath), { withFileTypes: true })
       const results = entries
         .filter(entry => !entry.name.startsWith('.') || entry.name === '.claude')
         .map(entry => ({
@@ -26,16 +28,16 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
     }
   })
 
-  ipcMain.handle('fs:readFile', async (_event, filePath: string) => {
+  handle('fs:readFile', async (filePath: string) => {
     try {
-      const content = await readFile(filePath, 'utf-8')
+      const content = await readFile(allowedFolders().check(filePath), 'utf-8')
       return { ok: true, content }
     } catch (error) {
       return { ok: false, error: String(error) }
     }
   })
 
-  ipcMain.handle('dialog:selectFolder', async () => {
+  handle('dialog:selectFolder', async () => {
     const result = await dialog.showOpenDialog({
       properties: ['openDirectory'],
       title: 'Select System Folder'
@@ -43,12 +45,23 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
     if (result.canceled || result.filePaths.length === 0) {
       return { ok: false, canceled: true }
     }
+    allowedFolders().add(result.filePaths[0])
     return { ok: true, path: result.filePaths[0] }
   })
 
-  ipcMain.handle('fs:stat', async (_event, filePath: string) => {
+  handle('system:adoptFolders', (paths: string[]) => {
+    allowedFolders().adopt(Array.isArray(paths) ? paths : [])
+    return { ok: true }
+  })
+
+  handle('system:forgetFolder', (path: string) => {
+    allowedFolders().remove(path)
+    return { ok: true }
+  })
+
+  handle('fs:stat', async (filePath: string) => {
     try {
-      const stats = await stat(filePath)
+      const stats = await stat(allowedFolders().check(filePath))
       return {
         ok: true,
         stats: {
@@ -63,9 +76,9 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
     }
   })
 
-  ipcMain.handle('fs:writeFile', async (_event, filePath: string, content: string) => {
+  handle('fs:writeFile', async (filePath: string, content: string) => {
     try {
-      await writeFile(filePath, content, 'utf-8')
+      await writeFile(allowedFolders().check(filePath), content, 'utf-8')
       return { ok: true }
     } catch (error) {
       return { ok: false, error: String(error) }
@@ -73,8 +86,10 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
   })
 
   // Watch the active system folder and push change batches to the renderer.
-  ipcMain.handle('fs:watch', async (_event, repoPath: string) => {
+  handle('fs:watch', async (repoPath: string) => {
     try {
+      allowedFolders().check(repoPath)
+      // Watch the path as the page knows it, so the changes it reports match its open files.
       await startWatch(repoPath, (paths) => {
         getWindow()?.webContents.send('fs:changed', paths)
       })
@@ -84,32 +99,32 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
     }
   })
 
-  ipcMain.handle('fs:unwatch', async () => {
+  handle('fs:unwatch', async () => {
     stopWatch()
     return { ok: true }
   })
 
-  ipcMain.handle('fs:mkdir', async (_event, path: string) => {
-    try { await ensureDir(path); return { ok: true } } catch (error) { return { ok: false, error: String(error) } }
+  handle('fs:mkdir', async (path: string) => {
+    try { await ensureDir(allowedFolders().check(path)); return { ok: true } } catch (error) { return { ok: false, error: String(error) } }
   })
 
-  ipcMain.handle('fs:createFile', async (_event, path: string, content: string) => {
-    try { await createFile(path, content); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
+  handle('fs:createFile', async (path: string, content: string) => {
+    try { await createFile(allowedFolders().check(path), content); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
   })
 
-  ipcMain.handle('fs:move', async (_event, from: string, to: string) => {
-    try { await movePath(from, to); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
+  handle('fs:move', async (from: string, to: string) => {
+    try { await movePath(allowedFolders().checkEntry(from), allowedFolders().checkEntry(to)); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
   })
 
-  ipcMain.handle('fs:delete', async (_event, path: string) => {
-    try { await delPath(path); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
+  handle('fs:delete', async (path: string) => {
+    try { await delPath(allowedFolders().checkEntry(path)); return { ok: true } } catch (error) { return { ok: false, error: String((error as Error).message || error) } }
   })
 
-  ipcMain.handle('fs:listFolders', async (_event, root: string) => {
-    try { return { ok: true, folders: await listFolders(root) } } catch (error) { return { ok: false, error: String(error), folders: [] } }
+  handle('fs:listFolders', async (root: string) => {
+    try { return { ok: true, folders: await listFolders(allowedFolders().check(root)) } } catch (error) { return { ok: false, error: String(error), folders: [] } }
   })
 
-  ipcMain.handle('fs:listFiles', async (_event, root: string) => {
-    try { return { ok: true, files: await listFiles(root) } } catch (error) { return { ok: false, error: String(error), files: [] } }
+  handle('fs:listFiles', async (root: string) => {
+    try { return { ok: true, files: await listFiles(allowedFolders().check(root)) } } catch (error) { return { ok: false, error: String(error), files: [] } }
   })
 }

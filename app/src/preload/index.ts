@@ -57,6 +57,8 @@ const api = {
     resyncFromLive: (repoPath: string) => ipcRenderer.invoke('git:resyncFromLive', repoPath),
   },
   system: {
+    adoptFolders: (paths: string[]) => ipcRenderer.invoke('system:adoptFolders', paths),
+    forgetFolder: (path: string) => ipcRenderer.invoke('system:forgetFolder', path),
     capabilities: (repoPath: string) => ipcRenderer.invoke('system:capabilities', repoPath),
   },
   diagnostics: {

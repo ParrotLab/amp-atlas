@@ -1,4 +1,3 @@
-import { ipcMain } from 'electron'
 import { simpleGit } from 'simple-git'
 import { createDraftFromMain, createDraftFromChanges, switchDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
 import { prepareRemoteAuth } from '../gitAuth'
@@ -6,10 +5,12 @@ import { clearStaleIndexLock } from '../gitLock'
 import { logError } from '../logger'
 import { hasUnpublishedWork, resyncFromLive } from '../resync'
 import { tokenStore } from '../tokenStore'
+import { safeBranch } from '../trust'
+import { handleSystem } from './handle'
 
 /** Drafts and the Live Version, on this computer and in sync with GitHub. */
 export function registerDraftHandlers(): void {
-  ipcMain.handle('git:status', async (_event, repoPath: string) => {
+  handleSystem('git:status', async (repoPath) => {
     try {
       const git = simpleGit(repoPath)
       const isRepo = await git.checkIsRepo()
@@ -37,7 +38,7 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  ipcMain.handle('git:branches', async (_event, repoPath: string) => {
+  handleSystem('git:branches', async (repoPath) => {
     try {
       const git = simpleGit(repoPath)
       const isRepo = await git.checkIsRepo()
@@ -63,7 +64,7 @@ export function registerDraftHandlers(): void {
   })
 
   // Get commits in the current branch that aren't in main (i.e. what this draft adds)
-  ipcMain.handle('git:draftChanges', async (_event, repoPath: string) => {
+  handleSystem('git:draftChanges', async (repoPath) => {
     try {
       const git = simpleGit(repoPath)
       const status = await git.status()
@@ -102,7 +103,7 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  ipcMain.handle('git:log', async (_event, repoPath: string, maxCount: number = 20) => {
+  handleSystem('git:log', async (repoPath, maxCount: number = 20) => {
     try {
       const git = simpleGit(repoPath)
       const isRepo = await git.checkIsRepo()
@@ -123,7 +124,7 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  ipcMain.handle('git:save', async (_event, repoPath: string, message: string) => {
+  handleSystem('git:save', async (repoPath, message: string) => {
     try {
       await clearStaleIndexLock(repoPath)
       const git = simpleGit(repoPath)
@@ -136,7 +137,7 @@ export function registerDraftHandlers(): void {
   })
 
   // Publish = push the current branch, authenticated with the OAuth token via http.extraheader.
-  ipcMain.handle('git:publish', async (_event, repoPath: string) => {
+  handleSystem('git:publish', async (repoPath) => {
     try {
       const git = simpleGit(repoPath)
       const branch = (await git.status()).current
@@ -152,7 +153,7 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  ipcMain.handle('git:createDraft', async (_event, repoPath: string, draftName: string) => {
+  handleSystem('git:createDraft', async (repoPath, draftName: string) => {
     try {
       const { branch, pulled } = await createDraftFromMain(repoPath, draftName, tokenStore().getToken() ?? undefined)
       return { ok: true, branch, pulled }
@@ -162,9 +163,9 @@ export function registerDraftHandlers(): void {
   })
 
   // Plain checkout — the renderer resolves any unsaved edits (Save-or-Discard) first; no silent stash.
-  ipcMain.handle('git:switchBranch', async (_event, repoPath: string, branch: string) => {
+  handleSystem('git:switchBranch', async (repoPath, branch: string) => {
     try {
-      await switchDraft(repoPath, branch)
+      await switchDraft(repoPath, safeBranch(branch))
       return { ok: true, branch }
     } catch (error) {
       return { ok: false, error: String(error) }
@@ -172,7 +173,7 @@ export function registerDraftHandlers(): void {
   })
 
   // Move uncommitted edits made on the Live Version into a new draft (Flow 2).
-  ipcMain.handle('git:createDraftFromChanges', async (_event, repoPath: string, draftName: string) => {
+  handleSystem('git:createDraftFromChanges', async (repoPath, draftName: string) => {
     try {
       const { branch } = await createDraftFromChanges(repoPath, draftName)
       return { ok: true, branch }
@@ -181,12 +182,12 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  ipcMain.handle('git:refreshMain', async (_event, repoPath: string) => {
+  handleSystem('git:refreshMain', async (repoPath) => {
     try { return { ok: true, ...(await refreshMain(repoPath, tokenStore().getToken() ?? undefined)) } }
     catch (error) { logError('refreshMain', error); return { ok: false, updated: false } }
   })
 
-  ipcMain.handle('git:updateFromLive', async (_event, repoPath: string) => {
+  handleSystem('git:updateFromLive', async (repoPath) => {
     try {
       return await updateFromLive(repoPath, tokenStore().getToken() ?? undefined)
     } catch (error) {
@@ -197,7 +198,7 @@ export function registerDraftHandlers(): void {
   })
 
   // Branches the app could adopt as drafts (local + origin/*), excluding main/master.
-  ipcMain.handle('git:listAdoptableBranches', async (_event, repoPath: string) => {
+  handleSystem('git:listAdoptableBranches', async (repoPath) => {
     try {
       return { ok: true, branches: await listAdoptableBranches(repoPath) }
     } catch (error) {
@@ -205,7 +206,7 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  ipcMain.handle('git:deleteBranch', async (_event, repoPath: string, branch: string) => {
+  handleSystem('git:deleteBranch', async (repoPath, branch: string) => {
     try {
       const git = simpleGit(repoPath)
       const status = await git.status()
@@ -219,14 +220,14 @@ export function registerDraftHandlers(): void {
       }
 
       // Force delete since the branch may not be fully merged
-      await git.branch(['-D', branch])
+      await git.branch(['-D', safeBranch(branch)])
       return { ok: true }
     } catch (error) {
       return { ok: false, error: String(error) }
     }
   })
 
-  ipcMain.handle('git:discard', async (_event, repoPath: string) => {
+  handleSystem('git:discard', async (repoPath) => {
     try {
       const git = simpleGit(repoPath)
       await git.checkout(['.'])
@@ -237,18 +238,18 @@ export function registerDraftHandlers(): void {
     }
   })
 
-  ipcMain.handle('git:hasUnpublishedWork', async (_event, repoPath: string) => {
+  handleSystem('git:hasUnpublishedWork', async (repoPath) => {
     try { return { ok: true, hasWork: await hasUnpublishedWork(repoPath) } }
     catch (error) { logError('resync', error); return { ok: false, hasWork: false, error: String(error) } }
   })
 
-  ipcMain.handle('git:resyncFromLive', async (_event, repoPath: string) => {
+  handleSystem('git:resyncFromLive', async (repoPath) => {
     try { await resyncFromLive(repoPath, tokenStore().getToken() ?? undefined); return { ok: true } }
     catch (error) { logError('resync', error); return { ok: false, error: String(error) } }
   })
 
   // Probe what this system can do: is it a git repo, and is GitHub connected (token present)?
-  ipcMain.handle('system:capabilities', async (_event, repoPath: string) => {
+  handleSystem('system:capabilities', async (repoPath) => {
     let isGitRepo = false
     try { isGitRepo = await simpleGit(repoPath).checkIsRepo() } catch { isGitRepo = false }
     return { ok: true, isGitRepo, connected: tokenStore().getToken() !== null }

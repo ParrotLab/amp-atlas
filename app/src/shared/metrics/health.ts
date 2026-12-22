@@ -91,7 +91,10 @@ export function summarize(kpi: Kpi, values: MetricValue[], { now, timeZone, oldA
   if (latest && value !== null) {
     const { from, to } = latest.window
     // A source that keeps sending last month's number is as stopped as one that sends nothing.
-    const nextDue = from ? start(to) + (start(to) - start(from)) + 2 * DAY : Infinity
+    // The gap between readings says when the next is due: a 4-week number can still come weekly.
+    const before = good.at(-2)?.window.to
+    const step = from ? Math.min(start(to) - start(from) + DAY, before && before < to ? start(to) - start(before) : Infinity) : Infinity
+    const nextDue = start(to) + step + DAY
     const age = Math.max(now.getTime() - Date.parse(latest.measuredAt), now.getTime() - nextDue)
     if (age > oldAfterHours * HOUR) state = 'old'
     else state = kpi.target === undefined ? 'no-target' : judge(value, kpi.target, kpi.better)

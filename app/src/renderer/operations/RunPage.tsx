@@ -90,7 +90,8 @@ export default function RunPage() {
               <p className="card-empty">
                 {error ?? (events === null ? 'Loading…'
                   : run.type !== 'agent_session' ? 'This ran outside Atlas, so only its result is here.'
-                  : run.status === 'queued' ? 'It hasn’t started yet.' : 'No steps were recorded for this run.')}
+                  : run.status === 'queued' ? 'It hasn’t started yet.'
+                  : !run.endedAt ? 'Nothing yet. Steps show up here as the agent works.' : 'No steps were recorded for this run.')}
               </p>
             )}
           </Card>

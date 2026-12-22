@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CompanyPerson } from '../../shared/company/about'
 import type { OpenSystem } from '../hooks/useEverySystem'
-import { AgentShape, PlaybookShape, SubSystemShape } from '../ui/Shapes'
+import { inWords, SubSystemRing } from '../system/Metrics'
+import { AgentShape, PlaybookShape } from '../ui/Shapes'
 import { count } from '../utils/when'
 import { boundsOf, layOutSystem, type MapNode } from './layout'
 import MapCanvas from './MapCanvas'
@@ -49,7 +50,7 @@ export default function FocusMap({ system, people, show: startOn, only }: FocusM
   const draw = (n: MapNode) => {
     switch (n.kind) {
       case 'system': return <span className="tree-system" style={{ borderColor: system.color, background: `color-mix(in srgb, ${system.color} 10%, white)` }}><b>{n.name}</b></span>
-      case 'sub-system': return <span className="tree-sub"><SubSystemShape progress={0} health="none" size={34} /><span><b>{n.name}</b><small>{count(howMany(n), 'playbook')}</small></span></span>
+      case 'sub-system': return <span className="tree-sub"><SubSystemRing system={system} id={n.id} size={34} /><span><b>{n.name}</b><small>{count(howMany(n), 'playbook')}</small></span></span>
       case 'agent': return <><AgentShape state="idle" size={26} /><span className="map-name">{n.name}</span></>
       default: return <span className="tree-chip"><PlaybookShape runBy={n.kind === 'sop' ? 'person' : 'system'} size={9} />{n.name}</span>
     }
@@ -72,7 +73,7 @@ export default function FocusMap({ system, people, show: startOn, only }: FocusM
         label={`Map of ${only ? nodes[0]?.name ?? system.name : system.name}`}
         room={only ? undefined : { top: 90, bottom: 70 }}
         nodes={nodes} bounds={bounds} zoomTo={zoomTo} selected={selected} draw={draw} line={line}
-        describe={n => n.kind === 'sub-system' ? `${n.name}, sub-system, ${count(howMany(n), 'playbook')}` : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
+        describe={n => n.kind === 'sub-system' ? [n.name, 'sub-system', count(howMany(n), 'playbook'), inWords(system, n.id)].filter(Boolean).join(', ') : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
         onSelect={n => setSelected(n?.key ?? null)}
         onOpen={n => { const to = pageOf(n, system); if (to && n.kind !== 'system') void navigate(to) }}
         tools={

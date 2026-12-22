@@ -3,6 +3,7 @@ import Button from '../components/Button'
 import { CloseIcon } from '../components/SystemIcons'
 import type { CompanyPerson } from '../../shared/company/about'
 import { managerOf, nameOf, type OpenSystem } from '../hooks/useEverySystem'
+import { MetricLines } from '../system/Metrics'
 import { howItRuns } from '../system/PlaybookTable'
 import { PersonShape } from '../ui/Shapes'
 import { agentLink, fileLink, mapLink, subSystemLink } from '../utils/links'
@@ -50,6 +51,7 @@ export default function MapCard({ node, system, people, onClose, focused = false
       <h2>{node.name}</h2>
       <p className="map-card-facts">{facts.filter(Boolean).join(' · ')}</p>
       {about && <p className="map-card-about">{about}</p>}
+      {(node.kind === 'system' || (node.kind === 'sub-system' && node.id)) && <MetricLines system={system} id={node.kind === 'system' ? null : node.id} />}
       {manager && <p className="people-line"><span><PersonShape name={nameOf(people, manager)} size={22} />{nameOf(people, manager)} runs it</span></p>}
       <div className="map-card-actions">
         {node.kind === 'system' ? (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CompanyPerson, CompanyTeam, SystemAbout } from '../../shared/company/about'
+import type { SystemMetrics } from '../../shared/metrics'
 import type { System } from '../../shared/system/readSystem'
 import { primaryColor } from '../utils/appearance'
 import type { SystemConfig } from '../utils/systemStore'
@@ -17,6 +18,8 @@ export interface OpenSystem {
   icon: string
   folder: string
   about: SystemAbout | null
+  /** Its KPIs. Null for people who don't see them, and for a system without any. */
+  metrics: SystemMetrics | null
   contents: System
 }
 
@@ -36,7 +39,7 @@ async function readAll(systems: SystemConfig[]): Promise<WholeCompany> {
       if (!r?.ok || !r.system) return null
       return {
         id: s.id, companyId: r.id ?? null, name: s.name, color: r.about?.color ?? primaryColor(s.gradient), icon: s.icon,
-        folder: s.folderPath, about: r.about ?? null, contents: r.system,
+        folder: s.folderPath, about: r.about ?? null, metrics: r.metrics ?? null, contents: r.system,
       }
     })),
   ])

@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom'
+import { metricsIn } from '../../shared/metrics'
 import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
 import { useWork } from '../hooks/useWork'
 import FocusMap from '../map/FocusMap'
+import { MetricCards, MetricsTab, SubSystemRing } from '../system/Metrics'
 import NewDraftButton from '../system/NewDraftButton'
 import { PlaybookTable } from '../system/PlaybookTable'
 import { ProjectRow, WorkRow } from '../system/WorkRow'
 import Card, { Filters, Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
-import { AgentShape, PersonShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
+import { AgentShape, PersonShape, PlaybookShape, SystemShape } from '../ui/Shapes'
 import { agentLink, fileLink, mapLink, personLink, subSystemLink } from '../utils/links'
 import { howRun } from '../utils/runGroups'
 import { count, when } from '../utils/when'
@@ -132,6 +134,7 @@ export default function SubSystem() {
   const manager = managerOf(system, sub.id)
   const playbooks = system.contents.playbooks.filter(p => p.subSystem === sub.id).length
   const open = work?.items.filter(i => i.system.id === system.id && i.subSystems.includes(sub.id)).length ?? 0
+  const metrics = metricsIn(system.metrics, sub.id)?.metrics ?? []
   const props = { whole, system, id: sub.id, work }
   const link = (to = '') => subSystemLink(system.id, sub.id, to)
 
@@ -139,7 +142,7 @@ export default function SubSystem() {
     <Page>
       <PageHeader
         crumbs={[{ label: 'Company map', to: '/map' }, { label: system.name, to: mapLink(system.id), shape: <SystemShape color={system.color} size={12} /> }, { label: sub.name }]}
-        shape={<SubSystemShape progress={0} health="none" size={64} />}
+        shape={<SubSystemRing system={system} id={sub.id} size={64} />}
         title={sub.name}
         subtitle={manager && <span className="people-line"><span><PersonShape name={nameOf(whole.people, manager)} size={20} />{nameOf(whole.people, manager)} runs it</span></span>}
         actions={
@@ -153,6 +156,7 @@ export default function SubSystem() {
       <nav className="page-tabs" aria-label={sub.name}>
         <NavLink end to={link()}>Overview</NavLink>
         <NavLink to={link('map')}>Map</NavLink>
+        {metrics.length > 0 && <NavLink to={link('metrics')}>Metrics</NavLink>}
         <NavLink to={link('playbooks')}>Playbooks {playbooks}</NavLink>
         <NavLink to={link('work')}>Work {open || ''}</NavLink>
         <Link to={`/system/${system.id}`}>Files ↗</Link>
@@ -160,7 +164,8 @@ export default function SubSystem() {
       {tab === 'map' ? <div className="sub-map"><FocusMap system={system} people={whole.people} only={sub.id} /></div>
         : tab === 'playbooks' ? <Playbooks {...props} />
         : tab === 'work' ? <WorkTab {...props} />
-        : <Overview {...props} />}
+        : tab === 'metrics' ? <MetricsTab metrics={metrics} />
+        : <>{metrics.length > 0 && <MetricCards metrics={metrics} />}<Overview {...props} /></>}
     </Page>
   )
 }

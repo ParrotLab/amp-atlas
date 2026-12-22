@@ -53,7 +53,7 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   handleSystem('system:read', async (folder) => {
     try {
       const settings = await company.settingsFor(folder)
-      return { ok: true, id: settings?.id ?? null, name: settings?.name ?? null, about: settings ? aboutSystem(settings) : null, system: loadSystem(folder, settings) }
+      return { ok: true, id: settings?.id ?? null, name: settings?.name ?? null, about: settings ? aboutSystem(settings) : null, metrics: settings ? company.metrics(settings) : null, system: loadSystem(folder, settings) }
     } catch (error) {
       logError('system:read', error)
       return { ok: false, error: plainError(error) }

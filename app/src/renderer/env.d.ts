@@ -143,7 +143,7 @@ interface ElectronAPI {
     adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>
     forgetFolder: (path: string) => Promise<{ ok: boolean }>
     /** What's in a system: its sub-systems, playbooks and agents. `name` comes from the company's settings. */
-    read: (folder: string) => Promise<{ ok: boolean; error?: string; id?: string | null; name?: string | null; about?: import('../shared/company/about').SystemAbout | null; system?: import('../shared/system/readSystem').System }>
+    read: (folder: string) => Promise<{ ok: boolean; error?: string; id?: string | null; name?: string | null; about?: import('../shared/company/about').SystemAbout | null; metrics?: import('../shared/metrics').SystemMetrics | null; system?: import('../shared/system/readSystem').System }>
     /** Words inside a system's documents. */
     search: (folder: string, query: string) => Promise<{ ok: boolean; error?: string; hits?: { path: string; line: string }[] }>
     /** Its projects, the drafts on this computer, and what was published in the last 30 days. */

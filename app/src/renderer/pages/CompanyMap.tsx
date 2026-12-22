@@ -9,6 +9,7 @@ import { layOutCompany, type MapNode, type NodeKind } from '../map/layout'
 import MapCanvas from '../map/MapCanvas'
 import MapCard, { pageOf } from '../map/MapCard'
 import MapList from '../map/MapList'
+import { inWords, SubSystemRing } from '../system/Metrics'
 import { AgentShape, CompanyShape, PersonShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { mapLink } from '../utils/links'
 import { count } from '../utils/when'
@@ -46,7 +47,7 @@ function Rings({ whole, company }: { whole: WholeCompany; company: string }) {
       case 'system': return <><SystemShape color={s!.color} size={62} /><span className="map-name strong">{n.name}</span></>
       case 'sub-system': {
         const manager = nameOf(whole.people, managerOf(s!, n.id) ?? '')
-        return <><SubSystemShape progress={0} health="none" size={40} />{manager && <span className="map-badge"><PersonShape name={manager} size={18} /></span>}<span className="map-name strong">{n.name}</span></>
+        return <><SubSystemRing system={s!} id={n.id} size={40} />{manager && <span className="map-badge"><PersonShape name={manager} size={18} /></span>}<span className="map-name strong">{n.name}</span></>
       }
       case 'agent': return <><AgentShape state="idle" size={24} /><span className="map-name">{n.name}</span></>
       default: return <PlaybookShape runBy={n.kind === 'sop' ? 'person' : 'system'} size={10} />
@@ -56,7 +57,7 @@ function Rings({ whole, company }: { whole: WholeCompany; company: string }) {
     const s = systemOf(n)
     return n.kind === 'company' ? `${n.name}, ${count(whole.systems.length, 'system')}`
       : n.kind === 'system' ? `${n.name}, system, ${count(s!.contents.subSystems.length, 'sub-system')}`
-      : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}, in ${s!.name}`
+      : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}, in ${[s!.name, n.kind === 'sub-system' && inWords(s!, n.id)].filter(Boolean).join(', ')}`
   }
 
   return (

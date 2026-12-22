@@ -1,6 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { loadCompany } from '../shared/company/loadCompany'
+import { metricsFor, type SystemMetrics } from '../shared/metrics'
 import { teamFor, type CompanyTeam } from '../shared/company/about'
 import { membershipOf, type CompanyStatus, type Membership, type SyncProgress } from '../shared/company/membership'
 import { readCompany, type Files } from '../shared/company/readCompany'
@@ -217,9 +218,19 @@ export function makeCompanyService(deps: CompanyDeps) {
     return company ? teamFor(company, joined.login) : null
   }
 
+  /** A system's KPIs, if this person may see them. */
+  const metrics = (system: SystemConfig): SystemMetrics | null => {
+    const joined = readJoined()
+    if (!joined) return null
+    const { company } = loadCompany(folderFor(deps.home, joined.repo), lastGoodFile)
+    // No numbers until Atlas can ask the company's server for them. The pages say they're waiting.
+    return company ? metricsFor(company, system.id, joined.login, []) : null
+  }
+
   return {
     status,
     team,
+    metrics,
     settingsFor,
     standardsFor,
     reviewPlanFor,

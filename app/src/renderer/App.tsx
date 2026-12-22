@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useParams } from 'react-router-dom'
 import AppLayout from './layouts/AppLayout'
 import Home from './pages/Home'
@@ -18,12 +18,16 @@ import AgentPage from './pages/AgentPage'
 import { useAuth } from './hooks/useAuth'
 import { CompanyContext, useCompany } from './hooks/useCompany'
 import { useSystems } from './hooks/useNavigationData'
+import { onShowDraft } from './utils/openVersion'
 
 // Key by systemId so switching systems fully remounts the view — no stale tabs,
-// drafts, git status, or PR state leaking from the previous system.
+// drafts, git status, or PR state leaking from the previous system. The same goes for
+// a draft that was made somewhere else while the system was open.
 function SystemRoute() {
   const { systemId } = useParams()
-  return <SystemOverview key={systemId} />
+  const [shown, setShown] = useState(0)
+  useEffect(() => onShowDraft(() => setShown(n => n + 1)), [])
+  return <SystemOverview key={`${systemId} ${shown}`} />
 }
 
 /** Says why when a page belongs to a system the person can't open. */

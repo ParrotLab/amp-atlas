@@ -3,6 +3,8 @@ import type { AskServer } from '../shared/api/calls'
 import type { NewSystem } from '../shared/company/newSystem'
 import type { Guardrails, Person } from '../shared/company/schema'
 import type { SyncProgress } from '../shared/company/membership'
+import type { LiveEvent } from '../shared/api/types'
+import type { CloudWork } from '../shared/drafts/cloud'
 import type { ClashChoice } from '../shared/drafts/liveUpdate'
 
 const api = {
@@ -62,6 +64,7 @@ const api = {
     create: (system: string, name: string) => ipcRenderer.invoke('drafts:create', system, name),
     moveChanges: (system: string, name: string) => ipcRenderer.invoke('drafts:moveChanges', system, name),
     putAway: (system: string, branch: string) => ipcRenderer.invoke('drafts:putAway', system, branch),
+    findCloudWork: (system: string, work: CloudWork[]) => ipcRenderer.invoke('drafts:findCloudWork', system, work),
     bringIn: (folder: string, apply: boolean) => ipcRenderer.invoke('drafts:bringIn', folder, apply),
     clash: (folder: string) => ipcRenderer.invoke('drafts:clash', folder),
     settle: (folder: string, versions: { live: string; draft: string }, choices: ClashChoice[]) => ipcRenderer.invoke('drafts:settle', folder, versions, choices),
@@ -69,6 +72,7 @@ const api = {
   claude: {
     installed: () => ipcRenderer.invoke('claude:installed'),
     open: (folder: string, which: 'desktop' | 'terminal', text: string) => ipcRenderer.invoke('claude:open', folder, which, text),
+    startInCloud: (folder: string, request: string, path?: string) => ipcRenderer.invoke('claude:startInCloud', folder, request, path),
     showFolder: (folder: string) => ipcRenderer.invoke('claude:showFolder', folder),
   },
   system: {
@@ -97,6 +101,12 @@ const api = {
   },
   server: {
     ask: ((call, ...args) => ipcRenderer.invoke('server:ask', call, ...args)) as AskServer,
+    listen: () => ipcRenderer.invoke('server:listen'),
+    onLive: (cb: (event: LiveEvent['event'], what?: string) => void) => {
+      const heard = (_: unknown, event: LiveEvent['event'], what?: string) => cb(event, what)
+      ipcRenderer.on('server:live', heard)
+      return () => { ipcRenderer.removeListener('server:live', heard) }
+    },
   },
   company: {
     status: () => ipcRenderer.invoke('company:status'),

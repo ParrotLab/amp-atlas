@@ -29,7 +29,7 @@ export interface ReviewPlan {
  * Files that make things happen by themselves on everyone's computer or on GitHub, so an admin
  * looks at them in every company, whatever its own gates say.
  */
-const RUNS_BY_ITSELF: Company['approvals']['gates'][number] = {
+export const RUNS_BY_ITSELF: Company['approvals']['gates'][number] = {
   name: 'Automatic actions',
   why: 'These files can run things on everyone’s computer.',
   systems: 'all',

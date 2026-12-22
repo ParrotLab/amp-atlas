@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom'
+import AskClaudeButton from '../ask/AskClaudeButton'
 import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
 import { useMetrics } from '../hooks/useMetrics'
@@ -149,6 +150,7 @@ export default function SubSystem() {
         actions={
           <>
             <Button onClick={() => void navigate(mapLink(system.id, sub.id))}>Show on map</Button>
+            <AskClaudeButton name={sub.name} about={{ system: system.companyId ?? undefined, subSystem: sub.id }} />
             {sub.readme && <Button onClick={() => void navigate(fileLink(system.id, sub.readme!))}>Read about it</Button>}
             <NewDraftButton systems={[system]} />
           </>

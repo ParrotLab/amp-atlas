@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import AskClaude from '../ask/AskClaude'
 import NewSidebar from './NewSidebar'
 import SearchEverything from './SearchEverything'
 import NamePromptModal from '../components/NamePromptModal'
+import { useLive } from '../hooks/useLive'
 import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
+import { useFindCloudWork } from '../start/useFindCloudWork'
 import { getSystem } from '../utils/systemStore'
 import { logCrumb } from '../utils/breadcrumb'
 import './AppLayout.css'
@@ -46,6 +49,9 @@ export default function AppLayout() {
     return window.api.app.onPageWaiting(open)
   }, [navigate])
 
+  useFindCloudWork()
+  useLive()
+
   useEffect(() => { logCrumb(routeLabel(location.pathname)) }, [location.pathname])
 
   return (
@@ -59,6 +65,7 @@ export default function AppLayout() {
         )}
         <Outlet />
       </main>
+      <AskClaude />
       {searching && <SearchEverything onClose={() => setSearching(false)} />}
       <NamePromptModal
         isOpen={profile.needsName && !nameDismissed}

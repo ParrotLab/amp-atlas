@@ -5,7 +5,8 @@ import { editorExtensions } from '../utils/markdownSerializer'
 /** Markdown as formatted text that can only be read. Links open in the browser. */
 export default function Markdown({ text }: { text: string }) {
   const editor = useEditor({ extensions: editorExtensions(), editable: false, content: text, contentType: 'markdown' })
-  useEffect(() => { editor?.commands.setContent(text, { contentType: 'markdown' }) }, [editor, text])
+  // TipTap replaces an editor whose page was slow to appear. Then this runs again with the new one.
+  useEffect(() => { if (editor && !editor.isDestroyed) editor.commands.setContent(text, { contentType: 'markdown' }) }, [editor, text])
   return (
     <div onClick={e => {
       const link = (e.target as HTMLElement).closest('a')

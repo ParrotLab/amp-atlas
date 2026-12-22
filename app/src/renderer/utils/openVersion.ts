@@ -18,6 +18,18 @@ export function rememberDraft(systemId: string, branch: string | null): void {
   localStorage.setItem(KEY, JSON.stringify(all))
 }
 
+const SHOW = 'amp:show-draft'
+
+/** Show a draft that was made outside the system's own page, even when that page is open. */
+export function showDraft(systemId: string, branch: string): void {
+  rememberDraft(systemId, branch)
+  window.dispatchEvent(new Event(SHOW))
+}
+export function onShowDraft(show: () => void): () => void {
+  window.addEventListener(SHOW, show)
+  return () => window.removeEventListener(SHOW, show)
+}
+
 /**
  * Open the Live Version or a draft of a system, and return the folder to work in. Every
  * draft has a folder of its own.

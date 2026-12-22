@@ -15,3 +15,7 @@ button.board-card:focus-visible { outline: 2px solid var(--at-violet); outline-o
 .board-foot > :nth-child(2) { flex: 1; min-width: 0; }
 .board .quiet-link { padding: 10px 4px 0; }
 .work-note { padding: 10px 14px; font-size: 13px; color: var(--at-ink-2); background: #fff; border: 1px solid var(--at-line); border-radius: 12px; }
+.work-asked { display: flex; flex-direction: column; gap: 10px; padding: 0; margin: 0 0 12px; list-style: none; }
+.work-asked li { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+.work-asked small { flex: 1; font-size: 12px; color: var(--at-ink-3); }
+.work-asked-note { font-size: 12px; color: var(--at-ink-3); }

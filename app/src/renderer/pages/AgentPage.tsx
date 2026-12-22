@@ -1,4 +1,5 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import AskClaudeButton from '../ask/AskClaudeButton'
 import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem } from '../hooks/useEverySystem'
 import { useWork } from '../hooks/useWork'
@@ -50,7 +51,7 @@ export default function AgentPage() {
         title={agent.name}
         status={<><Pill tone="brand">Agent</Pill>{now.agent?.paused && <Pill>Paused</Pill>}</>}
         subtitle={manager && <span className="people-line"><span><PersonShape name={nameOf(whole.people, manager)} size={20} />{nameOf(whole.people, manager)} manages it</span></span>}
-        actions={<><Button onClick={() => void navigate(fileLink(system.id, agent.path))}>Open its instructions</Button><AgentControls now={now} /></>}
+        actions={<><AskClaudeButton name={agent.name} about={{ system: system.companyId ?? undefined, agent: agent.id }} /><Button onClick={() => void navigate(fileLink(system.id, agent.path))}>Open its instructions</Button><AgentControls now={now} /></>}
       />
       {agent.description && <p className="agent-about">{agent.description}</p>}
       <div className="page-columns">

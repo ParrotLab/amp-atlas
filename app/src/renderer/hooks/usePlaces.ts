@@ -36,7 +36,7 @@ export function usePlaces(): Places {
       agent: (system, id) => {
         const at = open(system)
         const found = at?.contents.agents.find(a => a.id === id)
-        return { name: found?.name ?? id ?? '', link: at && found ? agentLink(at.id, found.id) : null }
+        return { name: found?.name ?? (id === 'playbook-runner' ? 'Playbook runner' : id ?? ''), link: at && found ? agentLink(at.id, found.id) : null }
       },
       playbook: (system, id) => {
         const at = open(system)

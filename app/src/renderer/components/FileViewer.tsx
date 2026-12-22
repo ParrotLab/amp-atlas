@@ -71,14 +71,15 @@ export default function FileViewer({
 
   // emitUpdate:false — like setContent, setEditable emits onUpdate by default in TipTap v3,
   // which would fire onBodyChange (a spurious write) whenever the editor remounts or readOnly flips.
-  useEffect(() => { editor?.setEditable(!readOnly, false) }, [readOnly, editor])
+  useEffect(() => { if (editor && !editor.isDestroyed) editor.setEditable(!readOnly, false) }, [readOnly, editor])
 
   // Sync the editor when the loaded body changes (file switch, discard, branch switch).
   // emitUpdate:false is critical — TipTap v3's setContent emits onUpdate by default, so
   // loading a file would fire onBodyChange and write a re-serialized copy to disk,
   // marking every file "modified" the moment it's opened.
   useEffect(() => {
-    if (!editor) return
+    // When a page is slow to appear, TipTap replaces the editor first. Then this runs again with the new one.
+    if (!editor || editor.isDestroyed) return
     // One of our own edits coming back down. Loading it again would move the cursor, or undo what was
     // typed since.
     const own = sent.current.indexOf(body)

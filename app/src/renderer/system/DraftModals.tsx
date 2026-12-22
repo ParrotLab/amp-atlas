@@ -1,7 +1,7 @@
 import MoveChangesModal from '../components/MoveChangesModal'
-import NewDraftModal from '../components/NewDraftModal'
 import PublishConfirmModal from '../components/PublishConfirmModal'
 import type { System } from '../../shared/system/readSystem'
+import StartWork from '../start/StartWork'
 import SubmitDialog from './SubmitDialog'
 import { humanize } from '../utils/draftName'
 import type { DraftActions } from './useDraftActions'
@@ -13,6 +13,10 @@ export type DraftDialog = 'new-draft' | 'move-changes' | 'submit' | 'publish'
 interface DraftModalsProps {
   open: DraftDialog | null
   onClose: () => void
+  /** The system itself, with the folder of its Live Version. */
+  home: { id: string; name: string; folder: string }
+  /** The published file that's open. */
+  file?: { path: string; name: string }
   rootPath: string
   status: DraftStatus
   drafts: DraftActions
@@ -24,11 +28,11 @@ interface DraftModalsProps {
   onOpenFile: (path: string) => void
 }
 
-export default function DraftModals({ open, onClose, rootPath, status, drafts, review, system, draftName, flush, onOpenFile }: DraftModalsProps) {
+export default function DraftModals({ open, onClose, home, file, rootPath, status, drafts, review, system, draftName, flush, onOpenFile }: DraftModalsProps) {
   const { prStatus, branch } = status
   return (
     <>
-      <NewDraftModal isOpen={open === 'new-draft'} onClose={onClose} onCreate={drafts.create} />
+      {open === 'new-draft' && <StartWork systems={[home]} file={file} onCreate={(_, name) => drafts.create(name)} onClose={onClose} />}
       <MoveChangesModal isOpen={open === 'move-changes'} onClose={onClose} onMove={drafts.createFromChanges} />
       {open === 'submit' && (
         <SubmitDialog

@@ -78,7 +78,7 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
       { status: 'done', closedAt: minutesAgo(2800), decision: { action: 'approve', text: null, by: riley, at: minutesAgo(2850) }, result: 'Sent to 24 people.' }),
   ]
   const job = (id: string, name: string, more: Partial<Job>): Job => ({
-    system: 'orders', id, name, path: `jobs/${id}.yaml`, agent: 'care-agent', playbooks: ['customer-care__reply-playbook'], trigger: { manual: true }, owner: morgan, project: null, retries: 0, problem: null, paused: null, lastRun: null, budgetUsd: 5, ...more,
+    system: 'orders', id, name, path: `jobs/${id}.yaml`, agent: 'care-agent', playbooks: ['customer-care__reply-playbook'], trigger: { manual: true }, owner: morgan, project: null, retries: 0, problem: null, paused: null, lastRun: null, nextAt: null, budgetUsd: 5, ...more,
   })
   const jobs: Job[] = [
     job('answer', 'Answer customers', { trigger: { event: 'helpdesk' }, retries: 1, lastRun: runs[0] }),

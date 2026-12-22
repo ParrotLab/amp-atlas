@@ -19,7 +19,8 @@ beforeEach(() => {
   ;(window as unknown as { api: unknown }).api = {
     auth: { identity: async () => ({ ok: true, identity: { login: 'riley', name: 'Riley', avatarUrl: '' } }) },
     git: { reviewRequestCount: async () => ({ ok: true, count: 2 }) },
-    server: { ask: async () => ({ ok: false, reason: 'not_connected', error: '' }) },
+    server: { ask: async () => ({ ok: false, reason: 'not_connected', error: '' }), listen: async () => {}, onLive: () => () => {} },
+    app: { waitingPage: async () => null, onPageWaiting: () => () => {} },
     diagnostics: { log: () => {} },
   }
 })

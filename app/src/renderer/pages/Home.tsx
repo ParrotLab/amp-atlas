@@ -12,6 +12,7 @@ import { useWork } from '../hooks/useWork'
 import '../inbox/Inbox.css'
 import { KINDS } from '../inbox/kinds'
 import MiniMap from '../map/MiniMap'
+import AskClaudeButton from '../ask/AskClaudeButton'
 import NewDraftButton from '../system/NewDraftButton'
 import SubSystemGrid from '../system/SubSystemGrid'
 import { useOpenWork } from '../system/useOpenWork'
@@ -169,7 +170,7 @@ export default function Home() {
       <PageHeader
         title={`${hello}${known ? `, ${known.split(' ')[0]}` : ''}`}
         subtitle={[today, summary].filter(Boolean).join(' · ')}
-        actions={<NewDraftButton systems={whole?.systems ?? []} />}
+        actions={<><AskClaudeButton /><NewDraftButton systems={whole?.systems ?? []} /></>}
       />
       {!whole ? <p className="card-empty" role="status">Loading…</p>
         : !whole.systems.length ? <Card title="No systems yet"><p className="card-empty">An admin can give you access to a system. It shows up here once they do.</p></Card>

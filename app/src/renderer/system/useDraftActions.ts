@@ -115,11 +115,12 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     version.show(branch, folder)
   }
 
-  const create = async (name: string) => {
-    if (!rootPath) return
+  /** Resolves to the draft's folder, or null when there is no draft. */
+  const create = async (name: string): Promise<string | null> => {
+    if (!rootPath) return null
     await flush()
     const result: NewDraft = await window.api.drafts.create(home, name)
-    if (!result.ok || !result.branch) { showToast(`Couldn’t create the draft. ${result.error}`); return }
+    if (!result.ok || !result.branch) { showToast(`Couldn’t create the draft. ${result.error}`); return null }
     logCrumb(`created draft "${name.trim()}"`)
     // Store the user's original name (keeps capitalization); keep tabs open so they
     // can continue right where they were on the Live Version.
@@ -129,6 +130,7 @@ export function useDraftActions({ systemId, version, status, tabs, ask, flush, r
     if (!result.folder) await status.refresh()
     status.refreshDrafts()
     if (result.pulled === false) showToast('Draft created. Atlas couldn’t check for newer published changes first.')
+    return result.folder ?? rootPath
   }
 
   /**

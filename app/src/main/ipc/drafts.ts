@@ -16,6 +16,8 @@ import { clearStaleIndexLock } from '../gitLock'
 import { logError } from '../logger'
 import { hasUnpublishedWork, resyncFromLive } from '../resync'
 import { tokenStore } from '../tokenStore'
+import type { CloudWork } from '../../shared/drafts/cloud'
+import { findCloudWork } from '../cloudDrafts'
 import { safeBranch } from '../trust'
 import { makeSafeToSend } from '../submitCheck'
 import { handleSystem } from './handle'
@@ -61,6 +63,13 @@ function registerDraftFolderHandlers(): void {
   handleSystem('drafts:putAway', (system, branch: string) => answer('putAway', async () => {
     await putDraftAway(system, safeBranch(branch), draftFolderOptions())
     return {}
+  }))
+
+  handleSystem('drafts:findCloudWork', (system, work: CloudWork[]) => answer('findCloudWork', async () => {
+    const safe = work.map(({ id, branch }) => ({ id: String(id), branch: branch && safeBranch(branch) }))
+    const found = await findCloudWork(system, safe, draftFolderOptions())
+    found.forEach(d => allow(d.folder))
+    return { found }
   }))
 
   // These take the draft's own folder.

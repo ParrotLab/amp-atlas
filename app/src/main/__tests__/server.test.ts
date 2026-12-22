@@ -93,3 +93,18 @@ describe('the company’s server', () => {
     expect(sent.length).toBe(before)
   })
 })
+
+describe('the stream of live updates', () => {
+  const never = new AbortController().signal
+  it('uses the session, signs in again when it has ended, and waits when the server doesn’t have one', async () => {
+    let first = true
+    answer = () => first ? (first = false, refused(401, 'signed_out', 'Sign in')) : new Response('')
+    expect((await open().live(never))?.status).toBe(200)
+    expect(signIns).toBe(2)
+    expect(sent.filter(s => s.url.endsWith('/v1/live')).every(s => !JSON.stringify(s).includes('gh-casey') && s.init.redirect === 'error')).toBe(true)
+    answer = () => refused(404, 'not_found', 'No')
+    expect(await open().live(never)).toBeNull()
+    address = null
+    expect(await open().live(never)).toBeNull()
+  })
+})

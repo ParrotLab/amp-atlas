@@ -111,8 +111,25 @@ export function makeServer({ address, token, fetch: send = fetch }: ServerDeps) 
     }
   }
 
+  /** Open the stream of live updates. Null when there's no server, nobody is signed in, or it doesn't have one yet. */
+  const live = async (signal: AbortSignal): Promise<Response | null> => {
+    const base = address()
+    const github = token()
+    if (!base || !github) return null
+    const connect = async (): Promise<Response> => send(`${base.replace(/\/+$/, '')}/v1/live`, {
+      headers: { Accept: 'text/event-stream', Authorization: `Bearer ${await signIn(base, github)}` }, redirect: 'error', signal,
+    })
+    let res = await connect()
+    if (res.status === 401) {
+      session = null
+      res = await connect()
+    }
+    return res.status === 404 ? null : res
+  }
+
   return {
     ask,
+    live,
     knows: (call: string): call is keyof ServerCalls => Object.hasOwn(REQUESTS, call),
     /** Forget the session, and tell the server to as well. */
     signOut: async (): Promise<void> => {

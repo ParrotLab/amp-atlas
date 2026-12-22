@@ -306,6 +306,8 @@ export default function SystemOverview() {
       <FileModals files={files} rootPath={rootPath} />
       <DraftModals
         open={dialog}
+        home={{ id: systemId ?? '', name: system?.name ?? '', folder: version.home }}
+        file={isMain && selectedFile ? { path: relative(selectedFile), name: tabName({ path: selectedFile, name: selectedFile.split('/').pop()! }) } : undefined}
         onClose={() => setDialog(null)}
         rootPath={rootPath}
         status={status}

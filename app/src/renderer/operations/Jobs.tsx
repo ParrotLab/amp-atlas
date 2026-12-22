@@ -66,7 +66,7 @@ export default function Jobs() {
                 { key: 'job', header: 'Job', cell: j => <><Link className="job-name" to={`/operations?system=${encodeURIComponent(j.system)}&job=${encodeURIComponent(j.id)}`} title="See its runs">{j.name}</Link>{j.problem && <small className="job-problem">Can’t run: {j.problem}</small>}</> },
                 { key: 'agent', header: 'Agent', cell: j => <span className="name-cell"><AgentShape state={agentState(j.lastRun?.status)} size={13} />{places.agent(j.system, j.agent).name}</span> },
                 { key: 'playbooks', header: 'Playbooks', cell: j => <span className="ops-quiet">{j.playbooks.map(p => places.playbook(j.system, p).name).join(', ')}</span> },
-                { key: 'starts', header: 'Starts', cell: j => startsWhen(j.trigger) },
+                { key: 'starts', header: 'Starts', cell: j => <>{startsWhen(j.trigger)}{j.nextAt && <small>Next {clockDay(j.nextAt)}</small>}</> },
                 { key: 'owner', header: 'Owner', cell: j => <span className="name-cell"><PersonShape name={j.owner.name} size={20} />{j.owner.name}</span> },
                 ...admin ? [{ key: 'budget', header: 'Budget', cell: (j: Job) => <span className="no-wrap">{j.budgetUsd ? `${money(j.budgetUsd)} a run` : 'Usual'}</span> }] : [],
                 { key: 'last', header: 'Last run', cell: j => j.lastRun ? <Link className="job-last" to={`/operations/runs/${j.lastRun.id}`}><StatusPill status={j.lastRun.status} /><small>{ago(j.lastRun.createdAt)}</small></Link> : <span className="ops-quiet">Not yet</span> },

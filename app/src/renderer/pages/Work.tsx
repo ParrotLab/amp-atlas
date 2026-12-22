@@ -11,7 +11,9 @@ import DataTable from '../ui/DataTable'
 import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { PersonShape, WorkShape } from '../ui/Shapes'
+import { stopWaiting, useCloudWork } from '../utils/cloudWork'
 import { fileLink } from '../utils/links'
+import { getSystem } from '../utils/systemStore'
 import { count, when } from '../utils/when'
 import { placeOf, type PublishedItem, type WorkItem } from '../utils/workItems'
 import './Work.css'
@@ -71,6 +73,7 @@ export default function Work() {
   const work = useWork(whole)
   const navigate = useNavigate()
   const [whose, setWhose] = useState<Whose>('all')
+  const asked = useCloudWork().filter(w => !w.branch)
   const items = work?.items.filter(i => whose === 'all' || i.mine) ?? []
   const published = work?.published.filter(p => daysSince(p.at) < 7) ?? []
 
@@ -87,6 +90,20 @@ export default function Work() {
         }
       />
       {work?.offline && <p className="work-note" role="status">Atlas couldn’t reach GitHub for every system, so some reviews may be missing.</p>}
+      {asked.length > 0 && (
+        <Card title="Claude is working on these">
+          <ul className="work-asked">
+            {asked.map(w => (
+              <li key={w.id}>
+                <b>{w.title}</b>
+                <small>{getSystem(w.systemId)?.name} · asked {when(w.startedAt)}</small>
+                <button type="button" className="quiet-link" onClick={() => stopWaiting(w.id)}>Stop waiting</button>
+              </li>
+            ))}
+          </ul>
+          <small className="work-asked-note">You asked for these in the cloud. Each one shows up here as your draft once Claude saves its work.</small>
+        </Card>
+      )}
       {!work ? <p className="card-empty" role="status">Loading…</p> : (
         <>
           <div className="board">

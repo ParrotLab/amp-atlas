@@ -39,7 +39,7 @@ async function put(path: string, body: object): Promise<unknown> {
 }
 
 /** Finding the person's company, joining it, and keeping its systems on this computer. */
-export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): { server: Server; checks: DraftChecks } {
+export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): { signOut: Server['signOut']; checks: DraftChecks } {
   const home = atlasHome()
   const company = makeCompanyService({
     home,
@@ -55,7 +55,7 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   const checks = makeDraftChecks({ rulesFor: company.rulesFor, planFor: company.reviewPlanFor, systemFor: async (folder) => (await company.settingsFor(folder))?.id ?? null, token: () => tokenStore().getToken() })
 
   const server = makeServer({ address: company.serverAddress, token: () => tokenStore().getToken() })
-  registerServerHandlers(server)
+  const { stopListening } = registerServerHandlers(server, getWindow)
 
   const adding = makeAddSystem({
     admin: company.admin,
@@ -140,5 +140,5 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
     const error = await shell.openPath(home)
     return { ok: !error }
   })
-  return { server, checks }
+  return { checks, signOut: () => { stopListening(); return server.signOut() } }
 }

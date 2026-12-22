@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { readSystem } from '../../../shared/system/readSystem'
 import type { CompanyTeam, SystemAbout } from '../../../shared/company/about'
+import type { CloudWork, FoundWork } from '../../../shared/drafts/cloud'
 import type { LocalDraft, Project, Published } from '../../../shared/work/work'
 import type { DraftReadRequest } from '../../../shared/api/ask'
 import type { SubmitCheck } from '../../../shared/drafts/submitCheck'
@@ -225,6 +226,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       world.update = { state: 'current' }
       return { ok: true }
     }),
+    findCloudWork: vi.fn(async (_home: string, _work: CloudWork[]): Promise<{ ok: boolean; found: FoundWork[] }> => ({ ok: true, found: [] })),
     putAway: vi.fn(async (_home: string, branch: string): Promise<{ ok: boolean; error?: string }> => {
       world.folders.delete(branch)
       delete world.saved[branch]
@@ -239,6 +241,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     claude: {
       installed: vi.fn(async () => ({ desktop: true, terminal: false })),
       open: vi.fn(async (_folder: string, _which: string, _text: string): Promise<{ ok: boolean; missing?: boolean; error?: string }> => ({ ok: true })),
+      startInCloud: vi.fn(async (_folder: string, _request: string, _path?: string): Promise<{ ok: boolean; error?: string; id?: string }> => ({ ok: true, id: 'abc123abc123' })),
       showFolder: vi.fn(async (_folder: string) => ({ ok: true })),
     },
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
@@ -253,7 +256,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       reviewCheck: vi.fn(async (_folder: string, _number: number): Promise<{ ok: boolean; error?: string; check?: Pick<SubmitCheck, 'files' | 'checks' | 'found'> }> => ({ ok: true, check: { files: [], checks: [], found: [] } })),
       standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), submitCheck: vi.fn(async (folder: string): Promise<{ ok: boolean; error?: string; check?: SubmitCheck }> => ({ ok: true, check: { files: Object.entries(filesAt(folder)).filter(([f, text]) => world.branches.main[f] !== text).map(([path]) => ({ path, change: path in world.branches.main ? 'changed' as const : 'added' as const })), plan: null, checks: [], found: [] } })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
     // A company without a server. fakeServer.ts has one.
-    server: { ask: vi.fn(async (_call: string, ..._args: unknown[]): Promise<unknown> => ({ ok: false, reason: 'not_connected', error: 'Atlas isn’t connected to a server yet.' })) },
+    server: { ask: vi.fn(async (_call: string, ..._args: unknown[]): Promise<unknown> => ({ ok: false, reason: 'not_connected', error: 'Atlas isn’t connected to a server yet.' })), listen: vi.fn(async () => {}), onLive: vi.fn(() => () => {}) },
     company: { team: vi.fn(async (): Promise<CompanyTeam | null> => null) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },
     diagnostics: { log: vi.fn() },

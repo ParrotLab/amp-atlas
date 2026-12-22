@@ -95,6 +95,8 @@ export interface Agent {
   paused: Paused | null
   /** Left out for people who can't see runs. */
   lastRun?: RunSummary | null
+  /** Comes with Atlas, so it has no file and its path is empty. */
+  builtIn?: true
   /** Admins only. */
   model?: string | null
   budgetUsd?: number | null
@@ -126,6 +128,8 @@ export interface Job {
   problem: string | null
   paused: Paused | null
   lastRun: RunSummary | null
+  /** Null without a schedule, and while it can't start. */
+  nextAt: string | null
   /** Admins only. */
   budgetUsd?: number | null
 }
@@ -418,3 +422,21 @@ export interface StartRequest {
   /** What the agent should know about this one, in words. */
   request?: string
 }
+
+// Live updates -------------------------------------------------------------------------------
+
+/**
+ * GET /v1/live is a stream of server-sent events, read with the usual sign-in header. `hello` comes
+ * first on every connection: read everything again then. A line starting with a colon arrives every
+ * 25 seconds. After a minute without one, connect again.
+ */
+export type LiveEvent =
+  | { event: 'hello'; data: { needsMe: number; fyi: number } }
+  /** `arrived` is only set when this person was just asked. */
+  | { event: 'inbox'; data: { item: string; needsMe: number; fyi: number; arrived: InboxItem | null } }
+  /** Managers and admins. */
+  | { event: 'run'; data: RunSummary }
+  /** Read that part again. */
+  | { event: 'changed'; data: { what: 'system' | 'metrics' | 'settings' | 'stop'; system: string | null } }
+  /** Ends the stream. */
+  | { event: 'signed-out'; data: Record<string, never> }

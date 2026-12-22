@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import SystemCard from '../components/SystemCard'
 import JumpBackInCard from '../components/JumpBackInCard'
 import { iconMap, BookIcon, GlobeIcon } from '../components/SystemIcons'
+import { humanize } from '../utils/draftName'
 import { getSystems, SystemConfig, SYSTEMS_CHANGED_EVENT } from '../utils/systemStore'
 import { listActive } from '../utils/draftStore'
 import { getLastPull, setLastPull, relativeTime } from '../utils/pullStatus'
@@ -11,13 +12,6 @@ import { useProfile } from '../hooks/useProfile'
 import NewSystemModal from '../components/NewSystemModal'
 import { reviewVariant, reviewLabel, BadgeVariant } from '../components/Badge'
 import './Dashboard.css'
-
-function humanize(branch: string): string {
-  return branch
-    .replace(/^(draft|feature|fix|hotfix)\//i, '')
-    .replace(/[-_]/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
-}
 
 interface DraftInfo {
   systemId: string

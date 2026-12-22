@@ -1,0 +1,187 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReviewerDetail } from '../components/PublishConfirmModal'
+import { logCrumb } from '../utils/breadcrumb'
+import { humanize } from '../utils/draftName'
+import { DraftEntry, getDraft, getDrafts, listActive, registerDraft, touchDraft } from '../utils/draftStore'
+import { getLastPull, relativeTime, setLastPull } from '../utils/pullStatus'
+
+export interface PrStatus {
+  hasPR: boolean
+  number?: number
+  title?: string
+  body?: string
+  state?: string
+  draft?: boolean
+  reviewState?: 'in_review' | 'changes_requested' | 'approved'
+  changesRequestedBy?: string[]
+  reviewers?: string[]
+  reviewDetails?: ReviewerDetail[]
+}
+
+const NO_CHANGES = { modified: new Set<string>(), added: new Set<string>(), deleted: new Set<string>() }
+const isLive = (branch: string | null) => branch === 'main' || branch === 'master'
+
+/**
+ * Where a system stands right now: which version is open, what has changed in it, and how its
+ * review is going. Reads only; the actions live in useDraftActions and useReviewActions.
+ */
+export function useDraftStatus(systemId: string | undefined, rootPath: string) {
+  const [changes, setChanges] = useState(NO_CHANGES)
+  const [branch, setBranch] = useState('')
+  const [isMain, setIsMain] = useState(true)
+  const [isDirty, setIsDirty] = useState(false)
+  const [hasUnpublished, setHasUnpublished] = useState(false)
+  const [lastSaved, setLastSaved] = useState('')
+  const [caps, setCaps] = useState({ isGitRepo: true, connected: true })
+  const [activeDrafts, setActiveDrafts] = useState<DraftEntry[]>([])
+  const [prStatus, setPrStatus] = useState<PrStatus>({ hasPR: false })
+  const [publishedBranch, setPublishedBranch] = useState<string | null>(null)   // draft merged/published → show banner
+
+  // Snapshot the drafts known for this system BEFORE the git-status poll auto-registers
+  // the current branch. Lets the connect-check tell a fresh external branch from a draft
+  // the user is intentionally reopening.
+  const connectRef = useRef<{ systemId?: string; known: Set<string>; checked: boolean }>({ known: new Set(), checked: false })
+  if (systemId && connectRef.current.systemId !== systemId) {
+    connectRef.current = { systemId, known: new Set(getDrafts(systemId).map(d => d.branch)), checked: false }
+  }
+
+  useEffect(() => {
+    if (!rootPath) return
+    window.api.system.capabilities(rootPath).then(r => {
+      if (r.ok) setCaps({ isGitRepo: r.isGitRepo, connected: r.connected })
+    })
+  }, [rootPath])
+
+  const refreshDrafts = useCallback(() => {
+    if (systemId) setActiveDrafts(listActive(systemId))
+  }, [systemId])
+  useEffect(() => { refreshDrafts() }, [refreshDrafts, branch])
+
+  const refresh = useCallback(async () => {
+    if (!rootPath) return
+    const result = await window.api.git.status(rootPath)
+    if (result.ok && result.status) {
+      const cur = result.status.current
+      const onMain = isLive(cur)
+      setChanges({
+        modified: new Set(result.status.modified),
+        added: new Set(result.status.not_added),
+        deleted: new Set(result.status.deleted),
+      })
+      setBranch(cur || 'main')
+      setIsMain(onMain)
+      setIsDirty(!result.status.isClean)
+
+      // Is there anything to publish? (uncommitted edits OR committed-but-unpublished work)
+      let hasWork = false
+      if (!onMain) {
+        const w = await window.api.git.hasUnpublishedWork(rootPath)
+        hasWork = w.ok ? w.hasWork : true
+      }
+      setHasUnpublished(hasWork)
+
+      // Register the current draft so it appears in the app's draft list — but don't resurrect a
+      // just-published branch we already removed from the store. Re-register only if we still
+      // track it, or it has real unpublished work (a merged/published branch has neither).
+      if (systemId && cur && !onMain && (getDraft(systemId, cur) || hasWork)) {
+        registerDraft(systemId, cur, humanize(cur))
+        touchDraft(systemId, cur)
+        setActiveDrafts(listActive(systemId))
+      }
+    }
+
+    // Last-saved (latest commit) time for the legible status line.
+    const logResult = await window.api.git.log(rootPath, 1)
+    if (logResult.ok && logResult.log && logResult.log[0]) {
+      const mins = Math.floor((Date.now() - new Date(logResult.log[0].date).getTime()) / 60000)
+      setLastSaved(mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)}h ago`)
+    }
+  }, [rootPath, systemId])
+
+  useEffect(() => {
+    void refresh()
+    // Poll every 3 seconds so edits show up quickly
+    const interval = setInterval(refresh, 3000)
+    return () => clearInterval(interval)
+  }, [refresh])
+
+  /** Forget the changes of the version being left, so they don't flash on the next one. */
+  const clearChanges = () => { setChanges(NO_CHANGES); setIsDirty(false) }
+
+  // Opening a system refreshes its Live Version from GitHub and records the pull time.
+  const [, setPulls] = useState(0)
+  const pullLive = useCallback(async () => {
+    if (!rootPath) return false
+    const r = await window.api.git.refreshMain(rootPath)
+    if (r.ok) { setLastPull(rootPath, Date.now()); setPulls(n => n + 1) }
+    return r.ok
+  }, [rootPath])
+  useEffect(() => { void pullLive() }, [pullLive])
+  const refreshLive = async () => { if (await pullLive()) void refresh() }
+  const pulledAgo = rootPath ? relativeTime(getLastPull(rootPath), Date.now()) : ''
+
+  // Re-fetchable so we can refresh it right after submitting for review (not just on branch change / reload).
+  const refreshPr = useCallback(async () => {
+    // Skip GitHub entirely unless this is a connected git repo on a draft — no needless calls
+    // (or errors) for systems with no remote / not connected.
+    if (!rootPath || !branch || isMain || !caps.isGitRepo || !caps.connected) { setPrStatus({ hasPR: false }); return }
+    const { ok, hasPR, pr } = await window.api.git.prStatus(rootPath)
+    if (!ok) return
+    setPrStatus({
+      hasPR,
+      number: pr?.number,
+      title: pr?.title,
+      body: pr?.body,
+      state: pr?.state,
+      draft: pr?.draft,
+      reviewState: pr?.reviewState,
+      changesRequestedBy: pr?.changesRequestedBy,
+      reviewers: pr?.reviewers,
+      reviewDetails: pr?.reviewDetails,
+    })
+  }, [rootPath, branch, isMain, caps.isGitRepo, caps.connected])
+  useEffect(() => { void refreshPr() }, [refreshPr])
+
+  // If the current draft has been published (merged) — even from outside Atlas — flag it so we can
+  // show a clear "this is live now, go back to the Live Version" banner. We DON'T silently switch or
+  // delete the branch; the user clicks through (see goLiveAfterPublish). Checked immediately on
+  // open (so it's obvious right away) and then every 30s.
+  useEffect(() => {
+    setPublishedBranch(null)
+    if (!rootPath || isMain || !caps.isGitRepo || !caps.connected) return
+    let cancelled = false
+    const check = async () => {
+      const result = await window.api.git.checkMerged(rootPath)
+      if (!cancelled && result.ok && result.merged && result.branch) setPublishedBranch(result.branch)
+    }
+    void check()
+    const interval = setInterval(check, 30000)
+    return () => { cancelled = true; clearInterval(interval) }
+  }, [rootPath, isMain, branch, caps.isGitRepo, caps.connected])
+
+  // Opening a system whose folder is checked out on a non-main branch Atlas didn't create: instead
+  // of force-switching to the Live Version (a checkout that fails on a dirty tree and surfaces scary
+  // git errors), just adopt that branch as a draft and stay on it. Any non-main branch is a draft in
+  // Atlas's model, so this is the clean happy path — no switch, no error, and it shows up as a draft.
+  useEffect(() => {
+    if (!rootPath || !systemId || connectRef.current.checked) return
+    connectRef.current.checked = true
+    ;(async () => {
+      const st = await window.api.git.status(rootPath)
+      const cur = st.ok && st.status ? st.status.current : ''
+      if (!cur || isLive(cur)) return                  // on the Live Version — nothing to do
+      if (connectRef.current.known.has(cur)) return    // reopening a known draft — stay on it
+      logCrumb(`connected folder on branch "${cur}" — adopting it as a draft`)
+      registerDraft(systemId, cur, humanize(cur)); touchDraft(systemId, cur); refreshDrafts()
+    })()
+  }, [rootPath, systemId, refreshDrafts])
+
+  return {
+    changes, branch, isMain, isDirty, hasUnpublished, lastSaved, caps, activeDrafts, prStatus, publishedBranch,
+    liveUpdatedLabel: pulledAgo ? `Updated ${pulledAgo}` : '',
+    refresh, refreshPr, refreshDrafts, refreshLive, clearChanges,
+    dismissPublished: () => setPublishedBranch(null),
+  }
+}
+
+export type DraftStatus = ReturnType<typeof useDraftStatus>

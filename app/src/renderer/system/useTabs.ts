@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Tab } from '../components/TabBar'
+import { getStoredTabs, setStoredTabs, StoredTab } from '../utils/tabStore'
+
+/** The open files of one system: which tabs there are, which is showing, and remembering both per draft. */
+export function useTabs(systemId: string | undefined, rootPath: string, branch: string) {
+  const [tabs, setTabs] = useState<Tab[]>([])
+  const [selectedFile, setSelectedFile] = useState<string>()
+
+  const open = useCallback((path: string) => {
+    setSelectedFile(path)
+    setTabs(prev => prev.some(t => t.path === path) ? prev : [...prev, { path, name: path.split('/').pop() || '' }])
+  }, [])
+
+  const close = useCallback((path: string) => {
+    // Compute the next selection OUTSIDE the setTabs updater — calling setSelectedFile
+    // inside a state updater is a side-effect that makes the selection (and the file
+    // content that follows it) update unreliably.
+    const idx = tabs.findIndex(t => t.path === path)
+    const updated = tabs.filter(t => t.path !== path)
+    setTabs(updated)
+    if (path === selectedFile) {
+      setSelectedFile(updated.length ? updated[Math.min(idx, updated.length - 1)]?.path : undefined)
+    }
+  }, [tabs, selectedFile])
+
+  const clear = useCallback(() => { setTabs([]); setSelectedFile(undefined) }, [])
+
+  /** Close the tabs of a deleted file, or of every file inside a deleted folder. */
+  const closeDeleted = (absPath: string) => {
+    const removed = (p: string) => p === absPath || p.startsWith(absPath + '/')
+    const remaining = tabs.filter(t => !removed(t.path))
+    if (remaining.length !== tabs.length) setTabs(remaining)
+    if (selectedFile && removed(selectedFile)) setSelectedFile(remaining[remaining.length - 1]?.path)
+  }
+
+  const reorder = (fromPath: string, toIndex: number) => setTabs(prev => {
+    const fromIdx = prev.findIndex(t => t.path === fromPath)
+    if (fromIdx < 0) return prev
+    const arr = [...prev]
+    const [moved] = arr.splice(fromIdx, 1)
+    const adj = fromIdx < toIndex ? toIndex - 1 : toIndex
+    arr.splice(Math.max(0, Math.min(adj, arr.length)), 0, moved)
+    return arr
+  })
+
+  // Keep open tabs (and the active file) pointed at a renamed/moved path — incl. descendants
+  // of a moved/renamed folder — so tabs update in place instead of going stale or duplicating.
+  const repoint = (from: string, to: string) => {
+    const remap = (path: string): string | null =>
+      path === from ? to : path.startsWith(from + '/') ? to + path.slice(from.length) : null
+    setTabs(prev => prev.map(t => {
+      const np = remap(t.path)
+      return np ? { ...t, path: np, name: np.split('/').pop() || t.name } : t
+    }))
+    setSelectedFile(cur => (cur ? remap(cur) ?? cur : cur))
+  }
+
+  /** Read the open file from disk again, by briefly closing it. */
+  const reloadSelected = () => {
+    if (!selectedFile) return
+    setSelectedFile(undefined)
+    setTimeout(() => setSelectedFile(selectedFile), 100)
+  }
+
+  const remember = useCallback(() => {
+    // Only when non-empty, so transient clears (e.g. during a branch switch) don't wipe saved state.
+    if (systemId && branch && tabs.length > 0) setStoredTabs(systemId, branch, { tabs, active: selectedFile })
+  }, [systemId, branch, tabs, selectedFile])
+  useEffect(() => { remember() }, [remember])
+
+  // Restore the tabs saved for a given branch (System + branch), skipping files that no longer
+  // exist on that branch; falls back to README.md, else leaves the editor empty. Shared by the
+  // system-open effect and the branch switcher so both behave identically.
+  const restore = useCallback(async (branchName: string): Promise<void> => {
+    if (!systemId || !rootPath) return
+    const saved = getStoredTabs(systemId, branchName)
+    const valid: StoredTab[] = []
+    for (const t of saved?.tabs ?? []) {
+      // Only restore tabs under THIS system's folder (guards against stale cross-system tabs).
+      if (!t.path.startsWith(rootPath + '/')) continue
+      const s = await window.api.fs.stat(t.path)   // file may not exist on this branch — skip if so
+      if (s.ok) valid.push(t)
+    }
+    if (valid.length > 0) {
+      setTabs(valid)
+      setSelectedFile(saved?.active && valid.some(t => t.path === saved.active) ? saved.active : valid[0].path)
+      return
+    }
+    const readme = `${rootPath}/README.md`
+    const s = await window.api.fs.stat(readme)
+    if (s.ok) { setTabs([{ path: readme, name: 'README.md' }]); setSelectedFile(readme) }
+    else clear()
+  }, [systemId, rootPath, clear])
+
+  // Opening a system: restore the current branch's previously-open tabs.
+  useEffect(() => {
+    if (!systemId || !rootPath) return
+    let cancelled = false
+    ;(async () => {
+      const st = await window.api.git.status(rootPath)
+      const cur = (st.ok && st.status ? st.status.current : '') || 'main'
+      if (!cancelled) await restore(cur)
+    })()
+    return () => { cancelled = true }
+  }, [systemId, rootPath, restore])
+
+  return { tabs, selectedFile, open, select: setSelectedFile, close, closeDeleted, clear, reorder, repoint, reloadSelected, remember, restore }
+}
+
+export type Tabs = ReturnType<typeof useTabs>

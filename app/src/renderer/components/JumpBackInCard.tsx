@@ -11,12 +11,13 @@ interface JumpBackInCardProps {
   icon: React.ReactNode
   badgeVariant: BadgeVariant
   badgeLabel: string
+  onOpen?: () => void
 }
 
-export default function JumpBackInCard({ to, title, subtitle, color, icon, badgeVariant, badgeLabel }: JumpBackInCardProps) {
+export default function JumpBackInCard({ to, title, subtitle, color, icon, badgeVariant, badgeLabel, onOpen }: JumpBackInCardProps) {
   const tint = softTint(primaryColor(color))
   return (
-    <Link to={to} className="jumpback-card">
+    <Link to={to} onClick={onOpen} className="jumpback-card">
       <div className="jumpback-chip" style={{ background: tint }}>{icon}</div>
       <div className="jumpback-body">
         <div className="jumpback-title">{title}</div>

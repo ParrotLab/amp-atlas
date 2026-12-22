@@ -19,6 +19,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
   const head = useRef<string | undefined>(undefined)   // frontmatter as written in the file
   const loading = useRef(false)
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const waiting = useRef<(() => Promise<void>) | null>(null)   // the write the timer will do
 
   // Load on file change.
   useEffect(() => {
@@ -41,7 +42,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
       // allow writes again on next tick
       setTimeout(() => { loading.current = false }, 0)
     })
-    return () => { if (debounce.current) clearTimeout(debounce.current) }
+    return () => { waiting.current = null; if (debounce.current) clearTimeout(debounce.current) }
   }, [filePath])
 
   const write = useCallback((nextData: Record<string, unknown>, nextBody: string) => {
@@ -50,7 +51,8 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     if (composed === lastWritten.current) return
     if (debounce.current) clearTimeout(debounce.current)
     setStatus('writing')
-    debounce.current = setTimeout(async () => {
+    const run = async () => {
+      waiting.current = null
       const result = await window.api.fs.writeFile(filePath, composed)
       if (result.ok) {
         lastWritten.current = composed
@@ -59,8 +61,16 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
       } else {
         setStatus('idle')
       }
-    }, 600)
+    }
+    waiting.current = run
+    debounce.current = setTimeout(run, 600)
   }, [filePath, readOnly])
+
+  /** Write what was just typed now, for actions that can't wait for autosave. */
+  const flush = useCallback(async () => {
+    if (debounce.current) clearTimeout(debounce.current)
+    await waiting.current?.()
+  }, [])
 
   const updateBody = useCallback((nextBody: string) => {
     setBody(nextBody)
@@ -104,5 +114,5 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     else lastWritten.current = disk // keep editing; next save overwrites, don't re-prompt
   }, [])
 
-  return { data, body, status, updateBody, updateData, externalPrompt, resolveExternal, reconcile }
+  return { data, body, status, updateBody, updateData, flush, externalPrompt, resolveExternal, reconcile }
 }

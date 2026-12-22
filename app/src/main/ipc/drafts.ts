@@ -1,3 +1,11 @@
+import { shell } from 'electron'
+import { join } from 'path'
+import { allowedFolders } from '../allowedFolders'
+import { atlasHome } from '../atlasHome'
+import {
+  createDraft, deletePublishedDraft, listDraftFolders, moveChangesToDraft, openDraft, openLive, putDraftAway,
+  UnsavedDraftError, type DraftFolderOptions,
+} from '../draftFolders'
 import { openRepo } from '../git'
 import { createDraftFromMain, createDraftFromChanges, switchDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
 import { prepareRemoteAuth } from '../gitAuth'
@@ -8,8 +16,52 @@ import { tokenStore } from '../tokenStore'
 import { safeBranch } from '../trust'
 import { handleSystem } from './handle'
 
+const draftFolderOptions = (): DraftFolderOptions => ({
+  drafts: join(atlasHome(), 'Drafts'),
+  token: tokenStore().getToken() ?? undefined,
+  trash: (folder) => shell.trashItem(folder),
+})
+
+/** Drafts in folders of their own. Each folder is allowed as Atlas hands it out. */
+function registerDraftFolderHandlers(): void {
+  const answer = async <T extends object>(name: string, work: () => Promise<T>) => {
+    try { return { ok: true, ...(await work()) } }
+    catch (error) { logError(name, error); return { ok: false, error: error instanceof Error ? error.message : String(error) } }
+  }
+  const allow = (folder: string): string => { allowedFolders().add(folder); return folder }
+
+  handleSystem('drafts:list', (system) => answer('listDrafts', async () => {
+    const folders = await listDraftFolders(system)
+    folders.forEach(d => allow(d.folder))
+    return { folders }
+  }))
+
+  handleSystem('drafts:open', (system, branch: string) => answer('openDraft', async () => {
+    const live = branch === 'main' || branch === 'master'
+    return { folder: allow(live ? await openLive(system, draftFolderOptions()) : await openDraft(system, safeBranch(branch), draftFolderOptions())) }
+  }))
+
+  handleSystem('drafts:create', (system, name: string) => answer('createDraft', async () => {
+    const draft = await createDraft(system, name, draftFolderOptions())
+    allow(draft.folder)
+    return draft
+  }))
+
+  handleSystem('drafts:moveChanges', (system, name: string) => answer('moveChanges', async () => {
+    const draft = await moveChangesToDraft(system, name, draftFolderOptions())
+    allow(draft.folder)
+    return draft
+  }))
+
+  handleSystem('drafts:putAway', (system, branch: string) => answer('putAway', async () => {
+    await putDraftAway(system, safeBranch(branch), draftFolderOptions())
+    return {}
+  }))
+}
+
 /** Drafts and the Live Version, on this computer and in sync with GitHub. */
 export function registerDraftHandlers(): void {
+  registerDraftFolderHandlers()
   handleSystem('git:status', async (repoPath) => {
     try {
       const git = openRepo(repoPath)
@@ -208,6 +260,7 @@ export function registerDraftHandlers(): void {
 
   handleSystem('git:deleteBranch', async (repoPath, branch: string) => {
     try {
+      if (await deletePublishedDraft(repoPath, safeBranch(branch), draftFolderOptions())) return { ok: true }
       const git = openRepo(repoPath)
       const status = await git.status()
 
@@ -223,6 +276,7 @@ export function registerDraftHandlers(): void {
       await git.branch(['-D', safeBranch(branch)])
       return { ok: true }
     } catch (error) {
+      if (error instanceof UnsavedDraftError) return { ok: false, unsaved: true, error: error.message }
       return { ok: false, error: String(error) }
     }
   })

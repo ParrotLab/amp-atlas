@@ -7,21 +7,26 @@ import { vi } from 'vitest'
  * Each call is a vi.fn, so a test can check what was asked for or override one answer.
  */
 export const ROOT = '/demo/system'
+/** Where a draft with a folder of its own lives. */
+export const folderOf = (branch: string) => `/demo/drafts/${branch.replace('draft/', '')}`
 const abs = (rel: string) => `${ROOT}/${rel}`
 
 export interface FakeWorld {
   /** Files on each branch, by path inside the system. */
   branches: Record<string, Record<string, string>>
+  /** The branch in the system's own folder. */
   current: string
-  /** Files as last saved on the current branch. */
-  saved: Record<string, string>
+  /** Files as last saved, for each branch with changes. */
+  saved: Record<string, Record<string, string>>
+  /** Drafts that have a folder of their own. */
+  folders: Set<string>
   unpublished: Set<string>
   pr: null | {
     number: number; title: string; body: string; state: string; draft: boolean; canSkipApproval?: boolean
     reviewState: 'in_review' | 'changes_requested' | 'approved'; reviewers: string[]
   }
   merged: string | null
-  /** Tell the screen that these files changed on disk, as the folder watcher does. */
+  /** Tell the screen that these files changed on disk, as the folder watcher does. Paths starting with / are used as is. */
   touch: (...rels: string[]) => void
   files: () => Record<string, string>
 }
@@ -41,40 +46,48 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
   const world: FakeWorld = {
     branches: { main: { ...LIVE } },
     current: 'main',
-    saved: { ...LIVE },
+    saved: { main: { ...LIVE } },
+    folders: new Set(),
     unpublished: new Set(),
     pr: null,
     merged: null,
-    touch: (...rels) => listeners.forEach(l => l(rels.map(abs))),
+    touch: (...rels) => listeners.forEach(l => l(rels.map(r => r.startsWith('/') ? r : abs(r)))),
     files: () => world.branches[world.current],
   }
-  for (const b of start.branches ?? []) world.branches[b] = { ...LIVE }
+  for (const b of start.branches ?? []) { world.branches[b] = { ...LIVE }; world.saved[b] = { ...LIVE } }
   if (start.current) {
     world.branches[start.current] ??= { ...LIVE }
+    world.saved[start.current] ??= { ...LIVE }
     world.current = start.current
   }
 
-  const rel = (p: string) => p.slice(ROOT.length + 1)
-  const changes = () => {
-    const now = world.files()
+  /** The draft whose own folder a path is in, or whatever the system's folder holds. */
+  const branchAt = (p: string) => [...world.folders].find(b => p === folderOf(b) || p.startsWith(folderOf(b) + '/')) ?? world.current
+  const rootAt = (p: string) => p.startsWith(ROOT) ? ROOT : folderOf(branchAt(p))
+  const filesAt = (p: string) => world.branches[branchAt(p)]
+  const rel = (p: string) => p.slice(rootAt(p).length + 1)
+  const savedAt = (p: string) => world.saved[branchAt(p)] ??= { ...filesAt(p) }
+  const changes = (root: string) => {
+    const now = filesAt(root)
+    const saved = savedAt(root)
     return {
-      modified: Object.keys(now).filter(f => f in world.saved && now[f] !== world.saved[f]),
-      not_added: Object.keys(now).filter(f => !(f in world.saved)),
-      deleted: Object.keys(world.saved).filter(f => !(f in now)),
+      modified: Object.keys(now).filter(f => f in saved && now[f] !== saved[f]),
+      not_added: Object.keys(now).filter(f => !(f in saved)),
+      deleted: Object.keys(saved).filter(f => !(f in now)),
     }
   }
-  const dirty = () => Object.values(changes()).some(list => list.length > 0)
+  const dirty = (root: string) => Object.values(changes(root)).some(list => list.length > 0)
   const go = (branch: string) => {
     world.current = branch
-    world.saved = { ...world.files() }
+    world.saved[branch] = { ...world.files() }
   }
   const draftBranch = (name: string) => `draft/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 
   const fs = {
     readDirectory: vi.fn(async (path: string) => {
-      const base = path === ROOT ? '' : rel(path) + '/'
+      const base = path === rootAt(path) ? '' : rel(path) + '/'
       const names = new Map<string, boolean>()
-      for (const f of [...Object.keys(world.files()), ...[...folders].map(d => d + '/')]) {
+      for (const f of [...Object.keys(filesAt(path)), ...[...folders].map(d => d + '/')]) {
         if (!f.startsWith(base) || f === base) continue
         const [first, ...rest] = f.slice(base.length).split('/')
         names.set(first, names.get(first) || rest.length > 0)
@@ -85,22 +98,22 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       }
     }),
     readFile: vi.fn(async (path: string) => {
-      const content = world.files()[rel(path)]
+      const content = filesAt(path)[rel(path)]
       return content === undefined ? { ok: false, error: 'Not found' } : { ok: true, content }
     }),
-    writeFile: vi.fn(async (path: string, content: string) => { world.files()[rel(path)] = content; return { ok: true } }),
-    stat: vi.fn(async (path: string) => ({ ok: rel(path) in world.files() })),
+    writeFile: vi.fn(async (path: string, content: string) => { filesAt(path)[rel(path)] = content; return { ok: true } }),
+    stat: vi.fn(async (path: string) => ({ ok: rel(path) in filesAt(path) })),
     watch: vi.fn(async () => ({ ok: true })),
     unwatch: vi.fn(async () => ({ ok: true })),
     onChanged: vi.fn((cb: (paths: string[]) => void) => { listeners.add(cb); return () => { listeners.delete(cb) } }),
     mkdir: vi.fn(async (path: string) => { folders.add(rel(path)); return { ok: true } }),
     createFile: vi.fn(async (path: string, content: string) => {
-      if (rel(path) in world.files()) return { ok: false, error: 'That name is already taken.' }
-      world.files()[rel(path)] = content
+      if (rel(path) in filesAt(path)) return { ok: false, error: 'That name is already taken.' }
+      filesAt(path)[rel(path)] = content
       return { ok: true }
     }),
     move: vi.fn(async (from: string, to: string) => {
-      const files = world.files()
+      const files = filesAt(from)
       for (const f of Object.keys(files)) {
         if (f !== rel(from) && !f.startsWith(rel(from) + '/')) continue
         files[rel(to) + f.slice(rel(from).length)] = files[f]
@@ -110,26 +123,26 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       return { ok: true }
     }),
     delete: vi.fn(async (path: string) => {
-      const files = world.files()
+      const files = filesAt(path)
       for (const f of Object.keys(files)) if (f === rel(path) || f.startsWith(rel(path) + '/')) delete files[f]
       folders.delete(rel(path))
       return { ok: true }
     }),
     listFolders: vi.fn(async () => ({ ok: true, folders: [...folders] })),
-    listFiles: vi.fn(async () => ({ ok: true, files: Object.keys(world.files()) })),
+    listFiles: vi.fn(async (path: string) => ({ ok: true, files: Object.keys(filesAt(path)) })),
   }
 
   const git = {
-    status: vi.fn(async () => ({ ok: true, status: { current: world.current, ...changes(), isClean: !dirty() } })),
+    status: vi.fn(async (root: string) => ({ ok: true, status: { current: branchAt(root), ...changes(root), isClean: !dirty(root) } })),
     log: vi.fn(async () => ({ ok: true, log: [{ hash: 'a1', date: new Date().toISOString(), message: 'Saved', author_name: 'Sam' }] })),
-    hasUnpublishedWork: vi.fn(async () => ({ ok: true, hasWork: dirty() || world.unpublished.has(world.current) })),
+    hasUnpublishedWork: vi.fn(async (root: string) => ({ ok: true, hasWork: dirty(root) || world.unpublished.has(branchAt(root)) })),
     refreshMain: vi.fn(async () => ({ ok: true, updated: false })),
-    save: vi.fn(async () => {
-      world.saved = { ...world.files() }
-      world.unpublished.add(world.current)
+    save: vi.fn(async (root: string) => {
+      world.saved[branchAt(root)] = { ...filesAt(root) }
+      world.unpublished.add(branchAt(root))
       return { ok: true }
     }),
-    discard: vi.fn(async () => { world.branches[world.current] = { ...world.saved }; return { ok: true } }),
+    discard: vi.fn(async (root: string) => { world.branches[branchAt(root)] = { ...savedAt(root) }; return { ok: true } }),
     switchBranch: vi.fn(async (_root: string, branch: string): Promise<{ ok: boolean; error?: string }> => {
       world.branches[branch] ??= { ...LIVE }
       go(branch)
@@ -144,11 +157,16 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     createDraftFromChanges: vi.fn(async (_root: string, name: string) => {
       const branch = draftBranch(name)
       world.branches[branch] = { ...world.files() }
-      world.branches.main = { ...world.saved }
+      world.saved[branch] = { ...savedAt(ROOT) }
+      world.branches.main = { ...savedAt(ROOT) }
       world.current = branch
       return { ok: true, branch }
     }),
-    deleteBranch: vi.fn(async (_root: string, branch: string) => { delete world.branches[branch]; return { ok: true } }),
+    deleteBranch: vi.fn(async (_root: string, branch: string): Promise<{ ok: boolean; error?: string; unsaved?: boolean }> => {
+      world.folders.delete(branch)
+      delete world.branches[branch]
+      return { ok: true }
+    }),
     updateFromLive: vi.fn(async (): Promise<{ ok: boolean; updated?: boolean; files?: string[] }> => ({ ok: true, updated: false })),
     publish: vi.fn(async () => ({ ok: true })),
     createPR: vi.fn(async (_root: string, title: string, body: string, reviewers: string[]) => {
@@ -158,7 +176,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     updatePR: vi.fn(async () => ({ ok: true })),
     convertPrToDraft: vi.fn(async () => { if (world.pr) world.pr = { ...world.pr, draft: true }; return { ok: true } }),
     markPrReady: vi.fn(async () => { if (world.pr) world.pr = { ...world.pr, draft: false }; return { ok: true } }),
-    mergePR: vi.fn(async () => { world.branches.main = { ...world.files() }; world.pr = null; return { ok: true } }),
+    mergePR: vi.fn(async (root: string) => { world.branches.main = { ...filesAt(root) }; delete world.saved.main; world.pr = null; return { ok: true } }),
     prStatus: vi.fn(async () => world.pr
       ? { ok: true, hasPR: true, pr: { ...world.pr, url: 'https://github.com/demo/system/pull/7', changesRequestedBy: [], reviewDetails: [] } }
       : { ok: true, hasPR: false }),
@@ -169,9 +187,51 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     })),
   }
 
+  const drafts = {
+    list: vi.fn(async () => ({
+      ok: true,
+      folders: [
+        ...[...world.folders].map(branch => ({ branch, folder: folderOf(branch) })),
+        ...(world.current === 'main' ? [] : [{ branch: world.current, folder: ROOT }]),
+      ],
+    })),
+    open: vi.fn(async (_home: string, branch: string): Promise<{ ok: boolean; error?: string; folder?: string }> => {
+      if (branch === 'main') {
+        // A draft that was open in the system's own folder moves out, with its unsaved changes.
+        if (world.current !== 'main') world.folders.add(world.current)
+        world.current = 'main'
+        return { ok: true, folder: ROOT }
+      }
+      if (branch === world.current) return { ok: true, folder: ROOT }
+      world.branches[branch] ??= { ...LIVE }
+      world.folders.add(branch)
+      return { ok: true, folder: folderOf(branch) }
+    }),
+    create: vi.fn(async (_home: string, name: string) => {
+      const branch = draftBranch(name)
+      world.branches[branch] = { ...world.branches.main }
+      world.folders.add(branch)
+      return { ok: true, branch, folder: folderOf(branch), pulled: true }
+    }),
+    moveChanges: vi.fn(async (_home: string, name: string) => {
+      const branch = draftBranch(name)
+      world.saved[branch] = { ...savedAt(ROOT) }
+      world.branches[branch] = { ...world.branches.main }
+      world.branches.main = { ...savedAt(ROOT) }
+      world.folders.add(branch)
+      return { ok: true, branch, folder: folderOf(branch) }
+    }),
+    putAway: vi.fn(async (_home: string, branch: string): Promise<{ ok: boolean; error?: string }> => {
+      world.folders.delete(branch)
+      delete world.saved[branch]
+      return { ok: true }
+    }),
+  }
+
   const api = {
     fs,
     git,
+    drafts,
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
     system: { capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },

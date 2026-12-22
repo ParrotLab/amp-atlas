@@ -3,7 +3,9 @@ import type { ReviewerDetail } from '../components/PublishConfirmModal'
 import { logCrumb } from '../utils/breadcrumb'
 import { humanize } from '../utils/draftName'
 import { DraftEntry, getDraft, getDrafts, listActive, registerDraft, touchDraft } from '../utils/draftStore'
+import { isLive } from '../utils/openVersion'
 import { getLastPull, relativeTime, setLastPull } from '../utils/pullStatus'
+import type { OpenVersion } from './useOpenVersion'
 
 export interface PrStatus {
   hasPR: boolean
@@ -20,16 +22,14 @@ export interface PrStatus {
 }
 
 const NO_CHANGES = { modified: new Set<string>(), added: new Set<string>(), deleted: new Set<string>() }
-const isLive = (branch: string | null) => branch === 'main' || branch === 'master'
 
 /**
  * Where a system stands right now: which version is open, what has changed in it, and how its
  * review is going. Reads only; the actions live in useDraftActions and useReviewActions.
  */
-export function useDraftStatus(systemId: string | undefined, rootPath: string) {
+export function useDraftStatus(systemId: string | undefined, { home, rootPath, branch: opened }: Pick<OpenVersion, 'home' | 'rootPath' | 'branch'>) {
   const [changes, setChanges] = useState(NO_CHANGES)
-  const [branch, setBranch] = useState('')
-  const [isMain, setIsMain] = useState(true)
+  const [found, setFound] = useState({ folder: '', branch: '' })
   const [isDirty, setIsDirty] = useState(false)
   const [hasUnpublished, setHasUnpublished] = useState(false)
   const [lastSaved, setLastSaved] = useState('')
@@ -37,6 +37,12 @@ export function useDraftStatus(systemId: string | undefined, rootPath: string) {
   const [activeDrafts, setActiveDrafts] = useState<DraftEntry[]>([])
   const [prStatus, setPrStatus] = useState<PrStatus>({ hasPR: false })
   const [publishedBranch, setPublishedBranch] = useState<string | null>(null)   // draft merged/published → show banner
+
+  // Until the open folder has been looked at, go by what was asked for and not by the last folder.
+  const branch = found.folder === rootPath ? found.branch : opened ?? ''
+  const isMain = !branch || isLive(branch)
+  const latestRoot = useRef(rootPath)
+  latestRoot.current = rootPath
 
   // Snapshot the drafts known for this system BEFORE the git-status poll auto-registers
   // the current branch. Lets the connect-check tell a fresh external branch from a draft
@@ -61,6 +67,7 @@ export function useDraftStatus(systemId: string | undefined, rootPath: string) {
   const refresh = useCallback(async () => {
     if (!rootPath) return
     const result = await window.api.git.status(rootPath)
+    if (latestRoot.current !== rootPath) return   // another version was opened meanwhile
     if (result.ok && result.status) {
       const cur = result.status.current
       const onMain = isLive(cur)
@@ -69,8 +76,7 @@ export function useDraftStatus(systemId: string | undefined, rootPath: string) {
         added: new Set(result.status.not_added),
         deleted: new Set(result.status.deleted),
       })
-      setBranch(cur || 'main')
-      setIsMain(onMain)
+      setFound({ folder: rootPath, branch: cur || 'main' })
       setIsDirty(!result.status.isClean)
 
       // Is there anything to publish? (uncommitted edits OR committed-but-unpublished work)
@@ -78,6 +84,7 @@ export function useDraftStatus(systemId: string | undefined, rootPath: string) {
       if (!onMain) {
         const w = await window.api.git.hasUnpublishedWork(rootPath)
         hasWork = w.ok ? w.hasWork : true
+        if (latestRoot.current !== rootPath) return
       }
       setHasUnpublished(hasWork)
 
@@ -112,14 +119,14 @@ export function useDraftStatus(systemId: string | undefined, rootPath: string) {
   // Opening a system refreshes its Live Version from GitHub and records the pull time.
   const [, setPulls] = useState(0)
   const pullLive = useCallback(async () => {
-    if (!rootPath) return false
-    const r = await window.api.git.refreshMain(rootPath)
-    if (r.ok) { setLastPull(rootPath, Date.now()); setPulls(n => n + 1) }
+    if (!home) return false
+    const r = await window.api.git.refreshMain(home)
+    if (r.ok) { setLastPull(home, Date.now()); setPulls(n => n + 1) }
     return r.ok
-  }, [rootPath])
+  }, [home])
   useEffect(() => { void pullLive() }, [pullLive])
   const refreshLive = async () => { if (await pullLive()) void refresh() }
-  const pulledAgo = rootPath ? relativeTime(getLastPull(rootPath), Date.now()) : ''
+  const pulledAgo = home ? relativeTime(getLastPull(home), Date.now()) : ''
 
   // Re-fetchable so we can refresh it right after submitting for review (not just on branch change / reload).
   const refreshPr = useCallback(async () => {

@@ -65,8 +65,13 @@ export function useTabs(systemId: string | undefined, rootPath: string, branch: 
 
   const remember = useCallback(() => {
     // Only when non-empty, so transient clears (e.g. during a branch switch) don't wipe saved state.
-    if (systemId && branch && tabs.length > 0) setStoredTabs(systemId, branch, { tabs, active: selectedFile })
-  }, [systemId, branch, tabs, selectedFile])
+    if (systemId && branch && tabs.length > 0) setStoredTabs(systemId, branch, { tabs, active: selectedFile, root: rootPath })
+  }, [systemId, rootPath, branch, tabs, selectedFile])
+
+  /** Open the same files in another draft when it opens. */
+  const carryTo = (branchName: string) => {
+    if (systemId) setStoredTabs(systemId, branchName, { tabs, active: selectedFile, root: rootPath })
+  }
   useEffect(() => { remember() }, [remember])
 
   // Restore the tabs saved for a given branch (System + branch), skipping files that no longer
@@ -75,8 +80,10 @@ export function useTabs(systemId: string | undefined, rootPath: string, branch: 
   const restore = useCallback(async (branchName: string): Promise<void> => {
     if (!systemId || !rootPath) return
     const saved = getStoredTabs(systemId, branchName)
+    const here = (path: string) => saved?.root && path.startsWith(saved.root + '/') ? rootPath + path.slice(saved.root.length) : path
+    const active = saved?.active && here(saved.active)
     const valid: StoredTab[] = []
-    for (const t of saved?.tabs ?? []) {
+    for (const t of (saved?.tabs ?? []).map(t => ({ ...t, path: here(t.path) }))) {
       // Only restore tabs under THIS system's folder (guards against stale cross-system tabs).
       if (!t.path.startsWith(rootPath + '/')) continue
       const s = await window.api.fs.stat(t.path)   // file may not exist on this branch — skip if so
@@ -84,7 +91,7 @@ export function useTabs(systemId: string | undefined, rootPath: string, branch: 
     }
     if (valid.length > 0) {
       setTabs(valid)
-      setSelectedFile(saved?.active && valid.some(t => t.path === saved.active) ? saved.active : valid[0].path)
+      setSelectedFile(active && valid.some(t => t.path === active) ? active : valid[0].path)
       return
     }
     const readme = `${rootPath}/README.md`
@@ -105,7 +112,7 @@ export function useTabs(systemId: string | undefined, rootPath: string, branch: 
     return () => { cancelled = true }
   }, [systemId, rootPath, restore])
 
-  return { tabs, selectedFile, open, select: setSelectedFile, close, closeDeleted, clear, reorder, repoint, reloadSelected, remember, restore }
+  return { tabs, selectedFile, open, select: setSelectedFile, close, closeDeleted, clear, reorder, repoint, reloadSelected, remember, carryTo, restore }
 }
 
 export type Tabs = ReturnType<typeof useTabs>

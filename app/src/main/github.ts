@@ -1,3 +1,4 @@
+import { listDraftFolders } from './draftFolders'
 import { openRepo } from './git'
 import { tokenStore } from './tokenStore'
 import { parseOwnerRepo } from './githubUrl'
@@ -272,8 +273,9 @@ export async function reviewPR(repoPath: string, num: number, action: 'approve' 
  */
 async function hasUnsentWork(repoPath: string, branch: string, sentSha: string): Promise<boolean> {
   const git = openRepo(repoPath)
-  const status = await git.status()
-  if (status.current === branch && !status.isClean()) return true
+  for (const draft of await listDraftFolders(repoPath)) {
+    if (draft.branch === branch && !(await openRepo(draft.folder).status()).isClean()) return true
+  }
   if (!(await git.branchLocal()).all.includes(branch)) return false
   const unsent = async () => (await git.raw(['rev-list', '--count', branch, '--not', sentSha])).trim() !== '0'
   try { return await unsent() } catch {

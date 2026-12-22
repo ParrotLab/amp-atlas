@@ -4,17 +4,19 @@ import { logCrumb } from '../utils/breadcrumb'
 import { humanize } from '../utils/draftName'
 import { removeDraft } from '../utils/draftStore'
 import type { DraftStatus } from './useDraftStatus'
+import type { OpenVersion } from './useOpenVersion'
 import type { Tabs } from './useTabs'
 
 interface Options {
   systemId: string | undefined
-  rootPath: string
+  version: OpenVersion
   status: DraftStatus
   tabs: Tabs
 }
 
 /** Sending a draft for review, pulling it back, and publishing it to the Live Version. */
-export function useReviewActions({ systemId, rootPath, status, tabs }: Options) {
+export function useReviewActions({ systemId, version, status, tabs }: Options) {
+  const { home, rootPath } = version
   const { showToast } = useToast()
   const { prStatus, isMain, branch } = status
   // Edits that overlap with the Live Version, and where to sort them out.
@@ -22,14 +24,18 @@ export function useReviewActions({ systemId, rootPath, status, tabs }: Options) 
 
   /** Go back to the Live Version and let go of a published draft (the ONLY place a branch is deleted). */
   const retire = async (published: string | null) => {
-    await window.api.git.switchBranch(rootPath, 'main')
+    const live = await version.open('main')
+    if (live.folder !== rootPath) tabs.clear()
     if (published) {
-      try { await window.api.git.deleteBranch(rootPath, published) } catch { /* best-effort */ }
-      if (systemId) removeDraft(systemId, published)
+      const gone = await window.api.git.deleteBranch(home, published).catch(() => null)   // best-effort
+      if (gone?.unsaved) showToast(gone.error ?? '')
+      else if (systemId) removeDraft(systemId, published)
     }
+    status.refreshDrafts()
+    if (version.ownFolders) await status.refreshLive()   // so what was just published is there to see
+    if (live.folder !== rootPath) return
     await status.refresh()
     await tabs.restore('main')
-    status.refreshDrafts()
   }
 
   // User clicked "Go to the Live Version" on the published-draft banner.

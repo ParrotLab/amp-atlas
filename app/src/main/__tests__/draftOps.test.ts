@@ -144,7 +144,7 @@ describe('refreshMain', () => {
     await simpleGit(originWork).push('origin', 'main')
 
     const res = await refreshMain(dir)
-    expect(res).toEqual({ updated: true })
+    expect(res).toEqual({ updated: true, reached: true })
     const localMain = (await simpleGit(dir).revparse(['main'])).trim()
     const originMain = (await simpleGit(dir).revparse(['origin/main'])).trim()
     expect(localMain).toBe(originMain)
@@ -156,6 +156,6 @@ describe('refreshMain', () => {
     const dir = await tempRepo()
     await withOrigin(dir)
     const res = await refreshMain(dir)
-    expect(res).toEqual({ updated: false })
+    expect(res).toEqual({ updated: false, reached: true })
   })
 })

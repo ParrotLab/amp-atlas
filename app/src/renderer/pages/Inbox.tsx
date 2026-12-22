@@ -11,6 +11,7 @@ import InboxRow from '../components/InboxRow'
 import PublishConfirmModal, { ReviewerDetail } from '../components/PublishConfirmModal'
 import PageHeader from '../ui/PageHeader'
 import { useNewLook } from '../utils/newLook'
+import { openVersion } from '../utils/openVersion'
 import './Inbox.css'
 
 interface Item {
@@ -149,13 +150,13 @@ export default function Inbox() {
     const i = publishTarget
     setPublishTarget(null)
     if (!i) return
-    await window.api.git.switchBranch(i.repoPath, 'main')
+    await openVersion({ id: i.systemId, folderPath: i.repoPath }, 'main', newLook)
     navigate(`/system/${i.systemId}`)
   }
   const closePublish = () => { setPublishTarget(null); void load() }
 
   const makeEdits = async (i: Item) => {
-    await window.api.git.switchBranch(i.repoPath, i.headRefName)
+    await openVersion({ id: i.systemId, folderPath: i.repoPath }, i.headRefName, newLook)
     navigate(`/system/${i.systemId}`)
   }
 

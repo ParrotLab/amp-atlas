@@ -1,7 +1,7 @@
 import { app, shell, type BrowserWindow } from 'electron'
 import { mkdirSync } from 'fs'
-import { join } from 'path'
 import { allowedFolders } from '../allowedFolders'
+import { atlasHome } from '../atlasHome'
 import { makeCompanyService } from '../company'
 import { getIdentity } from '../githubAuth'
 import { logError } from '../logger'
@@ -19,8 +19,7 @@ async function get(path: string): Promise<unknown> {
 
 /** Finding the person's company, joining it, and keeping its systems on this computer. */
 export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): void {
-  // In the person's own folder rather than a hidden one, because Claude has to be able to open drafts here.
-  const home = join(app.getPath('home'), 'AMP Atlas')
+  const home = atlasHome()
   const company = makeCompanyService({
     home,
     dataDir: app.getPath('userData'),

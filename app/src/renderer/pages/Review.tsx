@@ -16,6 +16,7 @@ import { removeDraft } from '../utils/draftStore'
 import { logCrumb } from '../utils/breadcrumb'
 import { Breadcrumbs } from '../ui/PageHeader'
 import { useNewLook } from '../utils/newLook'
+import { openVersion } from '../utils/openVersion'
 import './Review.css'
 
 interface DiffLine { type: string; content: string }
@@ -169,7 +170,7 @@ export default function Review() {
   const makeEdits = async () => {
     if (!pr) return
     logCrumb(`opened draft to make edits (review #${prNum})`)
-    await window.api.git.switchBranch(repoPath, pr.headRefName)
+    if (system) await openVersion(system, pr.headRefName, newLook)
     navigate(`/system/${systemId}`)
   }
 
@@ -187,7 +188,7 @@ export default function Review() {
   // "See it live": go to the system's Live Version (main).
   const seeItLive = async () => {
     setShowPublish(false)
-    await window.api.git.switchBranch(repoPath, 'main')
+    if (system) await openVersion(system, 'main', newLook)
     navigate(`/system/${systemId}`)
   }
 

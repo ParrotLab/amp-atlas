@@ -1,9 +1,6 @@
+import { baseName } from './draftOps'
 import { openRepo } from './git'
 import { prepareRemoteAuth } from './gitAuth'
-
-function baseName(all: string[]): string {
-  return all.includes('main') ? 'main' : all.includes('master') ? 'master' : 'main'
-}
 
 /** Unpublished work = a dirty working tree OR a local draft branch not merged into origin/base. */
 export async function hasUnpublishedWork(repoPath: string): Promise<boolean> {
@@ -14,7 +11,7 @@ export async function hasUnpublishedWork(repoPath: string): Promise<boolean> {
   const base = baseName(info.all)
   const merged = new Set(
     (await git.raw(['branch', '--merged', `origin/${base}`]))
-      .split('\n').map(s => s.replace('*', '').trim()).filter(Boolean),
+      .split('\n').map(s => s.replace(/^[*+]/, '').trim()).filter(Boolean),
   )
   return info.all.some(b => b !== base && !b.startsWith('remotes/') && !merged.has(b))
 }

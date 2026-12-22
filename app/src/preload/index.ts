@@ -57,6 +57,13 @@ const api = {
     hasUnpublishedWork: (repoPath: string) => ipcRenderer.invoke('git:hasUnpublishedWork', repoPath),
     resyncFromLive: (repoPath: string) => ipcRenderer.invoke('git:resyncFromLive', repoPath),
   },
+  drafts: {
+    list: (system: string) => ipcRenderer.invoke('drafts:list', system),
+    open: (system: string, branch: string) => ipcRenderer.invoke('drafts:open', system, branch),
+    create: (system: string, name: string) => ipcRenderer.invoke('drafts:create', system, name),
+    moveChanges: (system: string, name: string) => ipcRenderer.invoke('drafts:moveChanges', system, name),
+    putAway: (system: string, branch: string) => ipcRenderer.invoke('drafts:putAway', system, branch),
+  },
   system: {
     adoptFolders: (paths: string[]) => ipcRenderer.invoke('system:adoptFolders', paths),
     forgetFolder: (path: string) => ipcRenderer.invoke('system:forgetFolder', path),

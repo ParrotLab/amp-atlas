@@ -105,7 +105,7 @@ interface ElectronAPI {
     createDraftFromChanges: (repoPath: string, draftName: string) => Promise<{ ok: boolean; error?: string; branch?: string }>
     listAdoptableBranches: (repoPath: string) => Promise<{ ok: boolean; error?: string; branches: { name: string; isRemoteOnly: boolean }[] }>
     switchBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string }>
-    deleteBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string }>
+    deleteBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string; unsaved?: boolean }>
     discard: (repoPath: string) => Promise<{ ok: boolean; error?: string }>
     prStatus: (repoPath: string) => Promise<{ ok: boolean; hasPR: boolean; pr?: { number: number; title: string; url: string; state: string; draft: boolean; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; requestedReviewers: string[]; reviewers: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; body: string } }>
     checkMerged: (repoPath: string) => Promise<{ ok: boolean; merged: boolean; branch?: string }>
@@ -121,6 +121,14 @@ interface ElectronAPI {
     reviewPR: (repoPath: string, prNumber: number, action: string, body: string) => Promise<{ ok: boolean; error?: string }>
     hasUnpublishedWork: (repoPath: string) => Promise<{ ok: boolean; hasWork: boolean; error?: string }>
     resyncFromLive: (repoPath: string) => Promise<{ ok: boolean; error?: string }>
+  }
+  /** Drafts in folders of their own. `system` is always the system's own folder. */
+  drafts: {
+    list: (system: string) => Promise<{ ok: boolean; error?: string; folders?: { branch: string; folder: string }[] }>
+    open: (system: string, branch: string) => Promise<{ ok: boolean; error?: string; folder?: string }>
+    create: (system: string, name: string) => Promise<{ ok: boolean; error?: string; branch?: string; folder?: string; pulled?: boolean }>
+    moveChanges: (system: string, name: string) => Promise<{ ok: boolean; error?: string; branch?: string; folder?: string; pulled?: boolean }>
+    putAway: (system: string, branch: string) => Promise<{ ok: boolean; error?: string }>
   }
   system: {
     adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>

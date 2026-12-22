@@ -1,6 +1,11 @@
 import { openRepo } from './git'
 import { prepareRemoteAuth } from './gitAuth'
-import { clearStaleIndexLock } from './gitLock'
+import { clearStaleIndexLock, takeTurns } from './gitLock'
+
+/** The branch that holds the Live Version. */
+export function baseName(all: string[]): string {
+  return !all.includes('main') && all.includes('master') ? 'master' : 'main'
+}
 
 export function slugifyDraft(name: string): string {
   return 'draft/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -54,7 +59,7 @@ export async function switchDraft(repoPath: string, branch: string): Promise<voi
 export async function createDraftFromMain(repoPath: string, draftName: string, token?: string): Promise<{ branch: string; pulled: boolean }> {
   const git = openRepo(repoPath)
   const info = await git.branch()
-  const base = info.all.includes('main') ? 'main' : info.all.includes('master') ? 'master' : 'main'
+  const base = baseName(info.all)
   await clearStaleIndexLock(repoPath)
   await git.checkout(base)
   let pulled = false
@@ -73,18 +78,22 @@ export async function createDraftFromMain(repoPath: string, draftName: string, t
 /**
  * Fetch origin's base branch and fast-forward the local Live Version when possible.
  * Never disturbs the current branch or working tree; diverged/non-ff cases are left as-is.
- * Returns whether the local base advanced.
+ * Returns whether the local base advanced, and whether GitHub could be reached at all.
  */
-export async function refreshMain(repoPath: string, token?: string): Promise<{ updated: boolean }> {
+export function refreshMain(repoPath: string, token?: string): Promise<{ updated: boolean; reached: boolean }> {
+  return takeTurns(repoPath, () => refresh(repoPath, token))
+}
+
+async function refresh(repoPath: string, token?: string): Promise<{ updated: boolean; reached: boolean }> {
   const git = openRepo(repoPath)
   const info = await git.branch()
-  const base = info.all.includes('main') ? 'main' : info.all.includes('master') ? 'master' : 'main'
+  const base = baseName(info.all)
   const before = await git.revparse([base]).catch(() => '')
   const auth = await prepareRemoteAuth(git, token)
   try {
     await git.raw([...auth, 'fetch', 'origin', base])
   } catch {
-    return { updated: false } // offline / no remote
+    return { updated: false, reached: false } // offline / no remote
   }
   await clearStaleIndexLock(repoPath)
   const current = (await git.status()).current
@@ -95,7 +104,7 @@ export async function refreshMain(repoPath: string, token?: string): Promise<{ u
     try { await git.raw([...auth, 'fetch', 'origin', `${base}:${base}`]) } catch { /* non-ff — ignore */ }
   }
   const after = await git.revparse([base]).catch(() => '')
-  return { updated: before !== after }
+  return { updated: before !== after, reached: true }
 }
 
 export type UpdateFromLiveResult =
@@ -109,7 +118,7 @@ export type UpdateFromLiveResult =
 export async function updateFromLive(repoPath: string, token?: string): Promise<UpdateFromLiveResult> {
   const git = openRepo(repoPath)
   const info = await git.branch()
-  const base = info.all.includes('main') ? 'main' : info.all.includes('master') ? 'master' : 'main'
+  const base = baseName(info.all)
 
   // Fetch the latest Live Version. Offline / no remote => nothing to merge, proceed.
   try {

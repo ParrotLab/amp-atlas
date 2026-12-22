@@ -13,6 +13,7 @@ import NewSystemModal from '../components/NewSystemModal'
 import { reviewVariant, reviewLabel, BadgeVariant } from '../components/Badge'
 import PageHeader from '../ui/PageHeader'
 import { useNewLook } from '../utils/newLook'
+import { rememberDraft } from '../utils/openVersion'
 import './Dashboard.css'
 
 interface DraftInfo {
@@ -25,6 +26,7 @@ interface DraftInfo {
   modifiedCount: number
   badgeVariant: BadgeVariant
   badgeLabel: string
+  hasFolder: boolean
 }
 
 // Cached across mounts so navigating back to the dashboard shows the last-known
@@ -93,22 +95,18 @@ export default function Dashboard() {
         const registered = listActive(sys.id)
         if (registered.length === 0) continue
 
-        let current: string | null = null
-        let modifiedCount = 0
-        try {
-          const statusResult = await window.api.git.status(sys.folderPath)
-          if (statusResult.ok && statusResult.status) {
-            current = statusResult.status.current
-            modifiedCount = statusResult.status.modified.length + statusResult.status.not_added.length
-          }
-        } catch { /* ignore */ }
+        const folders = (await window.api.drafts.list(sys.folderPath).catch(() => null))?.folders ?? []
 
         for (const d of registered) {
           let variant: BadgeVariant = 'neutral'
           let label = 'Draft'
-          if (d.branch === current) {
+          let modifiedCount = 0
+          const folder = folders.find(f => f.branch === d.branch)?.folder
+          if (folder) {
             try {
-              const prResult = await window.api.git.prStatus(sys.folderPath)
+              const changes = (await window.api.git.status(folder)).status
+              if (changes) modifiedCount = changes.modified.length + changes.not_added.length
+              const prResult = await window.api.git.prStatus(folder)
               // Only an OPEN PR is "in review". A closed-not-merged PR reverts the draft
               // to a plain Draft (the review ended without publishing).
               if (prResult.ok && prResult.hasPR && prResult.pr?.state === 'OPEN') {
@@ -124,7 +122,8 @@ export default function Dashboard() {
             systemIcon: sys.icon,
             branchName: d.branch,
             displayName: d.title || humanize(d.branch),
-            modifiedCount: d.branch === current ? modifiedCount : 0,
+            modifiedCount,
+            hasFolder: !!folder,
             badgeVariant: variant,
             badgeLabel: label,
           })
@@ -207,6 +206,7 @@ export default function Dashboard() {
                     icon={<Icon size={16} />}
                     badgeVariant={draft.badgeVariant}
                     badgeLabel={draft.badgeLabel}
+                    onOpen={() => { if (draft.hasFolder) rememberDraft(draft.systemId, draft.branchName) }}
                   />
                 )
               })}

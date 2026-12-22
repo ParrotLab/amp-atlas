@@ -19,6 +19,7 @@ import { useConfirm } from '../system/useConfirm'
 import { useDraftActions } from '../system/useDraftActions'
 import { useDraftStatus } from '../system/useDraftStatus'
 import { useFileActions } from '../system/useFileActions'
+import { useOpenVersion } from '../system/useOpenVersion'
 import { useReviewActions } from '../system/useReviewActions'
 import { useFocusMode, useShortcuts } from '../system/useShortcuts'
 import { useTabs } from '../system/useTabs'
@@ -33,7 +34,8 @@ export default function SystemOverview() {
   const { systemId } = useParams<{ systemId: string }>()
   const [system, setSystem] = useState<SystemConfig | undefined>()
   useEffect(() => { if (systemId) setSystem(getSystem(systemId)) }, [systemId])
-  const rootPath = system?.folderPath || ''
+  const version = useOpenVersion(system)
+  const { rootPath } = version
 
   const [treeKey, setTreeKey] = useState(0)           // rebuild the file tree from scratch
   const [treeRefresh, setTreeRefresh] = useState(0)   // reload it, keeping folders open
@@ -46,12 +48,12 @@ export default function SystemOverview() {
   const { showToast } = useToast()
   const online = useOnline()
   const confirm = useConfirm()
-  const status = useDraftStatus(systemId, rootPath)
+  const status = useDraftStatus(systemId, version)
   const tabs = useTabs(systemId, rootPath, status.branch)
   const drafts = useDraftActions({
-    systemId, rootPath, status, tabs, ask: confirm.ask, resetTree: () => setTreeKey(k => k + 1),
+    systemId, version, status, tabs, ask: confirm.ask, flush: () => doc.flush(), resetTree: () => setTreeKey(k => k + 1),
   })
-  const review = useReviewActions({ systemId, rootPath, status, tabs })
+  const review = useReviewActions({ systemId, version, status, tabs })
   const files = useFileActions({
     rootPath, tabs, ask: confirm.ask,
     onChanged: async () => { setTreeRefresh(t => t + 1); await status.refresh() },
@@ -116,7 +118,7 @@ export default function SystemOverview() {
         {newLook && system && <SystemName system={system} />}
         {rootPath ? (
           <FileTree
-            key={treeKey}
+            key={`${rootPath} ${treeKey}`}
             rootPath={rootPath}
             onFileSelect={tabs.open}
             selectedFile={selectedFile}
@@ -134,7 +136,7 @@ export default function SystemOverview() {
             onMove={files.move}
             onDelete={files.remove}
           />
-        ) : (
+        ) : !version.finding && (
           <NoFolder onSelect={selectFolder} />
         )}
       </div>

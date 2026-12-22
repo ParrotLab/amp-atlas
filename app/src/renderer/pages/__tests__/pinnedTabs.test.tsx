@@ -62,7 +62,7 @@ it('puts every KPI of the system on its overview, the main one first', async () 
   const { read } = window.api.system
   const kpi = { unit: 'number' as const, better: 'higher' as const }
   window.api.system.read = async folder => ({ ...await read(folder), metrics: {
-    timeZone: 'UTC', values: [],
+    timeZone: 'UTC',
     kpis: [{ ...kpi, metric: 'loaves', name: 'Loaves sold', subSystem: 'baking', target: 40 }, { ...kpi, metric: 'visits', name: 'Shop visits', subSystem: 'shop', target: 9 }],
   } })
   open()

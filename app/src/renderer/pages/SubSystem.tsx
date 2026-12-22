@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom'
-import { metricsIn } from '../../shared/metrics'
 import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
+import { useMetrics } from '../hooks/useMetrics'
 import { useWork } from '../hooks/useWork'
 import FocusMap from '../map/FocusMap'
 import { MetricCards, MetricsTab, SubSystemRing } from '../system/Metrics'
@@ -127,6 +127,7 @@ export default function SubSystem() {
   const navigate = useNavigate()
   const system = whole?.systems.find(s => s.id === systemId)
   const sub = system?.contents.subSystems.find(s => s.id === subId)
+  const numbers = useMetrics(system ? [system] : [])
   if (!whole) return <Page><p className="card-empty" role="status">Loading…</p></Page>
   // It was renamed or removed since this link was made.
   if (!system || !sub) return <Navigate to={`/system/${systemId}`} replace />
@@ -134,7 +135,7 @@ export default function SubSystem() {
   const manager = managerOf(system, sub.id)
   const playbooks = system.contents.playbooks.filter(p => p.subSystem === sub.id).length
   const open = work?.items.filter(i => i.system.id === system.id && i.subSystems.includes(sub.id)).length ?? 0
-  const metrics = metricsIn(system.metrics, sub.id)?.metrics ?? []
+  const metrics = numbers.read(system, sub.id)?.metrics ?? []
   const props = { whole, system, id: sub.id, work }
   const link = (to = '') => subSystemLink(system.id, sub.id, to)
 
@@ -164,7 +165,7 @@ export default function SubSystem() {
       {tab === 'map' ? <div className="sub-map"><FocusMap system={system} people={whole.people} only={sub.id} /></div>
         : tab === 'playbooks' ? <Playbooks {...props} />
         : tab === 'work' ? <WorkTab {...props} />
-        : tab === 'metrics' ? <MetricsTab metrics={metrics} />
+        : tab === 'metrics' ? <MetricsTab metrics={metrics} problem={numbers.problem(system)} />
         : <>{metrics.length > 0 && <MetricCards metrics={metrics} />}<Overview {...props} /></>}
     </Page>
   )

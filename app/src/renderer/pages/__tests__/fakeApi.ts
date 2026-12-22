@@ -243,7 +243,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
     auth: { identity: vi.fn(async () => ({ identity: { login: 'casey', name: 'Casey Lin', avatarUrl: '' } })) },
     system: {
-      read: vi.fn(async (folder: string) => ({ ok: true, id: null, name: null, about: null as SystemAbout | null, system: readSystem(filesAt(folder)) })),
+      read: vi.fn(async (folder: string) => ({ ok: true, id: null as string | null, name: null, about: null as SystemAbout | null, system: readSystem(filesAt(folder)) })),
       search: vi.fn(async (folder: string, query: string) => ({
         ok: true, hits: Object.entries(filesAt(folder)).flatMap(([path, text]) => text.toLowerCase().includes(query.toLowerCase()) ? [{ path, line: text.trim() }] : []),
       })),

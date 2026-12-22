@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { metricsIn } from '../../shared/metrics'
 import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem, type OpenSystem } from '../hooks/useEverySystem'
+import { useMetrics } from '../hooks/useMetrics'
 import { useWork } from '../hooks/useWork'
 import FocusMap from '../map/FocusMap'
 import Card, { Page } from '../ui/Card'
@@ -47,7 +47,7 @@ export function SystemOverviewTab({ system, files }: { system: OpenSystem; files
   const moving = items.filter(i => !waiting.includes(i))
   const projects = work?.projects.filter(p => p.system.id === system.id && !p.state) ?? []
   const { agents, subSystems } = system.contents
-  const metrics = metricsIn(system.metrics, null)
+  const metrics = useMetrics([system]).read(system, null)
 
   return (
     <Page>

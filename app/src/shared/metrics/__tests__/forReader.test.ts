@@ -16,13 +16,13 @@ const company: Company = {
 
 describe('who sees a system’s KPIs', () => {
   it('shows them to admins and the system’s managers only', () => {
-    const sees = (login: string) => metricsFor(company, 'kitchen', login, [])?.kpis.length ?? null
+    const sees = (login: string) => metricsFor(company, 'kitchen', login)?.kpis.length ?? null
     expect(['sam', 'Morgan', 'riley', 'casey', 'nobody'].map(sees)).toEqual([1, 1, null, null, null])
   })
   it('has nothing for a system or sub-system without any', () => {
-    expect(metricsFor(company, 'orders', 'sam', [])).toBeNull()
-    const metrics = metricsFor(company, 'kitchen', 'sam', [])
-    expect(metricsIn(metrics, 'shop')).toBeNull()
-    expect(metricsIn(metrics, 'baking')?.headline).toMatchObject({ value: null, state: 'no-data', target: 40 })
+    expect(metricsFor(company, 'orders', 'sam')).toBeNull()
+    const metrics = metricsFor(company, 'kitchen', 'sam')
+    expect(metricsIn(metrics, [], 'shop')).toBeNull()
+    expect(metricsIn(metrics, [], 'baking')?.headline).toMatchObject({ value: null, state: 'no-data', target: 40 })
   })
 })

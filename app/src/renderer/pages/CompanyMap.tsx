@@ -4,12 +4,13 @@ import Button from '../components/Button'
 import { ChevronDownIcon } from '../components/SystemIcons'
 import { useCompanyNow } from '../hooks/useCompany'
 import { managerOf, nameOf, useEverySystem, type OpenSystem } from '../hooks/useEverySystem'
+import { useMetrics } from '../hooks/useMetrics'
 import FocusMap from '../map/FocusMap'
 import { layOutCompany, type MapNode, type NodeKind } from '../map/layout'
 import MapCanvas from '../map/MapCanvas'
 import MapCard, { pageOf } from '../map/MapCard'
 import MapList from '../map/MapList'
-import { inWords, SubSystemRing } from '../system/Metrics'
+import { headlineInWords, SubSystemRing } from '../system/Metrics'
 import { AgentShape, CompanyShape, PersonShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { mapLink } from '../utils/links'
 import { count } from '../utils/when'
@@ -36,6 +37,7 @@ function Rings({ whole, company }: { whole: WholeCompany; company: string }) {
     const furthest = [rings.system, rings['sub-system'], rings.agent, rings.playbook][depth]
     return { left: -furthest - 100, right: furthest + 100, top: -furthest - 60, bottom: furthest + 100 }
   }, [rings, depth])
+  const metrics = useMetrics(whole.systems)
   const systemOf = (n: MapNode) => whole.systems.find(s => s.id === n.systemId)
   const node = nodes.find(n => n.key === selected)
   const system = node && systemOf(node)
@@ -57,7 +59,7 @@ function Rings({ whole, company }: { whole: WholeCompany; company: string }) {
     const s = systemOf(n)
     return n.kind === 'company' ? `${n.name}, ${count(whole.systems.length, 'system')}`
       : n.kind === 'system' ? `${n.name}, system, ${count(s!.contents.subSystems.length, 'sub-system')}`
-      : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}, in ${[s!.name, n.kind === 'sub-system' && inWords(s!, n.id)].filter(Boolean).join(', ')}`
+      : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}, in ${[s!.name, n.kind === 'sub-system' && headlineInWords(metrics.read(s!, n.id))].filter(Boolean).join(', ')}`
   }
 
   return (

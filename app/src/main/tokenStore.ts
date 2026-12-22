@@ -1,6 +1,7 @@
 import { app, safeStorage } from 'electron'
 import { readFileSync, writeFileSync, existsSync, rmSync } from 'fs'
 import { join } from 'path'
+import type { Author } from './git'
 
 interface SafeStorageLike {
   isEncryptionAvailable(): boolean
@@ -11,6 +12,10 @@ interface SafeStorageLike {
 export function makeTokenStore(dir: string, safe: SafeStorageLike) {
   const tokenFile = join(dir, 'auth.bin')
   const markerFile = join(dir, 'amp-auth.json')
+
+  const readMarker = (): { everConnected?: boolean; author?: Author } => {
+    try { return JSON.parse(readFileSync(markerFile, 'utf-8')) ?? {} } catch { return {} }
+  }
 
   return {
     getToken(): string | null {
@@ -26,10 +31,10 @@ export function makeTokenStore(dir: string, safe: SafeStorageLike) {
     clearToken(): void {
       try { if (existsSync(tokenFile)) rmSync(tokenFile) } catch { /* ignore */ }
     },
-    hasEverConnected(): boolean {
-      try { return existsSync(markerFile) && JSON.parse(readFileSync(markerFile, 'utf-8')).everConnected === true }
-      catch { return false }
-    },
+    hasEverConnected(): boolean { return readMarker().everConnected === true },
+    /** Remembered so saves carry the right name offline too. Signing in as someone else forgets it. */
+    getAuthor(): Author | null { return readMarker().author ?? null },
+    saveAuthor(author: Author): void { writeFileSync(markerFile, JSON.stringify({ everConnected: true, author })) },
   }
 }
 

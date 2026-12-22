@@ -1,4 +1,4 @@
-import { simpleGit } from 'simple-git'
+import { openRepo } from './git'
 import { tokenStore } from './tokenStore'
 import { parseOwnerRepo } from './githubUrl'
 import { parsePatch } from './diffParse'
@@ -59,7 +59,7 @@ export async function markReadyForReview(repoPath: string, num: number): Promise
 }
 
 async function ownerRepo(repoPath: string): Promise<{ owner: string; repo: string }> {
-  const url = (await simpleGit(repoPath).remote(['get-url', 'origin']))?.trim() || ''
+  const url = (await openRepo(repoPath).remote(['get-url', 'origin']))?.trim() || ''
   const or = parseOwnerRepo(url)
   if (!or) throw new Error('This system has no GitHub remote')
   return or
@@ -184,8 +184,8 @@ export async function canSkipApproval(repoPath: string): Promise<boolean> {
 
 export async function createPR(repoPath: string, title: string, body: string, reviewers: string[]) {
   const { owner, repo } = await ownerRepo(repoPath)
-  const branch = (await simpleGit(repoPath).status()).current
-  const base = (await simpleGit(repoPath).branch()).all.includes('main') ? 'main' : 'master'
+  const branch = (await openRepo(repoPath).status()).current
+  const base = (await openRepo(repoPath).branch()).all.includes('main') ? 'main' : 'master'
   const pr = await gh(`/repos/${owner}/${repo}/pulls`, { method: 'POST', body: JSON.stringify({ title, body: body || '', head: branch, base }) }) as { number: number; html_url: string }
   if (reviewers.length) {
     try { await gh(`/repos/${owner}/${repo}/pulls/${pr.number}/requested_reviewers`, { method: 'POST', body: JSON.stringify({ reviewers }) }) } catch { /* reviewer request is best-effort */ }
@@ -217,7 +217,7 @@ export async function listPRs(repoPath: string) {
 }
 
 export async function prStatus(repoPath: string) {
-  const branch = (await simpleGit(repoPath).status()).current
+  const branch = (await openRepo(repoPath).status()).current
   if (!branch || branch === 'main' || branch === 'master') return { hasPR: false }
   const { owner, repo } = await ownerRepo(repoPath)
   const list = await gh(`/repos/${owner}/${repo}/pulls?head=${owner}:${branch}&state=all`) as RawPr[]
@@ -230,7 +230,7 @@ export async function prStatus(repoPath: string) {
 }
 
 export async function checkMerged(repoPath: string) {
-  const branch = (await simpleGit(repoPath).status()).current
+  const branch = (await openRepo(repoPath).status()).current
   if (!branch || branch === 'main' || branch === 'master') return { merged: false }
   const { owner, repo } = await ownerRepo(repoPath)
   const list = await gh(`/repos/${owner}/${repo}/pulls?head=${owner}:${branch}&state=all`) as Array<{ number: number }>
@@ -271,7 +271,7 @@ export async function reviewPR(repoPath: string, num: number, action: 'approve' 
  * afterwards, so anything not sent yet would be lost.
  */
 async function hasUnsentWork(repoPath: string, branch: string, sentSha: string): Promise<boolean> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   const status = await git.status()
   if (status.current === branch && !status.isClean()) return true
   if (!(await git.branchLocal()).all.includes(branch)) return false
@@ -356,7 +356,7 @@ async function resolveUserName(login: string): Promise<string> {
 
 /** Open PRs by others that already touch `relPath`, with author display names resolved. */
 export async function fileWatchers(repoPath: string, relPath: string): Promise<FileWatcher[]> {
-  const currentBranch = (await simpleGit(repoPath).status()).current
+  const currentBranch = (await openRepo(repoPath).status()).current
   const prs = await listPRs(repoPath)
   const others = prs.filter(p => p.headRefName !== currentBranch)
 

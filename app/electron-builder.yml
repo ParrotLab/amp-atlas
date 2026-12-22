@@ -6,6 +6,14 @@ directories:
 files:
   - out/**/*
   - package.json
+  # Atlas signs in to GitHub itself, so leave out Git's own sign-in helper. It's most of Git's size.
+  - "!node_modules/dugite/git/libexec/git-core/*.{dll,dylib,so}"
+  - "!node_modules/dugite/git/libexec/git-core/git-credential-manager*"
+  - "!node_modules/dugite/git/libexec/git-core/createdump"
+  - "!node_modules/dugite/git/libexec/git-core/{cs,de,es,fr,it,ja,ko,pl,pt-BR,ru,tr,zh-Hans,zh-Hant}"
+# Programs can't start from inside the app's archive.
+asarUnpack:
+  - node_modules/dugite/git/**
 mac:
   target:
     - dmg

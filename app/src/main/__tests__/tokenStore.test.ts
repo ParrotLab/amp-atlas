@@ -26,4 +26,16 @@ describe('tokenStore', () => {
     expect(store.getToken()).toBeNull()
     expect(store.hasEverConnected()).toBe(true) // marker persists after sign-out
   })
+
+  it('remembers who signed in, until someone signs in again', () => {
+    const store = makeTokenStore(dir, fakeSafe as never)
+    expect(store.getAuthor()).toBeNull()
+    store.saveToken('abc')
+    store.saveAuthor({ id: 1, login: 'casey', name: null })
+    expect(store.getAuthor()).toEqual({ id: 1, login: 'casey', name: null })
+    store.clearToken()
+    expect(store.getAuthor()?.login).toBe('casey') // an expired sign-in doesn't stop anyone saving
+    store.saveToken('def')
+    expect(store.getAuthor()).toBeNull()
+  })
 })

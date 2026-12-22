@@ -1,4 +1,4 @@
-import { simpleGit } from 'simple-git'
+import { openRepo } from './git'
 import { prepareRemoteAuth } from './gitAuth'
 
 function baseName(all: string[]): string {
@@ -7,7 +7,7 @@ function baseName(all: string[]): string {
 
 /** Unpublished work = a dirty working tree OR a local draft branch not merged into origin/base. */
 export async function hasUnpublishedWork(repoPath: string): Promise<boolean> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   const status = await git.status()
   if (!status.isClean()) return true
   const info = await git.branch()
@@ -21,7 +21,7 @@ export async function hasUnpublishedWork(repoPath: string): Promise<boolean> {
 
 /** Hard-reset the local system to exactly match the Live Version. Destroys local changes. */
 export async function resyncFromLive(repoPath: string, token?: string): Promise<{ base: string }> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   const info = await git.branch()
   const base = baseName(info.all)
   const auth = await prepareRemoteAuth(git, token)

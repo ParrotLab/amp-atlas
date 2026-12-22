@@ -1,4 +1,4 @@
-import { simpleGit } from 'simple-git'
+import { openRepo } from './git'
 import { prepareRemoteAuth } from './gitAuth'
 import { clearStaleIndexLock } from './gitLock'
 
@@ -13,7 +13,7 @@ export interface AdoptableBranch {
 
 /** Branches the app could adopt: local + remote (origin/*), excluding main/master. */
 export async function listAdoptableBranches(repoPath: string): Promise<AdoptableBranch[]> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   const info = await git.branch(['-a'])
   const skip = new Set(['main', 'master'])
   const local = new Set<string>()
@@ -36,7 +36,7 @@ export async function listAdoptableBranches(repoPath: string): Promise<Adoptable
 
 /** Create a new draft that carries the current uncommitted working-tree changes (Flow 2). */
 export async function createDraftFromChanges(repoPath: string, draftName: string): Promise<{ branch: string }> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   await clearStaleIndexLock(repoPath)
   const branch = slugifyDraft(draftName)
   // checkoutLocalBranch keeps the dirty working tree; changes follow onto the new branch.
@@ -47,12 +47,12 @@ export async function createDraftFromChanges(repoPath: string, draftName: string
 /** Plain checkout of an existing branch (no stashing — the renderer resolves dirty state first). */
 export async function switchDraft(repoPath: string, branch: string): Promise<void> {
   await clearStaleIndexLock(repoPath)
-  await simpleGit(repoPath).checkout(branch)
+  await openRepo(repoPath).checkout(branch)
 }
 
 /** New Draft: switch to the Live Version, pull latest if possible, then branch. */
 export async function createDraftFromMain(repoPath: string, draftName: string, token?: string): Promise<{ branch: string; pulled: boolean }> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   const info = await git.branch()
   const base = info.all.includes('main') ? 'main' : info.all.includes('master') ? 'master' : 'main'
   await clearStaleIndexLock(repoPath)
@@ -76,7 +76,7 @@ export async function createDraftFromMain(repoPath: string, draftName: string, t
  * Returns whether the local base advanced.
  */
 export async function refreshMain(repoPath: string, token?: string): Promise<{ updated: boolean }> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   const info = await git.branch()
   const base = info.all.includes('main') ? 'main' : info.all.includes('master') ? 'master' : 'main'
   const before = await git.revparse([base]).catch(() => '')
@@ -107,7 +107,7 @@ export type UpdateFromLiveResult =
  * Merges cleanly when possible; on a real overlap it aborts the merge so the draft is left untouched.
  */
 export async function updateFromLive(repoPath: string, token?: string): Promise<UpdateFromLiveResult> {
-  const git = simpleGit(repoPath)
+  const git = openRepo(repoPath)
   const info = await git.branch()
   const base = info.all.includes('main') ? 'main' : info.all.includes('master') ? 'master' : 'main'
 

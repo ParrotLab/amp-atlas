@@ -1,12 +1,14 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { openRepo, setAuthor } from './git'
 import { registerAccountHandlers } from './ipc/account'
 import { registerDiagnosticsHandlers } from './ipc/diagnostics'
 import { registerDraftHandlers } from './ipc/drafts'
 import { registerFileHandlers } from './ipc/files'
 import { registerReviewHandlers } from './ipc/reviews'
 import { logError, logInfo } from './logger'
+import { tokenStore } from './tokenStore'
 import { setupAutoUpdate } from './updater'
 import { createWindow, getMainWindow } from './window'
 
@@ -25,6 +27,10 @@ app.whenReady().then(() => {
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
+  setAuthor(tokenStore().getAuthor())
+  openRepo(app.getPath('userData')).version()
+    .then((v) => logInfo('git', v.installed ? `using git ${v}` : 'git is missing'))
+    .catch((err) => logError('git', err))
   registerFileHandlers(getMainWindow)
   registerDraftHandlers()
   registerReviewHandlers()

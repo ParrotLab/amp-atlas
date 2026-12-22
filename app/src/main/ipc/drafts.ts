@@ -1,4 +1,4 @@
-import { simpleGit } from 'simple-git'
+import { openRepo } from '../git'
 import { createDraftFromMain, createDraftFromChanges, switchDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
 import { prepareRemoteAuth } from '../gitAuth'
 import { clearStaleIndexLock } from '../gitLock'
@@ -12,7 +12,7 @@ import { handleSystem } from './handle'
 export function registerDraftHandlers(): void {
   handleSystem('git:status', async (repoPath) => {
     try {
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       const isRepo = await git.checkIsRepo()
       if (!isRepo) return { ok: false, error: 'Not a git repository' }
 
@@ -40,7 +40,7 @@ export function registerDraftHandlers(): void {
 
   handleSystem('git:branches', async (repoPath) => {
     try {
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       const isRepo = await git.checkIsRepo()
       if (!isRepo) return { ok: false, error: 'Not a git repository' }
 
@@ -66,7 +66,7 @@ export function registerDraftHandlers(): void {
   // Get commits in the current branch that aren't in main (i.e. what this draft adds)
   handleSystem('git:draftChanges', async (repoPath) => {
     try {
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       const status = await git.status()
       const currentBranch = status.current
       if (!currentBranch) return { ok: false, error: 'No branch' }
@@ -105,7 +105,7 @@ export function registerDraftHandlers(): void {
 
   handleSystem('git:log', async (repoPath, maxCount: number = 20) => {
     try {
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       const isRepo = await git.checkIsRepo()
       if (!isRepo) return { ok: false, error: 'Not a git repository' }
 
@@ -127,7 +127,7 @@ export function registerDraftHandlers(): void {
   handleSystem('git:save', async (repoPath, message: string) => {
     try {
       await clearStaleIndexLock(repoPath)
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       await git.add('-A')
       const result = await git.commit(message)
       return { ok: true, summary: { changes: result.summary.changes, insertions: result.summary.insertions, deletions: result.summary.deletions } }
@@ -139,7 +139,7 @@ export function registerDraftHandlers(): void {
   // Publish = push the current branch, authenticated with the OAuth token via http.extraheader.
   handleSystem('git:publish', async (repoPath) => {
     try {
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       const branch = (await git.status()).current
       if (!branch) return { ok: false, error: 'No branch found' }
       const token = tokenStore().getToken()
@@ -208,7 +208,7 @@ export function registerDraftHandlers(): void {
 
   handleSystem('git:deleteBranch', async (repoPath, branch: string) => {
     try {
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       const status = await git.status()
 
       // Can't delete the current branch — switch to main first
@@ -229,7 +229,7 @@ export function registerDraftHandlers(): void {
 
   handleSystem('git:discard', async (repoPath) => {
     try {
-      const git = simpleGit(repoPath)
+      const git = openRepo(repoPath)
       await git.checkout(['.'])
       await git.clean('f', ['-d'])
       return { ok: true }
@@ -251,7 +251,7 @@ export function registerDraftHandlers(): void {
   // Probe what this system can do: is it a git repo, and is GitHub connected (token present)?
   handleSystem('system:capabilities', async (repoPath) => {
     let isGitRepo = false
-    try { isGitRepo = await simpleGit(repoPath).checkIsRepo() } catch { isGitRepo = false }
+    try { isGitRepo = await openRepo(repoPath).checkIsRepo() } catch { isGitRepo = false }
     return { ok: true, isGitRepo, connected: tokenStore().getToken() !== null }
   })
 }

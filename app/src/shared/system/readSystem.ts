@@ -35,6 +35,9 @@ export interface Agent {
   /** Ids of the playbooks it runs. They may not all exist. */
   playbooks: string[]
   runMode: RunMode | null
+  /** What it can use, as its file lists it. Empty when the file doesn't say. */
+  tools: string[]
+  model: string | null
 }
 
 export interface SubSystem {
@@ -162,7 +165,7 @@ export function readSystem(files: Files, config?: Pick<SystemConfig, 'subSystems
     const shared = { id, path, description: text(p.description), runMode: readRunMode(p['run-mode']) }
     if (agent) {
       learnSpellings(id, files[path], spellings)
-      agents.push({ ...shared, name: id, playbooks: names(p.skills) })
+      agents.push({ ...shared, name: id, playbooks: names(p.skills), tools: names(p.tools), model: text(p.model) || null })
       continue
     }
     learnSpellings(id, files[path], spellings)

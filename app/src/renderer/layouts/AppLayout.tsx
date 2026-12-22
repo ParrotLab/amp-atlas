@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import NewSidebar from './NewSidebar'
+import SearchEverything from './SearchEverything'
 import NamePromptModal from '../components/NamePromptModal'
 import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
@@ -29,11 +30,24 @@ export default function AppLayout() {
   const [nameDismissed, setNameDismissed] = useState(false)
   const location = useLocation()
 
+  // ⌘K searches everything. Inside a system, ⌘P still searches only its files.
+  const [searching, setSearching] = useState(false)
+  useEffect(() => {
+    if (!newLook) return
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return
+      e.preventDefault()
+      setSearching(v => !v)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [newLook])
+
   useEffect(() => { logCrumb(routeLabel(location.pathname)) }, [location.pathname])
 
   return (
     <div className="app-layout">
-      {newLook ? <NewSidebar /> : <Sidebar />}
+      {newLook ? <NewSidebar onSearch={() => setSearching(true)} /> : <Sidebar />}
       <main className="app-main">
         {!online && (
           <div className="offline-pill" role="status">
@@ -42,6 +56,7 @@ export default function AppLayout() {
         )}
         <Outlet />
       </main>
+      {newLook && searching && <SearchEverything onClose={() => setSearching(false)} />}
       <NamePromptModal
         isOpen={profile.needsName && !nameDismissed}
         onSave={(n) => profile.saveName(n)}

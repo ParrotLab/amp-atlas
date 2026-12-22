@@ -6,6 +6,9 @@ import { makeCompanyService } from '../company'
 import { getIdentity } from '../githubAuth'
 import { logError } from '../logger'
 import { tokenStore } from '../tokenStore'
+import { aboutSystem } from '../../shared/company/about'
+import { listDrafts, listProjects, listPublished } from '../work'
+import { searchText } from '../searchText'
 import { loadSystem } from '../../shared/system/loadSystem'
 import { checkFiles, type SubmitCheck } from '../../shared/drafts/submitCheck'
 import { changedFiles, findInDraft, insideOf } from '../submitCheck'
@@ -50,9 +53,25 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   handleSystem('system:read', async (folder) => {
     try {
       const settings = await company.settingsFor(folder)
-      return { ok: true, id: settings?.id ?? null, name: settings?.name ?? null, system: loadSystem(folder, settings) }
+      return { ok: true, id: settings?.id ?? null, name: settings?.name ?? null, about: settings ? aboutSystem(settings) : null, system: loadSystem(folder, settings) }
     } catch (error) {
       logError('system:read', error)
+      return { ok: false, error: plainError(error) }
+    }
+  })
+  handle('company:team', () => company.team())
+  handleSystem('system:search', async (folder, query: string) => {
+    try { return { ok: true, hits: await searchText(folder, String(query)) } } catch (error) {
+      logError('system:search', error)
+      return { ok: false, error: plainError(error) }
+    }
+  })
+  handleSystem('system:work', async (folder) => {
+    try {
+      const [projects, published, drafts] = await Promise.all([listProjects(folder), listPublished(folder), listDrafts(folder)])
+      return { ok: true, projects, published, drafts }
+    } catch (error) {
+      logError('system:work', error)
       return { ok: false, error: plainError(error) }
     }
   })

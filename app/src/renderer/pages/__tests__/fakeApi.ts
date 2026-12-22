@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
 import { readSystem } from '../../../shared/system/readSystem'
+import type { CompanyTeam, SystemAbout } from '../../../shared/company/about'
+import type { LocalDraft, Project, Published } from '../../../shared/work/work'
 import type { SubmitCheck } from '../../../shared/drafts/submitCheck'
 import type { Clash, ClashChoice, LiveUpdate } from '../../../shared/drafts/liveUpdate'
 
@@ -188,6 +190,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     prStatus: vi.fn(async (): Promise<Record<string, unknown>> => world.pr
       ? { ok: true, hasPR: true, pr: { ...world.pr, url: 'https://github.com/demo/system/pull/7', changesRequestedBy: [], reviewDetails: [] } }
       : { ok: true, hasPR: false }),
+    listPRs: vi.fn(async (_root: string): Promise<{ ok: boolean; prs: unknown[] }> => ({ ok: true, prs: [] })),
     checkMerged: vi.fn(async () => world.merged ? { ok: true, merged: true, branch: world.merged } : { ok: true, merged: false }),
     draftChanges: vi.fn(async () => ({ ok: true, commits: [], filesChanged: [] })),
     listAdoptableBranches: vi.fn(async () => ({
@@ -257,7 +260,14 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     },
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
     auth: { identity: vi.fn(async () => ({ identity: { login: 'casey', name: 'Casey Lin', avatarUrl: '' } })) },
-    system: { read: vi.fn(async (folder: string) => ({ ok: true, id: null, name: null, system: readSystem(filesAt(folder)) })), standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), submitCheck: vi.fn(async (folder: string): Promise<{ ok: boolean; error?: string; check?: SubmitCheck }> => ({ ok: true, check: { files: Object.entries(filesAt(folder)).filter(([f, text]) => world.branches.main[f] !== text).map(([path]) => ({ path, change: path in world.branches.main ? 'changed' as const : 'added' as const })), plan: null, checks: [], found: [] } })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
+    system: {
+      read: vi.fn(async (folder: string) => ({ ok: true, id: null, name: null, about: null as SystemAbout | null, system: readSystem(filesAt(folder)) })),
+      search: vi.fn(async (folder: string, query: string) => ({
+        ok: true, hits: Object.entries(filesAt(folder)).flatMap(([path, text]) => text.toLowerCase().includes(query.toLowerCase()) ? [{ path, line: text.trim() }] : []),
+      })),
+      work: vi.fn(async (_folder: string): Promise<{ ok: boolean; projects: Project[]; published: Published[]; drafts: LocalDraft[] }> => ({ ok: true, projects: [], published: [], drafts: [] })),
+      standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), submitCheck: vi.fn(async (folder: string): Promise<{ ok: boolean; error?: string; check?: SubmitCheck }> => ({ ok: true, check: { files: Object.entries(filesAt(folder)).filter(([f, text]) => world.branches.main[f] !== text).map(([path]) => ({ path, change: path in world.branches.main ? 'changed' as const : 'added' as const })), plan: null, checks: [], found: [] } })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
+    company: { team: vi.fn(async (): Promise<CompanyTeam | null> => null) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },
     diagnostics: { log: vi.fn() },
   }

@@ -200,16 +200,18 @@ export async function createPR(repoPath: string, title: string, body: string, re
 export async function listPRs(repoPath: string) {
   const { owner, repo } = await ownerRepo(repoPath)
   const skipApproval = canSkipApproval(repoPath)
-  const prs = await gh(`/repos/${owner}/${repo}/pulls?state=open&per_page=20`) as Array<{ number: number; title: string; state: string; draft?: boolean; user: { login: string }; created_at: string; head: { ref: string }; html_url: string; body: string | null; requested_reviewers: { login: string }[] | null }>
+  const prs = await gh(`/repos/${owner}/${repo}/pulls?state=open&per_page=20`) as Array<{ number: number; title: string; state: string; draft?: boolean; user: { login: string }; created_at: string; updated_at: string; head: { ref: string }; html_url: string; body: string | null; requested_reviewers: { login: string }[] | null }>
   return Promise.all(prs.map(async p => {
-    const [detail, reviews] = await Promise.all([
+    const [detail, files, reviews] = await Promise.all([
       gh(`/repos/${owner}/${repo}/pulls/${p.number}`) as Promise<{ additions: number; deletions: number; changed_files: number }>,
+      gh(`/repos/${owner}/${repo}/pulls/${p.number}/files?per_page=100`).catch(() => []) as Promise<{ filename: string }[]>,
       gh(`/repos/${owner}/${repo}/pulls/${p.number}/reviews`) as Promise<{ state: string; user: { login: string }; submitted_at?: string }[]>,
     ])
     const review = reviewSummary(reviews, (p.requested_reviewers ?? []).map(u => u.login))
     return {
       number: p.number, title: p.title, state: p.state.toUpperCase(),
-      author: { login: p.user.login, name: p.user.login }, createdAt: p.created_at,
+      author: { login: p.user.login, name: p.user.login }, createdAt: p.created_at, updatedAt: p.updated_at,
+      draft: !!p.draft, files: files.map(f => f.filename),
       headRefName: p.head.ref,
       reviewState: review.state, approvedBy: review.approvedBy, changesRequestedBy: review.changesRequestedBy,
       reviewDetails: await buildReviewDetails(reviews, review),

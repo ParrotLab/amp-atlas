@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { stampUpdated } from '../../shared/system/updated'
 import CommandPalette from '../components/CommandPalette'
 import ConfirmModal from '../components/ConfirmModal'
@@ -66,7 +66,10 @@ export default function SystemOverview() {
   const online = useOnline()
   const confirm = useConfirm()
   const status = useDraftStatus(systemId, version)
-  const tabs = useTabs(systemId, rootPath, status.branch)
+  const [params, setParams] = useSearchParams()
+  const wantedFile = params.get('open')
+  const wanted = useMemo(() => wantedFile ? { path: wantedFile, done: () => setParams({}, { replace: true }) } : null, [wantedFile, setParams])
+  const tabs = useTabs(systemId, rootPath, status.branch, wanted)
   const drafts = useDraftActions({
     systemId, version, status, tabs, ask: confirm.ask, flush: () => doc.flush(), resetTree: () => setTreeKey(k => k + 1),
   })
@@ -103,6 +106,7 @@ export default function SystemOverview() {
   useFocusMode(focusMode, () => setFocusMode(false))
   useShortcuts({
     editing: !isMain,
+    everywhere: newLook,
     onSearch: () => { if (rootPath) setShowSearch(v => !v) },
     onSave: () => { if (status.isDirty && caps.isGitRepo) void drafts.save() },
     onSubmit: () => setDialog('submit'),

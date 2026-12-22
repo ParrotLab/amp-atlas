@@ -1,6 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { loadCompany } from '../shared/company/loadCompany'
+import { teamFor, type CompanyTeam } from '../shared/company/about'
 import { membershipOf, type CompanyStatus, type Membership, type SyncProgress } from '../shared/company/membership'
 import { readCompany, type Files } from '../shared/company/readCompany'
 import type { SystemConfig } from '../shared/company/schema'
@@ -208,8 +209,17 @@ export function makeCompanyService(deps: CompanyDeps) {
     return standards
   }
 
+  /** Who this person works with and what needs approval, from the settings on this computer. */
+  const team = (): CompanyTeam | null => {
+    const joined = readJoined()
+    if (!joined) return null
+    const { company } = loadCompany(folderFor(deps.home, joined.repo), lastGoodFile)
+    return company ? teamFor(company, joined.login) : null
+  }
+
   return {
     status,
+    team,
     settingsFor,
     standardsFor,
     reviewPlanFor,

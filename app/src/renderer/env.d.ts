@@ -109,7 +109,7 @@ interface ElectronAPI {
     discard: (repoPath: string) => Promise<{ ok: boolean; error?: string }>
     prStatus: (repoPath: string) => Promise<{ ok: boolean; hasPR: boolean; unknown?: boolean; pr?: { number: number; title: string; url: string; state: string; draft: boolean; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; requestedReviewers: string[]; reviewers: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; body: string } }>
     checkMerged: (repoPath: string) => Promise<{ ok: boolean; merged: boolean; branch?: string }>
-    listPRs: (repoPath: string) => Promise<{ ok: boolean; prs: Array<{ number: number; title: string; state: string; author: { login: string; name: string }; createdAt: string; headRefName: string; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; url: string; additions: number; deletions: number; changedFiles: number; body: string; requestedReviewers: string[]; reviewers: string[] }> }>
+    listPRs: (repoPath: string) => Promise<{ ok: boolean; prs: Array<{ number: number; title: string; state: string; author: { login: string; name: string }; createdAt: string; updatedAt: string; draft: boolean; files: string[]; headRefName: string; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; url: string; additions: number; deletions: number; changedFiles: number; body: string; requestedReviewers: string[]; reviewers: string[] }> }>
     prDiff: (repoPath: string, prNumber: number) => Promise<{ ok: boolean; files: string[]; error?: string }>
     fileWatchers: (repoPath: string, relPath: string) => Promise<{
       ok: boolean
@@ -143,7 +143,11 @@ interface ElectronAPI {
     adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>
     forgetFolder: (path: string) => Promise<{ ok: boolean }>
     /** What's in a system: its sub-systems, playbooks and agents. `name` comes from the company's settings. */
-    read: (folder: string) => Promise<{ ok: boolean; error?: string; id?: string | null; name?: string | null; system?: import('../shared/system/readSystem').System }>
+    read: (folder: string) => Promise<{ ok: boolean; error?: string; id?: string | null; name?: string | null; about?: import('../shared/company/about').SystemAbout | null; system?: import('../shared/system/readSystem').System }>
+    /** Words inside a system's documents. */
+    search: (folder: string, query: string) => Promise<{ ok: boolean; error?: string; hits?: { path: string; line: string }[] }>
+    /** Its projects, the drafts on this computer, and what was published in the last 30 days. */
+    work: (folder: string) => Promise<{ ok: boolean; error?: string; projects?: import('../shared/work/work').Project[]; published?: import('../shared/work/work').Published[]; drafts?: import('../shared/work/work').LocalDraft[] }>
     /** What a draft changes, who has to approve it, and anything to look at before it's sent. */
     submitCheck: (folder: string) => Promise<{ ok: boolean; error?: string; check?: import('../shared/drafts/submitCheck').SubmitCheck }>
     /** The company's own starting points for new files, if it has any. */
@@ -166,6 +170,8 @@ interface ElectronAPI {
   }
   company: {
     status: () => Promise<import('../shared/company/membership').CompanyStatus>
+    /** Who this person works with, and what needs approval. */
+    team: () => Promise<import('../shared/company/about').CompanyTeam | null>
     join: (repo: string) => Promise<boolean>
     /** Folders already added to Atlas are used as they are, so nobody ends up with two copies. */
     sync: (addedFolders: string[]) => Promise<

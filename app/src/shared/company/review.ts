@@ -47,7 +47,7 @@ export function matches(pattern: string, path: string): boolean {
 }
 
 /** The sub-system a file belongs to, going by where it is. Null for files the whole system shares. */
-export function subSystemOf(path: string, contents: System, config: SystemConfig): string | null {
+export function subSystemOf(path: string, contents: System, config: { subSystems: Pick<SystemConfig['subSystems'][number], 'id' | 'name' | 'alsoCalled'>[] }): string | null {
   const ids = config.subSystems.map((s) => s.id)
   const [top, second = '', third = ''] = path.split('/')
   const known = (name: string): string | null => {

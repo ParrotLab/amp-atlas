@@ -3,9 +3,12 @@ import type { Tab } from '../components/TabBar'
 import { getStoredTabs, setStoredTabs, StoredTab } from '../utils/tabStore'
 
 /** The open files of one system: which tabs there are, which is showing, and remembering both per draft. */
-export function useTabs(systemId: string | undefined, rootPath: string, branch: string) {
+export function useTabs(systemId: string | undefined, rootPath: string, branch: string, wanted: { path: string; done: () => void } | null = null) {
   const [tabs, setTabs] = useState<Tab[]>([])
   const [selectedFile, setSelectedFile] = useState<string>()
+
+  /** The folder whose tabs are back from last time. */
+  const [restored, setRestored] = useState('')
 
   const open = useCallback((path: string) => {
     setSelectedFile(path)
@@ -109,9 +112,18 @@ export function useTabs(systemId: string | undefined, rootPath: string, branch: 
       const st = await window.api.git.status(rootPath)
       const cur = (st.ok && st.status ? st.status.current : '') || 'main'
       if (!cancelled) await restore(cur)
+      if (!cancelled) setRestored(rootPath)
     })()
     return () => { cancelled = true }
   }, [systemId, rootPath, restore])
+
+  // A link to one file, opened beside the tabs from last time. It may not exist in the open draft.
+  const { path: wantedPath, done } = wanted ?? {}
+  useEffect(() => {
+    if (!wantedPath || !rootPath || restored !== rootPath) return
+    const path = `${rootPath}/${wantedPath}`
+    void window.api.fs.stat(path).then(s => { if (s.ok) open(path); done?.() })
+  }, [wantedPath, done, rootPath, restored, open])
 
   return { tabs, selectedFile, open, select: setSelectedFile, close, closeDeleted, clear, reorder, repoint, reloadSelected, remember, carryTo, restore }
 }

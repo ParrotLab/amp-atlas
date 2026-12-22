@@ -59,12 +59,19 @@ const systemFile = z.strictObject({
     'also-called': z.array(text).default([]),
   })).default([]),
   /** Where this system's own numbers can be read. Left out until it has some. */
-  results: z.strictObject({ url: secureUrl.optional(), file: file.optional() })
+  results: z.strictObject({
+    url: secureUrl.optional(),
+    file: file.optional(),
+    /** After this many hours a number is shown as old. */
+    'old-after-hours': whole.min(1, { error: 'should be at least 1' }).default(48),
+  })
     .refine((r) => !!r.url !== !!r.file, { error: 'needs either a url or a file, not both' }).optional(),
   kpis: z.array(z.strictObject({
     metric: id,
     name: text,
     'sub-system': id.optional(),
+    /** Left out when the sub-system's manager owns it. */
+    owner: login.optional(),
     target: z.number().optional(),
     unit: z.enum(['number', 'percent', 'dollars', 'hours']).default('number'),
     better: z.enum(['higher', 'lower']).default('higher'),

@@ -4,6 +4,8 @@ interface Shortcuts {
   onSearch: () => void
   onSave: () => void
   onSubmit: () => void
+  /** The new look searches every system with ⌘K, so there only ⌘P searches this one's files. */
+  everywhere: boolean
   /** Off on the read-only Live Version, where there is nothing to save or submit. */
   editing: boolean
 }
@@ -16,9 +18,9 @@ export function useShortcuts(shortcuts: Shortcuts) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return
-      const { onSearch, onSave, onSubmit, editing } = latest.current
+      const { onSearch, onSave, onSubmit, editing, everywhere } = latest.current
       const key = e.key.toLowerCase()
-      const run = key === 'k' || key === 'p' ? onSearch
+      const run = key === 'p' || (key === 'k' && !everywhere) ? onSearch
         : editing && key === 's' ? onSave
         : editing && key === 'enter' ? onSubmit
         : null

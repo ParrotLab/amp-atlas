@@ -108,6 +108,7 @@ export function readCompany(files: Files): CompanyResult {
       if (kpi.subSystem && !subs.includes(kpi.subSystem)) {
         error(file, locate(['kpis', n, 'sub-system']), `${system.name} has no sub-system called “${kpi.subSystem}”.${guess(kpi.subSystem, subs)}`)
       }
+      if (kpi.owner) needPerson(kpi.owner, file, locate(['kpis', n, 'owner']))
       if (metrics.has(kpi.metric)) error(file, locate(['kpis', n, 'metric']), `“${kpi.metric}” is here twice. Keep one.`)
       metrics.add(kpi.metric)
     })

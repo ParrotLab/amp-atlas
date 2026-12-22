@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import mark from '../assets/logos/amp-mark-color.png'
-import { GearIcon, HomeIcon, iconMap, LayersIcon, MailIcon } from '../components/SystemIcons'
+import { GearIcon, HomeIcon, iconMap, LayersIcon, MailIcon, SearchIcon } from '../components/SystemIcons'
 import { useReviewCount, useSystems } from '../hooks/useNavigationData'
 import { useProfile } from '../hooks/useProfile'
 import { PersonShape } from '../ui/Shapes'
 import './NewSidebar.css'
+import './SearchEverything.css'
 
 function Item({ to, icon, count, children }: { to: string; icon: ReactNode; count?: number; children: ReactNode }) {
   return (
@@ -18,7 +19,7 @@ function Item({ to, icon, count, children }: { to: string; icon: ReactNode; coun
 }
 
 /** The v2 sidebar. Company map, Operations, People & agents and Work join it as those pages are built. */
-export default function NewSidebar() {
+export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
   const systems = useSystems()
   const profile = useProfile()
   const reviewCount = useReviewCount(profile.login)
@@ -27,6 +28,7 @@ export default function NewSidebar() {
     // Keeps the "sidebar" class so focus mode hides it like the current one.
     <aside className="sidebar rail no-select">
       <div className="rail-logo"><img src={mark} alt="" />AMP Atlas</div>
+      <button type="button" className="rail-search" onClick={onSearch}><SearchIcon size={15} /><span>Search</span><kbd aria-hidden="true">⌘K</kbd></button>
 
       <nav className="rail-nav" aria-label="Main">
         <Item to="/" icon={<HomeIcon size={18} />}>Home</Item>

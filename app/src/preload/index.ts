@@ -77,6 +77,8 @@ const api = {
     adoptFolders: (paths: string[]) => ipcRenderer.invoke('system:adoptFolders', paths),
     forgetFolder: (path: string) => ipcRenderer.invoke('system:forgetFolder', path),
     read: (folder: string) => ipcRenderer.invoke('system:read', folder),
+    search: (folder: string, query: string) => ipcRenderer.invoke('system:search', folder, query),
+    work: (folder: string) => ipcRenderer.invoke('system:work', folder),
     submitCheck: (folder: string) => ipcRenderer.invoke('system:submitCheck', folder),
     standards: (folder: string) => ipcRenderer.invoke('system:standards', folder),
     capabilities: (repoPath: string) => ipcRenderer.invoke('system:capabilities', repoPath),
@@ -95,6 +97,7 @@ const api = {
   },
   company: {
     status: () => ipcRenderer.invoke('company:status'),
+    team: () => ipcRenderer.invoke('company:team'),
     join: (repo: string) => ipcRenderer.invoke('company:join', repo),
     sync: (addedFolders: string[]) => ipcRenderer.invoke('company:sync', addedFolders),
     showFolder: () => ipcRenderer.invoke('company:showFolder'),

@@ -27,7 +27,13 @@ npm install
 npm run dev        # launches the app with hot reload
 ```
 
-Run the test suite before and after your change:
+Before you open a pull request, run every check with one command:
+
+```bash
+npm run check      # types, lint, tests and a production build
+```
+
+While you work, you can run the tests on their own:
 
 ```bash
 npm test           # vitest, single run
@@ -52,7 +58,7 @@ Build a production bundle with `npm run build`. The repo layout and tech stack a
 1. Keep each PR focused on one thing.
 2. Fill out the PR template — it's short, and it tells the reviewer what to look at.
 3. Link the issue it closes (`Closes #123`).
-4. Make sure `npm test` passes and add tests for new behavior where it makes sense.
+4. Make sure `npm run check` passes and add tests for new behavior where it makes sense.
 5. Update docs if your change affects how people use Atlas.
 
 ## A design principle to keep in mind

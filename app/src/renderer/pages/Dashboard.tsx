@@ -115,8 +115,8 @@ export default function Dashboard() {
               // Only an OPEN PR is "in review". A closed-not-merged PR reverts the draft
               // to a plain Draft (the review ended without publishing).
               if (prResult.ok && prResult.hasPR && prResult.pr?.state === 'OPEN') {
-                variant = reviewVariant(prResult.pr?.reviewDecision)
-                label = reviewLabel(prResult.pr?.reviewDecision)
+                variant = reviewVariant(prResult.pr?.reviewState)
+                label = reviewLabel(prResult.pr?.reviewState)
               }
             } catch { /* ignore */ }
           }

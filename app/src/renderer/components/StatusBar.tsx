@@ -94,7 +94,7 @@ export default function StatusBar({
       : <Badge variant={reviewVariant(prStatus?.reviewState)}>{reviewLabel(prStatus?.reviewState)}</Badge>
   )
 
-  const doPublish = () => { canUseGitHub ? onPublish() : onNeedGitHub?.() }
+  const doPublish = () => { if (canUseGitHub) onPublish(); else onNeedGitHub?.() }
   const doDiscard = () => {
     if (!canUseGit) { onNeedGit?.(); return }
     onDiscard() // confirmation handled by the in-app ConfirmModal in SystemOverview

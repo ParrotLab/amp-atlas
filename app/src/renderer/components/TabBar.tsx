@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { displayName } from '../utils/naming'
 import './TabBar.css'
 
@@ -14,9 +14,11 @@ interface TabBarProps {
   onTabClick: (path: string) => void
   onTabClose: (path: string) => void
   onReorder: (fromPath: string, toIndex: number) => void
+  /** Always first, and can't be closed or moved. */
+  pinned?: { id: string; name: string; icon: ReactNode; active: boolean; onClick: () => void }[]
 }
 
-export default function TabBar({ tabs, activeTab, onTabClick, onTabClose, onReorder }: TabBarProps) {
+export default function TabBar({ tabs, activeTab, onTabClick, onTabClose, onReorder, pinned = [] }: TabBarProps) {
   const [dragPath, setDragPath] = useState<string | null>(null)
   const [dropAt, setDropAt] = useState<{ index: number; after: boolean } | null>(null)
   const activeTabRef = useRef<HTMLDivElement>(null)
@@ -40,6 +42,9 @@ export default function TabBar({ tabs, activeTab, onTabClick, onTabClose, onReor
         onDragOver={e => { if (dragPath) e.preventDefault() }}
         onDrop={finishDrop}
       >
+        {pinned.map(p => (
+          <button key={p.id} type="button" className={`tab pinned${p.active ? ' active' : ''}`} aria-current={p.active ? 'page' : undefined} onClick={p.onClick}>{p.icon}{p.name}</button>
+        ))}
         {tabs.map((tab, i) => {
           const indicator = dropAt && dropAt.index === i ? (dropAt.after ? ' drop-after' : ' drop-before') : ''
           return (

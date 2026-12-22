@@ -138,7 +138,7 @@ export default function CompanyMap() {
       {!whole ? <p className="map-wait" role="status">Loading…</p>
         : !whole.systems.length ? <p className="map-wait">There are no systems to show yet.</p>
         : asList ? <MapList systems={system ? [system] : whole.systems} />
-        : system ? <FocusMap key={`${system.id} ${params.get('show') ?? ''}`} system={system} people={whole.people} show={params.get('show') ?? undefined} />
+        : system ? <FocusMap headed key={`${system.id} ${params.get('show') ?? ''}`} system={system} people={whole.people} show={params.get('show') ?? undefined} />
         : <Rings whole={whole} company={company} />}
     </div>
   )

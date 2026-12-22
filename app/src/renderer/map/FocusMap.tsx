@@ -16,16 +16,28 @@ interface FocusMapProps {
   people: CompanyPerson[]
   /** Start zoomed in on this sub-system. */
   show?: string
+  /** The file someone has open, to point out where it is. */
+  openFile?: string
+  /** The page's heading sits over the map, so leave room for it. */
+  headed?: boolean
   /** Show nothing but this sub-system. */
   only?: string
 }
 
 /** One system as a tree that reads outward from the middle. Choosing a sub-system zooms in on it. */
-export default function FocusMap({ system, people, show: startOn, only }: FocusMapProps) {
+export default function FocusMap({ system, people, show: startOn, openFile, headed, only }: FocusMapProps) {
   const navigate = useNavigate()
   const [show, setShow] = useState({ agents: true, playbooks: true, sops: true })
   const [closed, setClosed] = useState<string[]>([])
-  const [selected, setSelected] = useState<string | null>(startOn ? `u ${system.id} ${startOn}` : null)
+  const [selected, setSelected] = useState<string | null>(() => {
+    if (startOn) return `u ${system.id} ${startOn}`
+    const { playbooks, agents } = system.contents
+    const playbook = playbooks.find(p => p.path === openFile)
+    const agent = agents.find(a => a.path === openFile)
+    return playbook ? `p ${system.id} ${playbook.id}` : agent ? `a ${system.id} ${agent.id}` : null
+  })
+  // The open file is only pointed out. Its card would cover the map before anyone asked for it.
+  const [chosen, setChosen] = useState(!!startOn)
   const nodes = useMemo(() => layOutSystem(system, { show, closed, only }), [system, show, closed, only])
   const node = nodes.find(n => n.key === selected)
   const subs = system.contents.subSystems
@@ -71,10 +83,10 @@ export default function FocusMap({ system, people, show: startOn, only }: FocusM
     <>
       <MapCanvas
         label={`Map of ${only ? nodes[0]?.name ?? system.name : system.name}`}
-        room={only ? undefined : { top: 90, bottom: 70 }}
+        room={only ? undefined : { top: headed ? 90 : 0, bottom: 70 }}
         nodes={nodes} bounds={bounds} zoomTo={zoomTo} selected={selected} draw={draw} line={line}
         describe={n => n.kind === 'sub-system' ? [n.name, 'sub-system', count(howMany(n), 'playbook'), inWords(system, n.id)].filter(Boolean).join(', ') : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
-        onSelect={n => setSelected(n?.key ?? null)}
+        onSelect={n => { setChosen(true); setSelected(n?.key ?? null) }}
         onOpen={n => { const to = pageOf(n, system); if (to && n.kind !== 'system') void navigate(to) }}
         tools={
           <>
@@ -85,7 +97,7 @@ export default function FocusMap({ system, people, show: startOn, only }: FocusM
           </>
         }
       />
-      {node && !(only && node.kind === 'sub-system') && <MapCard node={node} system={system} people={people} focused onClose={() => setSelected(null)} />}
+      {node && chosen && !(only && node.kind === 'sub-system') && <MapCard node={node} system={system} people={people} focused onClose={() => setSelected(null)} />}
     </>
   )
 }

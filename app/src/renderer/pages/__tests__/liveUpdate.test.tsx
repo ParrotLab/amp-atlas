@@ -181,6 +181,7 @@ describe('choosing between two versions', () => {
   it('opens from submit, without sending anything to GitHub', async () => {
     await open(f => {
       f.world.unpublished.add(DRAFT)
+      f.world.branches[DRAFT]['readmes/guide.md'] = '# Mine\n'
       f.world.clash = { live: 'l1', draft: 'd1', files: [clashFile()] }
       f.api.git.updateFromLive.mockResolvedValue({ ok: false, files: ['readmes/guide.md'] })
     })
@@ -188,7 +189,7 @@ describe('choosing between two versions', () => {
     fireEvent.keyDown(window, { key: 'Enter', metaKey: true })
     await waitFor(() => expect(document.querySelector('.modal')).toBeTruthy())
     const modal = within(document.querySelector<HTMLElement>('.modal')!)
-    await userEvent.click(await modal.findByRole('button', { name: /@riley/ }))
+    await waitFor(() => expect(modal.getByRole<HTMLButtonElement>('button', { name: 'Submit for review' }).disabled).toBe(false))
     await userEvent.click(modal.getByRole('button', { name: 'Submit for review' }))
     await screen.findByText('Two people changed the same part')
     expect(fake.api.git.publish).not.toHaveBeenCalled()

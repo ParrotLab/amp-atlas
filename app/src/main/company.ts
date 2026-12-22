@@ -4,6 +4,8 @@ import { loadCompany } from '../shared/company/loadCompany'
 import { membershipOf, type CompanyStatus, type Membership, type SyncProgress } from '../shared/company/membership'
 import { readCompany, type Files } from '../shared/company/readCompany'
 import type { SystemConfig } from '../shared/company/schema'
+import { planReview, type ReviewPlan } from '../shared/company/review'
+import { loadSystem } from '../shared/system/loadSystem'
 import { STANDARDS, type Standards } from '../shared/company/standards'
 import { explainFailure, folderFor, isCopyOf, isFrom, keepCopy } from './systemCopies'
 import { logError, logInfo } from './logger'
@@ -185,6 +187,15 @@ export function makeCompanyService(deps: CompanyDeps) {
     return undefined
   }
 
+  /** Who has to approve changes to these files. Null when the company's settings don't cover this folder. */
+  const reviewPlanFor = async (folder: string, files: string[]): Promise<ReviewPlan | null> => {
+    const joined = readJoined()
+    const system = await settingsFor(folder)
+    if (!joined || !system) return null
+    const { company } = loadCompany(folderFor(deps.home, joined.repo), lastGoodFile)
+    return company && planReview(company, system, loadSystem(folder, system), joined.login, files)
+  }
+
   /** The company's own starting points for new files. Links are skipped, as in the rest of its settings. */
   const standardsFor = async (folder: string): Promise<Standards> => {
     const joined = readJoined()
@@ -201,6 +212,7 @@ export function makeCompanyService(deps: CompanyDeps) {
     status,
     settingsFor,
     standardsFor,
+    reviewPlanFor,
     join: joinCompany,
     /** Download what's missing, update the rest, and fix copies that no longer work. One at a time. */
     sync: (addedFolders: string[], report: (progress: SyncProgress) => void): Promise<SyncResult> => {

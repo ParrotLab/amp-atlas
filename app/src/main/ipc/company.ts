@@ -7,6 +7,8 @@ import { getIdentity } from '../githubAuth'
 import { logError } from '../logger'
 import { tokenStore } from '../tokenStore'
 import { loadSystem } from '../../shared/system/loadSystem'
+import { checkFiles, type SubmitCheck } from '../../shared/drafts/submitCheck'
+import { changedFiles, findInDraft, insideOf } from '../submitCheck'
 import { plainError } from '../plainError'
 import { handle, handleSystem } from './handle'
 
@@ -57,6 +59,22 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   handleSystem('system:standards', async (folder) => {
     try { return { ok: true, standards: await company.standardsFor(folder) } } catch (error) {
       logError('system:standards', error)
+      return { ok: false, error: plainError(error) }
+    }
+  })
+  handleSystem('system:submitCheck', async (folder) => {
+    try {
+      const files = await changedFiles(folder)
+      const { read, exists } = insideOf(folder)
+      const check: SubmitCheck = {
+        files,
+        plan: await company.reviewPlanFor(folder, files.map((f) => f.path)),
+        checks: checkFiles(files, read, exists),
+        found: await findInDraft(folder),
+      }
+      return { ok: true, check }
+    } catch (error) {
+      logError('system:submitCheck', error)
       return { ok: false, error: plainError(error) }
     }
   })

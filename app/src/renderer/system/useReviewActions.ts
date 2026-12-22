@@ -95,7 +95,7 @@ export function useReviewActions({ systemId, version, status, tabs, onClash }: O
 
     const pushResult = await window.api.git.publish(rootPath)
     if (!pushResult.ok) {
-      showToast("Couldn't submit — check your connection.", {
+      showToast(version.ownFolders && pushResult.error ? pushResult.error : "Couldn't submit — check your connection.", {
         label: 'Retry',
         onClick: () => { void submit(title, description, reviewers) },
       })

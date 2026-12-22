@@ -16,6 +16,7 @@ import { logError } from '../logger'
 import { hasUnpublishedWork, resyncFromLive } from '../resync'
 import { tokenStore } from '../tokenStore'
 import { safeBranch } from '../trust'
+import { makeSafeToSend } from '../submitCheck'
 import { handleSystem } from './handle'
 import { plainError } from '../plainError'
 
@@ -213,6 +214,7 @@ export function registerDraftHandlers(): void {
       if (!branch) return { ok: false, error: 'Open a draft first.' }
       const token = tokenStore().getToken()
       if (!token) return { ok: false, error: 'You’re signed out. Sign in again from Settings.' }
+      await makeSafeToSend(repoPath, branch)
       const auth = await prepareRemoteAuth(git, token)
       await git.raw([...auth, 'push', 'origin', branch, '--set-upstream'])
       return { ok: true }

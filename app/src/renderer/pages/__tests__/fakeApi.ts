@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import { readSystem } from '../../../shared/system/readSystem'
+import type { SubmitCheck } from '../../../shared/drafts/submitCheck'
 import type { Clash, ClashChoice, LiveUpdate } from '../../../shared/drafts/liveUpdate'
 
 /**
@@ -256,7 +257,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     },
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
     auth: { identity: vi.fn(async () => ({ identity: { login: 'casey', name: 'Casey Lin', avatarUrl: '' } })) },
-    system: { read: vi.fn(async (folder: string) => ({ ok: true, id: null, name: null, system: readSystem(filesAt(folder)) })), standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
+    system: { read: vi.fn(async (folder: string) => ({ ok: true, id: null, name: null, system: readSystem(filesAt(folder)) })), standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), submitCheck: vi.fn(async (folder: string): Promise<{ ok: boolean; error?: string; check?: SubmitCheck }> => ({ ok: true, check: { files: Object.entries(filesAt(folder)).filter(([f, text]) => world.branches.main[f] !== text).map(([path]) => ({ path, change: path in world.branches.main ? 'changed' as const : 'added' as const })), plan: null, checks: [], found: [] } })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },
     diagnostics: { log: vi.fn() },
   }

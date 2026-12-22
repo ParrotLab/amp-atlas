@@ -77,6 +77,7 @@ export default function SystemOverview() {
 
   const { isMain, caps, changes } = status
   const { selectedFile } = tabs
+  const draftTitle = status.activeDrafts.find(d => d.branch === status.branch)?.title ?? humanize(status.branch)
   const profile = useProfile()
   const stamp = useCallback((data: Record<string, unknown>) => newLook ? stampUpdated(data, profile.name) : data, [newLook, profile.name])
   const doc = useFileDocument(selectedFile, isMain, stamp)
@@ -153,7 +154,7 @@ export default function SystemOverview() {
   if (choosing) return (
     <ChooseVersion
       folder={rootPath}
-      draftName={status.activeDrafts.find(d => d.branch === status.branch)?.title ?? humanize(status.branch)}
+      draftName={draftTitle}
       systemName={system?.name ?? ''}
       doneMessage={status.prStatus.hasPR && status.prStatus.state === 'OPEN' && !status.prStatus.draft
         ? 'Your draft is up to date. Choose “Add to review” to send the update.'
@@ -316,7 +317,7 @@ export default function SystemOverview() {
         <NewItemDialog
           start={newItem.asking}
           contents={contents}
-          draftName={isMain ? undefined : status.activeDrafts.find(d => d.branch === status.branch)?.title ?? humanize(status.branch)}
+          draftName={isMain ? undefined : draftTitle}
           onCreate={newItem.create}
           onClose={newItem.close}
         />
@@ -329,6 +330,10 @@ export default function SystemOverview() {
         status={status}
         drafts={drafts}
         review={review}
+        system={contents?.system}
+        draftName={draftTitle}
+        flush={() => doc.flush()}
+        onOpenFile={path => tabs.open(`${rootPath}/${path}`)}
       />
       <CommandPalette isOpen={showSearch} rootPath={rootPath} onClose={() => setShowSearch(false)} onSelect={tabs.open} />
       <ConfirmModal

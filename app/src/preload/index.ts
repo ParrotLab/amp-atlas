@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { NewSystem } from '../shared/company/newSystem'
 import type { SyncProgress } from '../shared/company/membership'
 import type { ClashChoice } from '../shared/drafts/liveUpdate'
 
@@ -101,6 +102,9 @@ const api = {
     join: (repo: string) => ipcRenderer.invoke('company:join', repo),
     sync: (addedFolders: string[]) => ipcRenderer.invoke('company:sync', addedFolders),
     showFolder: () => ipcRenderer.invoke('company:showFolder'),
+    repos: () => ipcRenderer.invoke('company:repos'),
+    look: (repo: string) => ipcRenderer.invoke('company:look', repo),
+    addSystem: (system: NewSystem) => ipcRenderer.invoke('company:addSystem', system),
     onProgress: (cb: (progress: SyncProgress) => void) => {
       const handler = (_e: unknown, progress: SyncProgress) => cb(progress)
       ipcRenderer.on('company:progress', handler)

@@ -4,13 +4,14 @@ import { loadCompany } from '../shared/company/loadCompany'
 import { metricsFor, type SystemMetrics } from '../shared/metrics'
 import { teamFor, type CompanyTeam } from '../shared/company/about'
 import { membershipOf, type CompanyStatus, type Membership, type SyncProgress } from '../shared/company/membership'
-import { readCompany, type Files } from '../shared/company/readCompany'
-import type { SystemConfig } from '../shared/company/schema'
+import { findPerson, readCompany, type Files } from '../shared/company/readCompany'
+import type { Company, SystemConfig } from '../shared/company/schema'
 import { planReview, type ReviewPlan } from '../shared/company/review'
 import { loadSystem } from '../shared/system/loadSystem'
 import { STANDARDS, type Standards } from '../shared/company/standards'
 import { explainFailure, folderFor, isCopyOf, isFrom, keepCopy } from './systemCopies'
 import { logError, logInfo } from './logger'
+import { PlainError } from './plainError'
 
 /** Every company keeps its settings in a private repo with this name. */
 export const SETTINGS_REPO = 'company_system'
@@ -227,8 +228,20 @@ export function makeCompanyService(deps: CompanyDeps) {
     return company ? metricsFor(company, system.id, joined.login, []) : null
   }
 
+  /** The company as its admin sees it. GitHub has the last word on what they can change. */
+  const admin = async (): Promise<{ repo: string; company: Company }> => {
+    const joined = readJoined()
+    const login = await deps.login()
+    const company = joined && login && same(joined.login, login) && loadCompany(folderFor(deps.home, joined.repo), lastGoodFile).company
+    if (!company) throw new PlainError('Atlas can’t find your company’s settings. Update from Settings, then try again.')
+    if (findPerson(company.people, login)?.role !== 'admin') throw new PlainError('Only an admin can do this.')
+    return { repo: joined.repo, company }
+  }
+
   return {
     status,
+    admin,
+    fetchSettings,
     team,
     metrics,
     settingsFor,

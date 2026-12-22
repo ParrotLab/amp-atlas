@@ -1,0 +1,18 @@
+version: 1
+
+# goes-to is manager, owner, admins, or one person's GitHub username
+types:
+  approve:
+    goes-to: manager
+    due-in-days: 1
+    slack: true
+  take-action:
+    goes-to: owner
+    due-in-days: 2
+  question:
+    goes-to: owner
+    due-in-days: 1
+  agent-issue:
+    goes-to: owner
+    due-in-days: 1
+    slack: true

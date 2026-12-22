@@ -173,6 +173,11 @@ interface ElectronAPI {
     repos: () => Promise<{ ok: boolean; error?: string; repos?: import('../shared/company/newSystem').RepoChoice[] }>
     look: (repo: string) => Promise<{ ok: boolean; error?: string; look?: import('../shared/company/newSystem').RepoLook }>
     addSystem: (system: import('../shared/company/newSystem').NewSystem) => Promise<{ ok: boolean; error?: string; id?: string }>
+    /** For admins: the settings as they are on GitHub now, and changing who is in the company. */
+    settings: () => Promise<{ ok: boolean; error?: string; settings?: import('../shared/company/settingsEditor').CompanySettings }>
+    addPerson: (person: import('../shared/company/schema').Person) => Promise<{ ok: boolean; error?: string }>
+    changePerson: (person: import('../shared/company/schema').Person) => Promise<{ ok: boolean; error?: string }>
+    removePerson: (login: string) => Promise<{ ok: boolean; error?: string }>
     onProgress: (cb: (progress: import('../shared/company/membership').SyncProgress) => void) => () => void
   }
   github: {

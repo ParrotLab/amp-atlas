@@ -229,13 +229,13 @@ export function makeCompanyService(deps: CompanyDeps) {
   }
 
   /** The company as its admin sees it. GitHub has the last word on what they can change. */
-  const admin = async (): Promise<{ repo: string; company: Company }> => {
+  const admin = async (): Promise<{ repo: string; login: string; company: Company }> => {
     const joined = readJoined()
     const login = await deps.login()
     const company = joined && login && same(joined.login, login) && loadCompany(folderFor(deps.home, joined.repo), lastGoodFile).company
     if (!company) throw new PlainError('Atlas can’t find your company’s settings. Update from Settings, then try again.')
     if (findPerson(company.people, login)?.role !== 'admin') throw new PlainError('Only an admin can do this.')
-    return { repo: joined.repo, company }
+    return { repo: joined.repo, login, company }
   }
 
   return {

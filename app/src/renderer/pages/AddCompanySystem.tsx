@@ -149,7 +149,7 @@ export default function AddCompanySystem({ onClose }: { onClose: () => void }) {
           <div>
             <span className="modal-field-label">Manager</span>
             <Select label="Manager" required value={manager} placeholder="Choose who approves its drafts" options={look.managers.map(m => m.login)} labels={Object.fromEntries(look.managers.map(m => [m.login, m.name]))} onChange={setManager} />
-            {chosen && !chosen.sees && <p className="add-note">{chosen.name} can’t open it yet. Add this system to {chosen.name}’s list in people.yaml after this.</p>}
+            {chosen && !chosen.sees && <p className="add-note">{chosen.name} can’t open it yet. After this, add it for them in Settings, under People & roles.</p>}
           </div>
           <div>
             <span className="modal-field-label">Color</span>

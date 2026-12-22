@@ -43,6 +43,9 @@ export default function PublishModal({ isOpen, onClose, onPublish, draftName, mo
   const [draftFiles, setDraftFiles] = useState<string[]>([])
   const [status, setStatus] = useState<'idle' | 'publishing' | 'done'>('idle')
   const [submittedPR, setSubmittedPR] = useState<{ number: number; title: string; url: string } | null>(null)
+  // Whether this went into a review that was already open. Fixed at submit time, because the review
+  // exists by the time the confirmation shows.
+  const [addedToOpenReview, setAddedToOpenReview] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
   const prevOpen = useRef(false)
 
@@ -92,6 +95,7 @@ export default function PublishModal({ isOpen, onClose, onPublish, draftName, mo
   const handlePublish = async () => {
     if (!title.trim() || status !== 'idle') return
     setStatus('publishing')
+    setAddedToOpenReview(inReview)
     const description = (descEditor?.getMarkdown() || '').trim()
     const ok = await onPublish(title.trim(), description, finalReviewers)
     if (!ok) { setStatus('idle'); return }   // failure → stay on the form (error toast shown upstream)
@@ -108,7 +112,7 @@ export default function PublishModal({ isOpen, onClose, onPublish, draftName, mo
       <Modal isOpen={isOpen} onClose={onClose} maxWidth={520}>
         <div style={{ textAlign: 'center', padding: '20px 0' }}>
           <div style={{ fontSize: '48px', marginBottom: '16px' }}>&#10003;</div>
-          <div className="publish-title">{hasPR ? 'Added to review' : 'Submitted for review'}</div>
+          <div className="publish-title">{addedToOpenReview ? 'Added to review' : 'Submitted for review'}</div>
           <div className="publish-subtitle">
             {finalReviewers.length > 0 ? `${finalReviewers.join(' and ')} will be notified.` : 'Your work is ready for a reviewer.'}
           </div>

@@ -4,6 +4,7 @@ import { useEditor, EditorContent } from '@tiptap/react'
 import { getSystem } from '../utils/systemStore'
 import { editorExtensions } from '../utils/markdownSerializer'
 import { parseDocument } from '../utils/fileDocument'
+import { toEditorMarkdown } from '../utils/placeholders'
 import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
 import { iconMap, BookIcon, CheckIcon, PencilIcon } from '../components/SystemIcons'
@@ -118,7 +119,7 @@ export default function Review() {
           setFileContents(prev => ({ ...prev, [expandedFile]: result.content }))
           if (getViewMode(expandedFile) === 'final' && editor) {
             const isMarkdown = expandedFile.endsWith('.md') || expandedFile.endsWith('.mdx')
-            if (isMarkdown) editor.commands.setContent(parseDocument(result.content).body, { contentType: 'markdown' })
+            if (isMarkdown) editor.commands.setContent(toEditorMarkdown(parseDocument(result.content).body), { contentType: 'markdown' })
             else editor.commands.setContent(`<pre><code>${result.content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
           }
         }
@@ -133,7 +134,7 @@ export default function Review() {
     const content = fileContents[expandedFile]
     if (mode === 'final' && content) {
       const isMarkdown = expandedFile.endsWith('.md') || expandedFile.endsWith('.mdx')
-      if (isMarkdown) editor.commands.setContent(parseDocument(content).body, { contentType: 'markdown' })
+      if (isMarkdown) editor.commands.setContent(toEditorMarkdown(parseDocument(content).body), { contentType: 'markdown' })
       else editor.commands.setContent(`<pre><code>${content.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`)
     }
   }, [viewMode, expandedFile, fileContents, editor])

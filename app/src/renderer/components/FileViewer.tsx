@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import { editorExtensions } from '../utils/markdownSerializer'
-import { reflowMarkdown } from '../utils/reflowMarkdown'
+import { applyMarkdownEscapeFix } from '../utils/editorKeymap'
+import { keepOriginal } from '../utils/keepOriginal'
+import { toEditorMarkdown } from '../utils/placeholders'
 import { useFileWatchers } from '../hooks/useFileWatchers'
 import { ExpandIcon, CompressIcon, PanelIcon, EyeIcon } from './SystemIcons'
 import { displayName } from '../utils/naming'
@@ -46,6 +48,13 @@ export default function FileViewer({
   const [dismissedFile, setDismissedFile] = useState<string>('')
   const showWatchers = !readOnly && watchers.length > 0 && dismissedFile !== filePath
 
+  // The file's text as loaded, and how the editor writes that same text. The difference between the two
+  // is formatting the editor would lose, so edits are saved on top of the loaded text.
+  const loaded = useRef({ original: '', before: '' })
+  // Edits sent up through onBodyChange that haven't come back down as `body` yet.
+  const latest = useRef('')
+  const sent = useRef<string[]>([])
+
   const editor = useEditor({
     extensions: [...editorExtensions(), SlashCommand],
     editable: !readOnly,
@@ -61,7 +70,11 @@ export default function FileViewer({
     },
     onUpdate: ({ editor: ed }) => {
       if (readOnly) return
-      onBodyChange(ed.getMarkdown())
+      const next = keepOriginal(loaded.current.original, loaded.current.before, ed.getMarkdown())
+      if (next === latest.current) return
+      latest.current = next
+      sent.current.push(next)
+      onBodyChange(next)
     },
   })
 
@@ -75,13 +88,15 @@ export default function FileViewer({
   // marking every file "modified" the moment it's opened.
   useEffect(() => {
     if (!editor) return
-    // Reflow hard-wrapped prose (single newlines mid-paragraph) back into flowing paragraphs so
-    // tool-generated files don't show literal mid-sentence line breaks. Compare against the
-    // reflowed text so an already-loaded doc isn't needlessly re-set.
-    const loaded = reflowMarkdown(body)
-    const current = editor.getMarkdown()
-    if (current.trim() === loaded.trim()) return
-    editor.commands.setContent(loaded, { contentType: 'markdown', emitUpdate: false })
+    // One of our own edits coming back down. Loading it again would move the cursor, or undo what was
+    // typed since.
+    const own = sent.current.indexOf(body)
+    if (own >= 0) { sent.current.splice(0, own + 1); return }
+    sent.current = []
+    latest.current = body
+    applyMarkdownEscapeFix(editor)   // onCreate may not have run yet, and `before` must match later output
+    editor.commands.setContent(toEditorMarkdown(body), { contentType: 'markdown', emitUpdate: false })
+    loaded.current = { original: body, before: editor.getMarkdown() }
   }, [body, editor])
 
   // Display-only: show "Last edited" from file metadata (does not read content).

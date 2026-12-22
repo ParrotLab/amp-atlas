@@ -16,6 +16,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
   const [externalPrompt, setExternalPrompt] = useState(false)
   const pendingDisk = useRef<string>('')
   const lastWritten = useRef<string>('')
+  const head = useRef<string | undefined>(undefined)   // frontmatter as written in the file
   const loading = useRef(false)
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -24,6 +25,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     if (!filePath) {
       setData({})
       setBody('')
+      head.current = undefined
       lastWritten.current = ''
       return
     }
@@ -32,6 +34,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
       if (res.ok && res.content !== undefined) {
         const doc = parseDocument(res.content)
         lastWritten.current = res.content
+        head.current = doc.head
         setData(doc.data)
         setBody(doc.body)
       }
@@ -43,7 +46,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
 
   const write = useCallback((nextData: Record<string, unknown>, nextBody: string) => {
     if (!filePath || readOnly || loading.current) return
-    const composed = composeDocument(nextData, nextBody)
+    const composed = composeDocument(nextData, nextBody, head.current)
     if (composed === lastWritten.current) return
     if (debounce.current) clearTimeout(debounce.current)
     setStatus('writing')
@@ -73,6 +76,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     const doc = parseDocument(raw)
     loading.current = true
     lastWritten.current = raw
+    head.current = doc.head
     setData(doc.data)
     setBody(doc.body)
     setTimeout(() => { loading.current = false }, 0)
@@ -84,7 +88,7 @@ export function useFileDocument(filePath: string | undefined, readOnly: boolean)
     const res = await window.api.fs.readFile(filePath)
     if (!res.ok || res.content === undefined) return // deletion handled by the caller
     const disk = res.content
-    const decision = reconcileDecision(disk, lastWritten.current, composeDocument(data, body))
+    const decision = reconcileDecision(disk, lastWritten.current, composeDocument(data, body, head.current))
     if (decision === 'ignore') return
     if (decision === 'reload') { adoptDisk(disk); return }
     pendingDisk.current = disk

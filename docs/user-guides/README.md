@@ -17,6 +17,7 @@ Read in order for a full onboarding, or jump to what you need.
 1. [Why we work this way — the AMP operating model](./02-core-concepts/01-operating-model.md)
 2. [Intro to the AMP folder structure](./02-core-concepts/02-folder-structure.md)
 3. [Key words, translated (glossary)](./02-core-concepts/03-glossary.md)
+4. [Drafts and projects: how it all fits together](./02-core-concepts/04-drafts-and-projects.md)
 
 ## 3. Everyday Workflows
 1. [Editing basics](./03-everyday-workflows/01-editing-basics.md)

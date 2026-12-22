@@ -7,6 +7,12 @@ const text = z.string().trim().min(1, { error: 'can’t be empty' })
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, { error: 'should be lowercase words joined with dashes, like “customer-support”' })
 const login = z.string().regex(/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i, { error: 'should be a GitHub username, without the @' })
 const repo = z.string().regex(/^[a-z\d][a-z\d-]*\/(?!\.{1,2}$)[\w.-]+$/i, { error: 'should be the owner and name of a GitHub repo, like “bakery/orders_system”' })
+/** What a system can look like. Atlas has a drawing for each. */
+export const SYSTEM_ICONS = [
+  'anchor', 'bolt', 'book', 'briefcase', 'camera', 'chart', 'chat', 'clock', 'code', 'crown', 'diamond', 'doc', 'flask', 'folder', 'gear', 'globe', 'heart', 'home',
+  'layers', 'leaf', 'light', 'map', 'megaphone', 'monitor', 'music', 'pencil', 'puzzle', 'rocket', 'shield', 'sparkle', 'star', 'target', 'trophy', 'users', 'wrench',
+] as const
+export type SystemIcon = (typeof SYSTEM_ICONS)[number]
 const color = z.string().regex(/^#[0-9a-f]{6}$/i, { error: 'should be a color code in quotes, like “#8B2BFF”' })
 /** A file inside the same repo. Never a way out of it. */
 const file = z.string().regex(/^(?!\/)(?!.*(^|\/)\.\.(\/|$))[^\\]+$/, { error: 'should be a file inside this repo, like “company/logo.svg”' })
@@ -49,6 +55,8 @@ const systemFile = z.strictObject({
   name: text,
   repo,
   color,
+  /** Left out, Atlas gives it one that no other system has. */
+  icon: z.enum(SYSTEM_ICONS, { error: `should be one of ${SYSTEM_ICONS.join(', ')}` }).optional(),
   summary: text.optional(),
   /** Who runs it: approves its drafts and gets its inbox items. */
   manager: login,

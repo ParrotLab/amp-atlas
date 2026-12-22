@@ -16,7 +16,20 @@ export class UnsentWorkError extends PlainError {
   constructor() { super('This draft has changes that aren’t in the review yet. Open the draft, choose “Add to review”, then publish.') }
 }
 
-async function gh(path: string, init: RequestInit = {}): Promise<unknown> {
+/** GitHub turns away an app that asks too much at once, and a busy company has hundreds of things to read. */
+const AT_ONCE = 12
+let asking = 0
+const queue: (() => void)[] = []
+async function inTurn<T>(ask: () => Promise<T>): Promise<T> {
+  if (asking >= AT_ONCE) await new Promise<void>(go => queue.push(go))
+  else asking++
+  // Whoever is next takes over this place, so the count stays the same.
+  try { return await ask() } finally { const next = queue.shift(); if (next) next(); else asking-- }
+}
+
+const gh = (path: string, init: RequestInit = {}): Promise<unknown> => inTurn(() => askGitHub(path, init))
+
+async function askGitHub(path: string, init: RequestInit): Promise<unknown> {
   const token = tokenStore().getToken()
   if (!token) throw new TokenError()
   const res = await fetch(`${API}${path}`, {
@@ -197,25 +210,35 @@ export async function createPR(repoPath: string, title: string, body: string, re
   return { url: pr.html_url }
 }
 
+/** What each version of a draft changes. A version never changes, so it's only read once. */
+const filesOf = new Map<string, string[]>()
+async function filesIn(owner: string, repo: string, number: number, version: string): Promise<string[]> {
+  const key = `${owner}/${repo}#${number}@${version}`
+  const known = filesOf.get(key)
+  if (known) return known
+  const files = (await gh(`/repos/${owner}/${repo}/pulls/${number}/files?per_page=100`) as { filename: string }[]).map(f => f.filename)
+  filesOf.set(key, files)
+  return files
+}
+
 export async function listPRs(repoPath: string) {
   const { owner, repo } = await ownerRepo(repoPath)
   const skipApproval = canSkipApproval(repoPath)
-  const prs = await gh(`/repos/${owner}/${repo}/pulls?state=open&per_page=20`) as Array<{ number: number; title: string; state: string; draft?: boolean; user: { login: string }; created_at: string; updated_at: string; head: { ref: string }; html_url: string; body: string | null; requested_reviewers: { login: string }[] | null }>
+  const prs = await gh(`/repos/${owner}/${repo}/pulls?state=open&per_page=100`) as Array<{ number: number; title: string; state: string; draft?: boolean; user: { login: string }; created_at: string; updated_at: string; head: { ref: string; sha: string }; html_url: string; body: string | null; requested_reviewers: { login: string }[] | null }>
   return Promise.all(prs.map(async p => {
-    const [detail, files, reviews] = await Promise.all([
-      gh(`/repos/${owner}/${repo}/pulls/${p.number}`) as Promise<{ additions: number; deletions: number; changed_files: number }>,
-      gh(`/repos/${owner}/${repo}/pulls/${p.number}/files?per_page=100`).catch(() => []) as Promise<{ filename: string }[]>,
+    const [files, reviews] = await Promise.all([
+      filesIn(owner, repo, p.number, p.head.sha),
       gh(`/repos/${owner}/${repo}/pulls/${p.number}/reviews`) as Promise<{ state: string; user: { login: string }; submitted_at?: string }[]>,
     ])
     const review = reviewSummary(reviews, (p.requested_reviewers ?? []).map(u => u.login))
     return {
       number: p.number, title: p.title, state: p.state.toUpperCase(),
       author: { login: p.user.login, name: p.user.login }, createdAt: p.created_at, updatedAt: p.updated_at,
-      draft: !!p.draft, files: files.map(f => f.filename),
+      draft: !!p.draft, files,
       headRefName: p.head.ref,
       reviewState: review.state, approvedBy: review.approvedBy, changesRequestedBy: review.changesRequestedBy,
       reviewDetails: await buildReviewDetails(reviews, review),
-      url: p.html_url, additions: detail.additions, deletions: detail.deletions, changedFiles: detail.changed_files,
+      url: p.html_url, changedFiles: files.length,
       body: p.body || '', requestedReviewers: review.pending, reviewers: review.reviewers,
       canSkipApproval: !p.draft && await skipApproval,
     }

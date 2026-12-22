@@ -45,7 +45,7 @@ const asked = (call: string) => server.ask.mock.calls.filter(([name]) => name ==
 function open(path: string, role: Role = 'admin', connected = true) {
   server = createFakeServer({ role })
   if (connected) api.server.ask = server.ask as never
-  const membership = { repo: '', company: 'Larkspur Bakery', person: { login: PEOPLE.morgan.login, name: PEOPLE.morgan.name, role }, systems: [{ id: 'orders', name: 'Orders', repo: '', color: '#A34A00', subSystems: 2, manager: '' }], closed: [] }
+  const membership = { repo: '', company: 'Larkspur Bakery', person: { login: PEOPLE.morgan.login, name: PEOPLE.morgan.name, role }, systems: [{ id: 'orders', name: 'Orders', repo: '', color: '#A34A00', icon: 'rocket' as const, subSystems: 2, manager: '' }], closed: [] }
   render(
     <CompanyContext value={{ membership, progress: null, updating: false, updatedAt: null, sync: vi.fn() }}>
       <ToastProvider>
@@ -205,6 +205,19 @@ describe('the inbox', () => {
     expect(asked('decide')).toEqual([])
     await userEvent.click(approve)
     await waitFor(() => expect(asked('decide')).toEqual([['draft', { action: 'approve' }]]))
+  })
+
+  it('links a draft to GitHub for managers and admins only', async () => {
+    const url = 'https://github.com/larkspur/orders/pull/4'
+    const visit = async (role: Role) => {
+      open('/inbox/draft', role)
+      server.add('draft', 'Open at 8', { type: 'review_draft', repo: 'larkspur/orders', number: 4, url, author: 'larkspur-riley', files: ['readmes/guide.md'], approvals: [] }, { from: { kind: 'person', id: 'larkspur-riley', name: 'Riley Ash' }, actions: [] })
+      window.dispatchEvent(new Event('online'))
+      return detail('Open at 8')
+    }
+    expect((await (await visit('manager')).findByRole('link', { name: /View on GitHub/ })).getAttribute('href')).toBe(url)
+    cleanup(); forgetServer()
+    expect((await visit('user')).queryByRole('link', { name: /View on GitHub/ })).toBeNull()
   })
 
   it('shows the approver what was checked, and won’t publish what isn’t ready', async () => {

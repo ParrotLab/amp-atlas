@@ -12,13 +12,15 @@ const CHANGED = 'amp:work-changed'
 export const workChanged = (): void => { window.dispatchEvent(new Event(CHANGED)) }
 
 async function readWork(system: OpenSystem): Promise<SystemWork> {
+  const before = last?.find(w => w.system.id === system.id)
   const [local, reviews] = await Promise.all([
     window.api.system.work(system.folder).catch(() => null),
     window.api.git.listPRs(system.folder).catch(() => null),
   ])
   return {
     system, drafts: local?.drafts ?? [], projects: local?.projects ?? [], published: local?.published ?? [],
-    reviews: reviews?.ok ? reviews.prs : [], offline: !reviews?.ok,
+    // The last ones it saw are better than none when GitHub doesn't answer.
+    reviews: reviews?.ok ? reviews.prs : before?.reviews ?? [], offline: !reviews?.ok,
   }
 }
 

@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router-dom'
 import DataTable from '../DataTable'
 import HoverCard from '../HoverCard'
 import { Breadcrumbs } from '../PageHeader'
-import { HealthShape, SubSystemShape } from '../Shapes'
+import { SYSTEM_ICONS } from '../../../shared/company/schema'
+import { iconMap } from '../../components/SystemIcons'
+import { HealthShape } from '../Shapes'
 
 afterEach(cleanup)
 
@@ -15,9 +17,8 @@ describe('shapes', () => {
     expect(screen.getByRole('img', { name: 'No metrics yet' })).toBeTruthy()
   })
 
-  it.each([[1.4, '100%'], [-1, '0%'], [0.6, '60%']])('keeps a ring of %s within its circle', (progress, filled) => {
-    render(<SubSystemShape label="Support" progress={progress} health="on-track" />)
-    expect(screen.getByRole('img', { name: 'Support' }).getAttribute('style')).toMatch(new RegExp(`0(%|px)?,? ?(currentcolor )?${filled}`, 'i'))
+  it('has a drawing for every icon the settings can name', () => {
+    expect(SYSTEM_ICONS.filter(icon => !iconMap[icon])).toEqual([])
   })
 })
 

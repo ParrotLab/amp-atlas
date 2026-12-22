@@ -4,13 +4,12 @@ import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem } from '../hooks/useEverySystem'
 import { useWork } from '../hooks/useWork'
 import { AgentControls, RightNow, RunLog, useAgentNow } from '../operations/AgentRuns'
-import { SubSystemRing } from '../system/Metrics'
 import { PlaybookTable } from '../system/PlaybookTable'
 import { WorkRow } from '../system/WorkRow'
 import Card, { Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
-import { AgentShape, PersonShape, SystemShape } from '../ui/Shapes'
+import { AgentShape, PersonShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { agentSubSystem } from '../utils/describeFile'
 import { fileLink, mapLink, subSystemLink } from '../utils/links'
 import { agentState } from '../utils/runWords'
@@ -43,8 +42,8 @@ export default function AgentPage() {
     <Page>
       <PageHeader
         crumbs={[
-          { label: 'Company map', to: '/map' }, { label: system.name, to: mapLink(system.id), shape: <SystemShape color={system.color} size={12} /> },
-          ...subId && subName ? [{ label: subName, to: subSystemLink(system.id, subId), shape: <SubSystemRing system={system} id={subId} size={13} /> }] : [],
+          { label: 'Company map', to: '/map' }, { label: system.name, to: mapLink(system.id), shape: <SystemShape color={system.color} icon={system.icon} size={12} /> },
+          ...subId && subName ? [{ label: subName, to: subSystemLink(system.id, subId), shape: <SubSystemShape color={system.color} size={13} /> }] : [],
           { label: agent.name },
         ]}
         shape={<AgentShape state={agentState(now.agent?.lastRun?.status)} size={64} />}
@@ -71,8 +70,8 @@ export default function AgentPage() {
         <div className="page-column">
           <RightNow now={now} />
           <Card title="Works in">
-            <Link className="row" to={mapLink(system.id)}><SystemShape color={system.color} size={22} /><span className="row-text"><b>{system.name}</b></span></Link>
-            {subId && subName && <Link className="row" to={subSystemLink(system.id, subId)}><SubSystemRing system={system} id={subId} size={22} /><span className="row-text"><b>{subName}</b>{manager && <small>{nameOf(whole.people, manager)} runs it</small>}</span></Link>}
+            <Link className="row" to={mapLink(system.id)}><SystemShape color={system.color} icon={system.icon} size={22} /><span className="row-text"><b>{system.name}</b></span></Link>
+            {subId && subName && <Link className="row" to={subSystemLink(system.id, subId)}><SubSystemShape color={system.color} size={22} /><span className="row-text"><b>{subName}</b>{manager && <small>{nameOf(whole.people, manager)} runs it</small>}</span></Link>}
           </Card>
           <Card title="Trust level">
             {agent.runMode ? (

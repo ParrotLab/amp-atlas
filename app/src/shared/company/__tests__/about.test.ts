@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { teamFor } from '../about'
+import { iconsOf, teamFor } from '../about'
 import type { Company, Person } from '../schema'
 
 const person = (github: string, role: Person['role'], systems: Person['systems']): Person => ({ github, name: github.toUpperCase(), role, systems })
@@ -26,5 +26,15 @@ describe('who a person works with', () => {
   it('shows an admin everyone, and a stranger no one', () => {
     expect(teamFor(company, 'sam').people).toHaveLength(4)
     expect(teamFor(company, 'nobody')).toMatchObject({ people: [], gates: [] })
+  })
+})
+
+describe('icons', () => {
+  it('gives every system its own, and never one that another system chose', () => {
+    const icons = iconsOf([{ id: 'shop' }, { id: 'kitchen' }, { id: 'orders', icon: 'bolt' }])
+    expect(icons.get('orders')).toBe('bolt')
+    expect(new Set(icons.values()).size).toBe(3)
+    // The order they're listed in makes no difference, so everyone sees the same.
+    expect(iconsOf([{ id: 'orders', icon: 'bolt' }, { id: 'kitchen' }, { id: 'shop' }])).toEqual(icons)
   })
 })

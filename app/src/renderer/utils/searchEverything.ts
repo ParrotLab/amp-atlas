@@ -11,7 +11,9 @@ export interface Found {
   detail: string
   /** Where choosing it goes. */
   to: string
+  /** Its system's, for a system or a part of one. */
   color?: string
+  icon?: string
 }
 
 export interface FoundGroup { name: string; items: Found[] }
@@ -49,9 +51,9 @@ export function searchEverything(query: string, whole: WholeCompany): FoundGroup
   for (const s of whole.systems) {
     const subSystemName = (id: string | null) => s.contents.subSystems.find(sub => sub.id === id)?.name
     const place = (id: string | null) => [s.name, subSystemName(id)].filter(Boolean).join(' › ')
-    add('where', { key: `s ${s.id}`, kind: 'system', title: s.name, detail: 'System', to: `/system/${s.id}`, color: s.color }, s.about?.summary ?? '')
+    add('where', { key: `s ${s.id}`, kind: 'system', title: s.name, detail: 'System', to: `/system/${s.id}`, color: s.color, icon: s.icon }, s.about?.summary ?? '')
     for (const sub of s.contents.subSystems) {
-      add('where', { key: `u ${s.id} ${sub.id}`, kind: 'sub-system', title: sub.name, detail: `Sub-system in ${s.name}`, to: subSystemLink(s.id, sub.id) })
+      add('where', { key: `u ${s.id} ${sub.id}`, kind: 'sub-system', title: sub.name, detail: `Sub-system in ${s.name}`, to: subSystemLink(s.id, sub.id), color: s.color })
     }
     for (const p of s.contents.playbooks) {
       const runBy = s.contents.agents.find(a => a.playbooks.includes(p.id))

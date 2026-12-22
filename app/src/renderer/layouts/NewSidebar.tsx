@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import mark from '../assets/logos/amp-mark-color.png'
-import { GearIcon, HomeIcon, iconMap, LayersIcon, MailIcon, NetworkIcon, PulseIcon, SearchIcon, UsersIcon, WorkIcon } from '../components/SystemIcons'
+import { GearIcon, HomeIcon, MailIcon, NetworkIcon, PulseIcon, SearchIcon, UsersIcon, WorkIcon } from '../components/SystemIcons'
 import { useCompanyNow } from '../hooks/useCompany'
 import { useInboxCount } from '../hooks/useInboxCount'
 import { useSystems } from '../hooks/useNavigationData'
 import { useProfile } from '../hooks/useProfile'
-import { PersonShape } from '../ui/Shapes'
+import { PersonShape, SystemShape } from '../ui/Shapes'
+import { primaryColor } from '../utils/appearance'
 import './NewSidebar.css'
 import './SearchEverything.css'
 
@@ -42,10 +43,7 @@ export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
         <Item to="/work" icon={<WorkIcon size={18} />}>Work</Item>
 
         {systems.length > 0 && <div className="rail-label">Systems</div>}
-        {systems.map(sys => {
-          const Icon = iconMap[sys.icon] ?? LayersIcon
-          return <Item key={sys.id} to={`/system/${sys.id}`} icon={<Icon size={18} />}>{sys.name}</Item>
-        })}
+        {systems.map(s => <Item key={s.id} to={`/system/${s.id}`} icon={<SystemShape color={primaryColor(s.gradient)} icon={s.icon} size={24} />}>{s.name}</Item>)}
 
         <div className="rail-space" />
         <Item to="/settings" icon={<GearIcon size={18} />}>Settings</Item>

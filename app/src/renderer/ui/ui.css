@@ -19,9 +19,9 @@
 /* Shapes */
 .shape { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; vertical-align: middle; }
 .shape-company { background: #fff; border: 2px solid var(--at-ink); }
-.shape-system { border-style: solid; border-radius: 50%; }
-.shape-ring { border-radius: 50%; }
-.shape-ring-hole { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-weight: 700; color: var(--at-ink); background: #fff; border-radius: 50%; }
+.shape-system { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border-style: solid; border-radius: 50%; }
+.shape-system-icon { display: inline-flex; }
+.shape-ring { box-sizing: border-box; background: #fff; border-style: solid; border-radius: 50%; }
 
 .health-on-track { color: var(--at-good); }
 .health-watch { color: var(--at-watch); }

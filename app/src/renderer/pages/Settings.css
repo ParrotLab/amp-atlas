@@ -67,18 +67,6 @@
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
 
-.settings-system-color {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #1a1a2e;
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  flex-shrink: 0;
-}
-
 .settings-system-info {
   flex: 1;
   min-width: 0;

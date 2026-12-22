@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import SystemOverview from '../SystemOverview'
 import { ToastProvider } from '../../components/Toast'
 import { forgetEverySystem } from '../../hooks/useEverySystem'
-import { forgetWork } from '../../hooks/useWork'
+import { forgetWork, workChanged } from '../../hooks/useWork'
 import { saveSystems } from '../../utils/systemStore'
 import { createFakeApi, ROOT } from './fakeApi'
 
@@ -70,4 +70,19 @@ it('puts every KPI of the system on its overview, the main one first', async () 
   await screen.findByRole('region', { name: 'Loaves sold' })
   const names = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))
   expect(names.indexOf('Shop visits')).toBe(names.indexOf('Loaves sold') + 1)
+})
+
+it('lists the drafts waiting for a review, and never says there are none when GitHub didn’t answer', async () => {
+  const listPRs = vi.fn(async () => ({ ok: false, error: 'GitHub is busy.', prs: [] as unknown[] }))
+  window.api.git.listPRs = listPRs as unknown as typeof window.api.git.listPRs
+  open()
+  await userEvent.click(await screen.findByRole('button', { name: 'Overview' }))
+  const waiting = within(await screen.findByRole('region', { name: 'Waiting on a person' }))
+  expect(await waiting.findByText(/couldn’t reach GitHub/)).toBeTruthy()
+  expect(waiting.queryByText(/Nothing is waiting/)).toBeNull()
+
+  const at = new Date().toISOString()
+  listPRs.mockResolvedValue({ ok: true, error: '', prs: [{ number: 4, title: 'Open at 8', body: '', draft: false, author: { login: 'larkspur-riley', name: '' }, headRefName: 'draft/open', reviewState: 'in_review', requestedReviewers: [], createdAt: at, updatedAt: at, files: [COUNT], changedFiles: 1, reviewDetails: [], url: '' }] })
+  workChanged()
+  expect(await waiting.findByText('Open at 8')).toBeTruthy()
 })

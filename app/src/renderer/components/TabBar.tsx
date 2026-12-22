@@ -14,7 +14,7 @@ interface TabBarProps {
   onTabClick: (path: string) => void
   onTabClose: (path: string) => void
   onReorder: (fromPath: string, toIndex: number) => void
-  /** Always first, and can't be closed or moved. */
+  /** Views of the whole system. They sit apart from the open files, and can't be closed or moved. */
   pinned?: { id: string; name: string; icon: ReactNode; active: boolean; onClick: () => void }[]
 }
 
@@ -37,14 +37,18 @@ export default function TabBar({ tabs, activeTab, onTabClick, onTabClose, onReor
 
   return (
     <div className="editor-toolbar">
+      {pinned.length > 0 && (
+        <nav className="pinned-tabs" aria-label="About this system">
+          {pinned.map(p => (
+            <button key={p.id} type="button" className="pinned-tab" aria-current={p.active ? 'page' : undefined} onClick={p.onClick}>{p.icon}{p.name}</button>
+          ))}
+        </nav>
+      )}
       <div
         className="editor-tabs"
         onDragOver={e => { if (dragPath) e.preventDefault() }}
         onDrop={finishDrop}
       >
-        {pinned.map(p => (
-          <button key={p.id} type="button" className={`tab pinned${p.active ? ' active' : ''}`} aria-current={p.active ? 'page' : undefined} onClick={p.onClick}>{p.icon}{p.name}</button>
-        ))}
         {tabs.map((tab, i) => {
           const indicator = dropAt && dropAt.index === i ? (dropAt.after ? ' drop-after' : ' drop-before') : ''
           return (

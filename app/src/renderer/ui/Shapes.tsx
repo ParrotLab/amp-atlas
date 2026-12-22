@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { iconMap } from '../components/SystemIcons'
 import mark from '../assets/logos/amp-mark-color.png'
 import './ui.css'
 
 /**
- * The shape language: shape says what a thing is, color and the health badge say how it's doing.
+ * The shape language: shape says what a thing is, and color says which system it belongs to.
+ * How something is doing is only ever said by the health badge, beside the number it's about.
  * Every shape takes a `label` for screen readers; leave it out when the name sits right beside it.
  */
 interface ShapeProps { size?: number; label?: string }
@@ -17,38 +18,33 @@ export const CompanyShape = ({ size = 34, label }: ShapeProps) => (
   </span>
 )
 
-/** A system: a large circle in its own color. */
-export const SystemShape = ({ size = 34, label, color }: ShapeProps & { color: string }) => (
-  <span
-    className="shape shape-system"
-    style={{ width: size, height: size, borderColor: color, borderWidth: Math.max(2, size * 0.09), background: `color-mix(in srgb, ${color} 14%, white)` }}
-    {...named(label)}
-  />
-)
+/** Below this a circle leaves its icon too small to read, so the icon stands alone. */
+const ROOM_FOR_CIRCLE = 18
+
+/** A system: its icon in a circle, both in its own color. */
+export const SystemShape = ({ size = 34, label, color, icon }: ShapeProps & { color: string; icon: string }) => {
+  const Icon = iconMap[icon] ?? iconMap.layers
+  if (size < ROOM_FOR_CIRCLE) return <span className="shape shape-system-icon" style={{ width: size, height: size, color }} {...named(label)}><Icon size={size} /></span>
+  return (
+    <span
+      className="shape shape-system"
+      style={{ width: size, height: size, color, borderColor: color, borderWidth: Math.max(1.5, size * 0.05), background: `color-mix(in srgb, ${color} 14%, white)` }}
+      {...named(label)}
+    >
+      <Icon size={size * 0.56} />
+    </span>
+  )
+}
 
 export type Health = 'on-track' | 'watch' | 'off-track' | 'none'
 export const HEALTH_LABEL: Record<Health, string> = {
   'on-track': 'On track', watch: 'Watch', 'off-track': 'Off track', none: 'No metrics yet',
 }
 
-/** A sub-system: a ring that fills toward its target, with the headline number inside when there's room. */
-export const SubSystemShape = ({ size = 30, label, progress, health, children }: ShapeProps & {
-  /** How far along the target is, from 0 to 1. */
-  progress: number
-  health: Health
-  children?: ReactNode
-}) => {
-  const filled = Math.round(Math.min(1, Math.max(0, progress)) * 100)
-  return (
-    <span
-      className={`shape shape-ring health-${health}`}
-      style={{ width: size, height: size, padding: size * 0.11, background: `conic-gradient(currentColor 0 ${filled}%, var(--at-track) 0)` }}
-      {...named(label)}
-    >
-      <span className="shape-ring-hole" style={{ fontSize: size * 0.23 }}>{children}</span>
-    </span>
-  )
-}
+/** A sub-system: a ring in its system's color. Grey when it isn't about any one system. */
+export const SubSystemShape = ({ size = 30, label, color = '#8A8A8A' }: ShapeProps & { color?: string }) => (
+  <span className="shape shape-ring" style={{ width: size, height: size, borderColor: color, borderWidth: Math.max(2, size * 0.11) }} {...named(label)} />
+)
 
 /** Health: a different shape for each state, so it never depends on color alone. */
 export const HealthShape = ({ health, size = 16 }: { health: Health; size?: number }) => (

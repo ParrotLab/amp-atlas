@@ -2,7 +2,7 @@ import type { MetricState, MetricSummary, SubSystemMetrics } from '../../shared/
 import type { OpenSystem } from '../hooks/useEverySystem'
 import { useMetrics } from '../hooks/useMetrics'
 import Card from '../ui/Card'
-import { HealthShape, SubSystemShape } from '../ui/Shapes'
+import { HealthShape } from '../ui/Shapes'
 import { amount, dates, goal } from '../utils/metrics'
 import { when } from '../utils/when'
 import './Metrics.css'
@@ -13,25 +13,13 @@ const STATE: Record<MetricState, string> = {
 }
 /** How many finished weeks or months the bars go back. */
 const SHOWN = 12
-/** Below this the number inside a ring is too small to read. */
-const ROOM = 56
-
-/** A sub-system's ring, filled toward its main KPI's goal. Plain grey until there's a number. */
-export function SubSystemRing({ system, id, size }: { system: OpenSystem; id: string; size: number }) {
-  const read = useMetrics([system]).read(system, id)
-  const main = read?.headline
-  return (
-    <SubSystemShape progress={read?.progress ?? 0} health={read?.health ?? 'none'} size={size}>
-      {size >= ROOM && main && main.value !== null && amount(main.value, main.unit)}
-    </SubSystemShape>
-  )
-}
-
+/** How many KPIs a sub-system shows on the map. */
+export const ON_MAP = 3
+const inWords = (m: MetricSummary): string | null => m.value === null ? null : `${m.name} ${amount(m.value, m.unit)}, ${STATE[m.state].toLowerCase()}`
 /** A sub-system's main KPI in a few words, such as "Loaves sold 46, on target". */
-export function headlineInWords(metrics: SubSystemMetrics | null): string | null {
-  const main = metrics?.headline
-  return main && main.value !== null ? `${main.name} ${amount(main.value, main.unit)}, ${STATE[main.state].toLowerCase()}` : null
-}
+export const headlineInWords = (metrics: SubSystemMetrics | null): string | null => metrics?.headline ? inWords(metrics.headline) : null
+/** All of them, for someone who can't see the map. */
+export const metricsInWords = (metrics: MetricSummary[]): string[] => metrics.flatMap(m => inWords(m) ?? [])
 
 const State = ({ metric }: { metric: MetricSummary }) => (
   <span className="metric-state"><span aria-hidden="true"><HealthShape health={metric.health} size={14} /></span>{STATE[metric.state]}</span>
@@ -51,6 +39,22 @@ export function MetricLines({ system, id }: { system: OpenSystem; id: string | n
         </li>
       ))}
     </ul>
+  )
+}
+
+/** The same for a sub-system on the map, small enough to sit inside it. */
+export function MapMetrics({ metrics }: { metrics: MetricSummary[] }) {
+  return (
+    <span className="map-metrics">
+      {metrics.slice(0, ON_MAP).map(m => (
+        <span key={m.metric}>
+          <span><b>{m.name}</b><small>{goal(m) ?? STATE['no-target']}</small></span>
+          <strong className={m.state === 'old' ? 'old' : ''}>{m.value === null ? '–' : amount(m.value, m.unit)}</strong>
+          <span aria-hidden="true"><HealthShape health={m.health} size={12} /></span>
+        </span>
+      ))}
+      {metrics.length > ON_MAP && <small>And {metrics.length - ON_MAP} more</small>}
+    </span>
   )
 }
 

@@ -19,6 +19,8 @@ interface MapCanvasProps {
   draw: (node: MapNode) => ReactNode
   describe: (node: MapNode) => string
   line: (from: MapNode, to: MapNode) => string
+  /** The color of the system a node is in, for the lines and the small map. */
+  color?: (node: MapNode) => string | undefined
   behind?: ReactNode
   /** Room to leave at the top and bottom when fitting, for what sits over the map. */
   room?: { top: number; bottom: number }
@@ -31,7 +33,7 @@ const LARGEST = 2.5
 const between = (low: number, value: number, high: number) => Math.max(low, Math.min(value, high))
 
 /** A map that can be dragged, zoomed, and walked through with the arrow keys. */
-export default function MapCanvas({ label, nodes, bounds, zoomTo, selected, onSelect, onOpen, draw, describe, line, behind, room, tools }: MapCanvasProps) {
+export default function MapCanvas({ label, nodes, bounds, zoomTo, selected, onSelect, onOpen, draw, describe, line, color, behind, room, tools }: MapCanvasProps) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 1000, height: 700 })
   const [view, setView] = useState<View>({ zoom: 1, x: 500, y: 350 })
@@ -178,7 +180,7 @@ export default function MapCanvas({ label, nodes, bounds, zoomTo, selected, onSe
             glide(v => ({ ...v, x: size.width / 2 - x * v.zoom, y: size.height / 2 - y * v.zoom }))
           }}
         >
-          {nodes.map(n => <circle key={n.key} className={`is-${n.kind}`} cx={n.x} cy={n.y} r={(n.kind === 'system' || n.kind === 'company' ? 0.03 : n.kind === 'sub-system' ? 0.02 : 0.008) * whole.width} />)}
+          {nodes.map(n => <circle key={n.key} className={`is-${n.kind}`} cx={n.x} cy={n.y} r={(n.kind === 'system' || n.kind === 'company' ? 0.03 : n.kind === 'sub-system' ? 0.02 : 0.008) * whole.width} style={n.kind === 'system' || n.kind === 'sub-system' ? { fill: color?.(n) } : undefined} />)}
           <rect x={seen.left} y={seen.top} width={seen.width} height={seen.height} vectorEffect="non-scaling-stroke" />
         </svg>
       )}

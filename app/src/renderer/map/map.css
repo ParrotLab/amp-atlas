@@ -15,7 +15,6 @@
 .map-node:hover { z-index: 2; }
 .map-node.selected { z-index: 3; filter: drop-shadow(0 0 0 #000) drop-shadow(0 0 7px rgba(139, 43, 255, .55)); }
 .map-node.is-playbook, .map-node.is-sop { min-width: 12px; min-height: 12px; }
-.map-node .shape-ring-hole, .map-node .shape-system { background-color: #fff; }
 .map-node.is-sop .shape-playbook { background: #fff; }
 .map-name { position: absolute; top: calc(100% + 3px); left: 50%; width: max-content; max-width: 104px; padding: 0 3px; font-size: 11px; line-height: 1.2; text-align: center; background: color-mix(in srgb, var(--at-canvas) 82%, transparent); border-radius: 4px; transform: translateX(-50%); }
 .map-name.strong { font-size: 13px; font-weight: 700; }
@@ -27,12 +26,22 @@
 .map-tip small { color: var(--at-ink-3); }
 .map-tip small::first-letter { text-transform: uppercase; }
 
-.tree-system { display: flex; align-items: center; justify-content: center; width: 124px; height: 124px; box-sizing: border-box; padding: 10px; font-size: 17px; text-align: center; border: 3px solid; border-radius: 50%; }
-.tree-sub { display: flex; gap: 10px; align-items: center; width: 180px; min-height: 56px; box-sizing: border-box; padding: 8px 14px 8px 10px; text-align: left; background: #fff; border: 2px solid #D9CCF2; border-radius: 99px; }
-.tree-sub > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.tree-sub b { font-size: 14px; line-height: 1.2; }
+.tree-system { display: flex; flex-direction: column; gap: 5px; align-items: center; justify-content: center; width: 124px; height: 124px; box-sizing: border-box; padding: 10px; font-size: 16px; line-height: 1.15; text-align: center; border: 3px solid; border-radius: 50%; }
+.tree-system .shape-system { background: none !important; border: 0; }
+.tree-sub { --system: #BDB2A2; display: flex; flex-direction: column; justify-content: center; width: 180px; min-height: 56px; box-sizing: border-box; padding: 8px 14px 8px 12px; text-align: left; background: #fff; border: 2px solid color-mix(in srgb, var(--system) 45%, white); border-radius: 28px; }
+.tree-sub.with-metrics { width: 250px; padding: 12px 14px; border-radius: 18px; }
+.tree-sub-name { display: flex; gap: 10px; align-items: center; }
+.tree-sub-name > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.tree-sub-name b { font-size: 14px; line-height: 1.2; }
 .tree-sub small { font-size: 11px; color: var(--at-ink-3); }
-.selected .tree-sub { border-color: var(--at-violet); }
+.map-metrics { display: flex; flex-direction: column; margin-top: 8px; }
+.map-metrics > span { display: flex; gap: 8px; align-items: center; min-height: 38px; box-sizing: border-box; padding: 4px 0; border-top: 1px solid var(--at-line-soft); }
+.map-metrics > span > span:first-child { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.map-metrics b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: 12px; font-weight: 500; line-height: 1.3; }
+.map-metrics strong { font-size: 16px; }
+.map-metrics strong.old { color: var(--at-ink-3); }
+.map-metrics > span > span:last-child { display: inline-flex; }
+.selected .tree-sub { border-color: var(--system); }
 .tree-chip { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; font-size: 12px; white-space: nowrap; background: #fff; border: 1px solid var(--at-line); border-radius: 99px; }
 .map-node:has(.tree-chip).on-right { transform: translate(0, -50%); }
 .map-node:has(.tree-chip).on-left { transform: translate(-100%, -50%); }

@@ -1,16 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CompanyPerson } from '../../shared/company/about'
 import type { OpenSystem } from '../hooks/useEverySystem'
 import { useMetrics } from '../hooks/useMetrics'
-import { headlineInWords, SubSystemRing } from '../system/Metrics'
-import { AgentShape, PlaybookShape } from '../ui/Shapes'
+import { MapMetrics, metricsInWords, ON_MAP } from '../system/Metrics'
+import { AgentShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { count } from '../utils/when'
 import { boundsOf, layOutSystem, type MapNode } from './layout'
 import MapCanvas from './MapCanvas'
 import MapCard, { pageOf } from './MapCard'
 
 const NAMES = 200
+/** How much room one metric can need, with a name on two lines. */
+const ROOM_FOR_ONE = 54
+/** Half as wide as a sub-system is drawn, with and without metrics in it. */
+const HALF = { plain: 90, metrics: 125 }
 
 interface FocusMapProps {
   system: OpenSystem
@@ -39,10 +43,15 @@ export default function FocusMap({ system, people, show: startOn, openFile, head
   })
   // The open file is only pointed out. Its card would cover the map before anyone asked for it.
   const [chosen, setChosen] = useState(!!startOn)
-  const nodes = useMemo(() => layOutSystem(system, { show, closed, only }), [system, show, closed, only])
+  const { read } = useMetrics([system])
+  const metrics = useMemo(() => new Map(system.contents.subSystems.map(s => [s.id, read(system, s.id)?.metrics ?? []])), [system, read])
+  const metricsOf = (n: MapNode) => metrics.get(n.id) ?? []
+  const nodes = useMemo(() => {
+    const tall = (id: string) => { const n = metrics.get(id)?.length ?? 0; return n ? 62 + Math.min(n, ON_MAP) * ROOM_FOR_ONE + (n > ON_MAP ? 18 : 0) : 0 }
+    return layOutSystem(system, { show, closed, only, tall })
+  }, [system, show, closed, only, metrics])
   const node = nodes.find(n => n.key === selected)
   const subs = system.contents.subSystems
-  const metrics = useMetrics([system])
 
   const inside = (key: string): MapNode[] => nodes.filter(n => n.key === key || n.parent === key || nodes.some(p => p.key === n.parent && p.parent === key))
   const zoomTo = useMemo(() => {
@@ -51,8 +60,8 @@ export default function FocusMap({ system, people, show: startOn, openFile, head
     const names = all.length > 1 ? NAMES : 0
     const xs = all.map(n => n.x)
     return {
-      left: Math.min(...xs) - (node.side === 'left' ? names : 0) - 110, right: Math.max(...xs) + (node.side === 'right' ? names : 0) + 110,
-      top: Math.min(...all.map(n => n.y)) - 60, bottom: Math.max(...all.map(n => n.y)) + 90,
+      left: Math.min(...xs) - (node.side === 'left' ? names : 0) - 145, right: Math.max(...xs) + (node.side === 'right' ? names : 0) + 145,
+      top: Math.min(...all.map(n => n.y)) - 90, bottom: Math.max(...all.map(n => n.y)) + 90,
     }
   }, [nodes, node, only]) // eslint-disable-line react-hooks/exhaustive-deps
   const bounds = useMemo(() => {
@@ -63,16 +72,22 @@ export default function FocusMap({ system, people, show: startOn, openFile, head
   const howMany = (n: MapNode) => system.contents.playbooks.filter(p => p.subSystem === (n.id || null)).length
   const draw = (n: MapNode) => {
     switch (n.kind) {
-      case 'system': return <span className="tree-system" style={{ borderColor: system.color, background: `color-mix(in srgb, ${system.color} 10%, white)` }}><b>{n.name}</b></span>
-      case 'sub-system': return <span className="tree-sub"><SubSystemRing system={system} id={n.id} size={34} /><span><b>{n.name}</b><small>{count(howMany(n), 'playbook')}</small></span></span>
+      case 'system': return <span className="tree-system" style={{ borderColor: system.color, background: `color-mix(in srgb, ${system.color} 10%, white)` }}><SystemShape color={system.color} icon={system.icon} size={46} /><b>{n.name}</b></span>
+      case 'sub-system': return (
+        <span className={`tree-sub${metricsOf(n).length ? ' with-metrics' : ''}`} style={{ '--system': n.id ? system.color : undefined } as CSSProperties}>
+          <span className="tree-sub-name"><SubSystemShape color={n.id ? system.color : undefined} size={26} /><span><b>{n.name}</b><small>{count(howMany(n), 'playbook')}</small></span></span>
+          {metricsOf(n).length > 0 && <MapMetrics metrics={metricsOf(n)} />}
+        </span>
+      )
       case 'agent': return <><AgentShape state="idle" size={26} /><span className="map-name">{n.name}</span></>
       default: return <span className="tree-chip"><PlaybookShape runBy={n.kind === 'sop' ? 'person' : 'system'} size={9} />{n.name}</span>
     }
   }
+  const half = (n: MapNode) => metricsOf(n).length ? HALF.metrics : HALF.plain
   const line = (from: MapNode, to: MapNode) => {
     const way = to.side === 'right' ? 1 : -1
-    const start = from.x + way * (from.kind === 'system' ? 66 : from.kind === 'sub-system' ? 90 : 13)
-    const end = to.x - way * (to.kind === 'sub-system' ? 90 : to.kind === 'agent' ? 13 : 0)
+    const start = from.x + way * (from.kind === 'system' ? 66 : from.kind === 'sub-system' ? half(from) : 13)
+    const end = to.x - way * (to.kind === 'sub-system' ? half(to) : to.kind === 'agent' ? 13 : 0)
     const bend = (start + end) / 2
     return `M${start} ${from.y}C${bend} ${from.y} ${bend} ${to.y} ${end} ${to.y}`
   }
@@ -86,8 +101,8 @@ export default function FocusMap({ system, people, show: startOn, openFile, head
       <MapCanvas
         label={`Map of ${only ? nodes[0]?.name ?? system.name : system.name}`}
         room={only ? undefined : { top: headed ? 90 : 0, bottom: 70 }}
-        nodes={nodes} bounds={bounds} zoomTo={zoomTo} selected={selected} draw={draw} line={line}
-        describe={n => n.kind === 'sub-system' ? [n.name, 'sub-system', count(howMany(n), 'playbook'), headlineInWords(metrics.read(system, n.id))].filter(Boolean).join(', ') : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
+        color={() => system.color} nodes={nodes} bounds={bounds} zoomTo={zoomTo} selected={selected} draw={draw} line={line}
+        describe={n => n.kind === 'sub-system' ? [n.name, 'sub-system', count(howMany(n), 'playbook'), ...metricsInWords(metricsOf(n))].filter(Boolean).join(', ') : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
         onSelect={n => { setChosen(true); setSelected(n?.key ?? null) }}
         onOpen={n => { const to = pageOf(n, system); if (to && n.kind !== 'system') void navigate(to) }}
         tools={

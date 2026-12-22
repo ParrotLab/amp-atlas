@@ -6,13 +6,13 @@ import { managerOf, nameOf, useEverySystem, type OpenSystem, type WholeCompany }
 import { useMetrics } from '../hooks/useMetrics'
 import { useWork } from '../hooks/useWork'
 import FocusMap from '../map/FocusMap'
-import { MetricCards, MetricsTab, SubSystemRing } from '../system/Metrics'
+import { MetricCards, MetricsTab } from '../system/Metrics'
 import NewDraftButton from '../system/NewDraftButton'
 import { PlaybookTable } from '../system/PlaybookTable'
 import { ProjectRow, WorkRow } from '../system/WorkRow'
 import Card, { Filters, Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
-import { AgentShape, PersonShape, PlaybookShape, SystemShape } from '../ui/Shapes'
+import { AgentShape, PersonShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { agentLink, fileLink, mapLink, personLink, subSystemLink } from '../utils/links'
 import { howRun } from '../utils/runGroups'
 import { count, when } from '../utils/when'
@@ -143,8 +143,8 @@ export default function SubSystem() {
   return (
     <Page>
       <PageHeader
-        crumbs={[{ label: 'Company map', to: '/map' }, { label: system.name, to: mapLink(system.id), shape: <SystemShape color={system.color} size={12} /> }, { label: sub.name }]}
-        shape={<SubSystemRing system={system} id={sub.id} size={64} />}
+        crumbs={[{ label: 'Company map', to: '/map' }, { label: system.name, to: mapLink(system.id), shape: <SystemShape color={system.color} icon={system.icon} size={12} /> }, { label: sub.name }]}
+        shape={<SubSystemShape color={system.color} size={44} />}
         title={sub.name}
         subtitle={manager && <span className="people-line"><span><PersonShape name={nameOf(whole.people, manager)} size={20} />{nameOf(whole.people, manager)} runs it</span></span>}
         actions={

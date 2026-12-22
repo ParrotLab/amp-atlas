@@ -24,7 +24,7 @@ const api = {
 // The first update was already running, so only the second one brings the new system.
 let updates = 0
 const sync = vi.fn(async () => {
-  if (++updates > 1) applyCompanySystems([{ id: 'shop', name: 'Shop', color: '#ff7b00', folder: '/demo/shop' }], ['shop'])
+  if (++updates > 1) applyCompanySystems([{ id: 'shop', name: 'Shop', color: '#ff7b00', icon: 'rocket', folder: '/demo/shop' }], ['shop'])
 })
 
 beforeEach(() => {

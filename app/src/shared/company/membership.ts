@@ -1,5 +1,6 @@
 import { findPerson, systemsFor } from './readCompany'
-import type { Company, Role } from './schema'
+import { iconsOf } from './about'
+import type { Company, Role, SystemIcon } from './schema'
 
 /** What Atlas tells a person about their company once it has found them in its people list. */
 export interface Membership {
@@ -19,6 +20,7 @@ export interface MemberSystem {
   name: string
   repo: string
   color: string
+  icon: SystemIcon
   subSystems: number
   /** Who approves drafts there. */
   manager: string
@@ -30,6 +32,7 @@ export function membershipOf(company: Company, repo: string, login: string): Mem
   if (!person) return null
   const nameOf = (login: string): string => findPerson(company.people, login)?.name ?? login
   const open = systemsFor(company, person)
+  const icons = iconsOf(company.systems)
   return {
     repo,
     company: company.name,
@@ -39,6 +42,7 @@ export function membershipOf(company: Company, repo: string, login: string): Mem
       name: s.name,
       repo: s.repo,
       color: s.color,
+      icon: icons.get(s.id)!,
       subSystems: s.subSystems.length,
       manager: nameOf(s.manager),
     })),

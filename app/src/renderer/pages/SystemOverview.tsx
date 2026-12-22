@@ -159,7 +159,7 @@ export default function SystemOverview() {
 
   /** This system as it is in the open version, for the pinned tabs. */
   const here = useMemo(() => system && contents ? {
-    id: system.id, companyId: contents.id, name: system.name, icon: system.icon, folder: rootPath,
+    id: system.id, companyId: contents.id, name: system.name, icon: contents.about?.icon ?? system.icon, folder: rootPath,
     color: contents.about?.color ?? primaryColor(system.gradient), about: contents.about, metrics: contents.metrics, contents: contents.system,
   } : null, [system, contents, rootPath])
   const pinned = here && tabs.pinned

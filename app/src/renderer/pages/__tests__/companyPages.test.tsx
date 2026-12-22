@@ -30,7 +30,7 @@ const review = (number: number, title: string, author: string, more: object = {}
 })
 
 const ABOUT: SystemAbout = {
-  summary: 'Bread and the shop.', color: '#A34A00', manager: 'riley',
+  summary: 'Bread and the shop.', color: '#A34A00', icon: 'rocket', manager: 'riley',
   subSystems: [{ id: 'baking', name: 'Baking', manager: 'riley', alsoCalled: [] }, { id: 'shop', name: 'Shop', manager: 'sam', alsoCalled: [] }],
 }
 
@@ -189,6 +189,14 @@ describe('a sub-system’s metrics', () => {
     const table = within((await card('Loaves sold')).getByRole('table'))
     expect(table.getAllByRole('cell').map(c => c.textContent).filter((_, i) => i % 2)).toEqual(['46', '30'])
     expect((await card('Rolls sold')).queryByRole('table')).toBeNull()
+  })
+
+  it('puts the numbers and goals on the sub-systems in the map, and keeps the system’s color whatever they say', async () => {
+    await show([week(2, 'loaves', 46), week(2, 'rolls', 50)])
+    open('/map/demo')
+    const baking = within(await screen.findByRole('button', { name: /^Baking, sub-system, .*Loaves sold 46, on target, Rolls sold 50, off target$/ }))
+    expect(baking.getByText('Goal 40 or more')).toBeTruthy()
+    expect(baking.getByText('50')).toBeTruthy()
   })
 
   it('says it’s waiting until there’s a number, and never makes one up', async () => {

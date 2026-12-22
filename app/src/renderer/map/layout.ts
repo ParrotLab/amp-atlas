@@ -118,17 +118,19 @@ export interface FocusOptions {
   closed: string[]
   /** Show only this sub-system, with everything beside it. */
   only?: string
+  /** How much room a sub-system needs for what's drawn in it. */
+  tall?: (id: string) => number
 }
 
 /** One system as a tree: its sub-systems on both sides, then agents, then playbooks by name. */
-export function layOutSystem(system: MapSystem, { show, closed, only }: FocusOptions): MapNode[] {
+export function layOutSystem(system: MapSystem, { show, closed, only, tall = () => 0 }: FocusOptions): MapNode[] {
   const systemKey = `s ${system.id}`
   const visible = (p: Playbook) => p.kind === 'sop' ? show.sops : show.playbooks
   const blocks = groupsOf(system.contents).filter(g => !only || g.id === only).map(group => {
     const branches = group.id !== null && closed.includes(group.id) ? [] : group.branches.map(b => ({ agent: show.agents ? b.agent : null, playbooks: b.playbooks.filter(visible) }))
       .filter(b => b.agent || b.playbooks.length)
       .map(b => ({ ...b, height: Math.max(b.playbooks.length, b.agent ? 2.4 : 0) * ROW + 8 }))
-    return { group, branches, height: Math.max(SMALLEST, branches.reduce((n, b) => n + b.height, 0)) + 26 }
+    return { group, branches, height: Math.max(SMALLEST, tall(group.id ?? ''), branches.reduce((n, b) => n + b.height, 0)) + 26 }
   })
 
   // Fill the right side until it holds half, so both sides end up about as tall.
@@ -149,14 +151,14 @@ export function layOutSystem(system: MapSystem, { show, closed, only }: FocusOpt
       const key = `u ${system.id} ${group.id ?? ''}`
       nodes.push({ key, kind: 'sub-system', name: group.name, x: COLUMNS['sub-system'] * way, y: middle, parent: only ? null : systemKey, systemId: system.id, id: group.id ?? '', side })
       let at = middle - branches.reduce((n, b) => n + b.height, 0) / 2
-      for (const { agent, playbooks, height: tall } of branches) {
+      for (const { agent, playbooks, height: branchHeight } of branches) {
         const agentKey = agent && `a ${system.id} ${agent.id}`
-        if (agent) nodes.push({ key: agentKey!, kind: 'agent', name: agent.name, x: COLUMNS.agent * way, y: at + tall / 2, parent: key, systemId: system.id, id: agent.id, side })
-        const first = at + (tall - playbooks.length * ROW) / 2 + ROW / 2
+        if (agent) nodes.push({ key: agentKey!, kind: 'agent', name: agent.name, x: COLUMNS.agent * way, y: at + branchHeight / 2, parent: key, systemId: system.id, id: agent.id, side })
+        const first = at + (branchHeight - playbooks.length * ROW) / 2 + ROW / 2
         playbooks.forEach((p, i) => nodes.push({
           key: `p ${system.id} ${p.id}`, kind: kindOf(p), name: p.name, x: COLUMNS.playbook * way, y: first + i * ROW, parent: agentKey ?? key, systemId: system.id, id: p.id, side,
         }))
-        at += tall
+        at += branchHeight
       }
       top += height
     }

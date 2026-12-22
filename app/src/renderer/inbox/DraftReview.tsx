@@ -24,6 +24,7 @@ import { openVersion } from '../utils/openVersion'
 import { count } from '../utils/when'
 import Decided from './Decided'
 import DetailHead from './DetailHead'
+import GitHubLink from './GitHubLink'
 import './Inbox.css'
 
 type Review = Awaited<ReturnType<Window['api']['git']['listPRs']>>['prs'][number]
@@ -211,6 +212,7 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
           {author && <span className="with-shape"><PersonShape name={author.name || author.login} size={18} />{mine ? 'Your draft' : author.name || author.login}</span>}
         </DetailHead>
         {item && <Decided item={item} />}
+        {over && <GitHubLink url={details?.url} />}
         {over && item?.status === 'open' && <p className="card-empty">This draft was published or taken back a moment ago.</p>}
         {!over && (
           <div className="actions">
@@ -218,6 +220,7 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
             {can.includes('approve') && !mine && <Button variant={can.includes('publish') ? 'secondary' : 'primary'} disabled={!online || working || !pr} onClick={() => void review('approve', '')}>Approve</Button>}
             {can.includes('send_back') && !mine && <Button disabled={working || !pr} onClick={() => setNote(n => n ?? '')}>Ask for changes</Button>}
             <Button disabled={!pr} onClick={() => void edit()}>{mine ? 'Make edits' : 'Open in the editor'}</Button>
+            <GitHubLink url={pr?.url || details?.url} />
           </div>
         )}
         {note !== null && !over && (

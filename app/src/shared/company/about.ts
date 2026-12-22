@@ -1,5 +1,5 @@
 import { findPerson, systemsFor } from './readCompany'
-import type { Company, Role, SystemConfig } from './schema'
+import { SYSTEM_ICONS, type Company, type Role, type SystemConfig, type SystemIcon } from './schema'
 
 export interface CompanyPerson {
   login: string
@@ -13,14 +13,29 @@ export interface CompanyPerson {
 export interface SystemAbout {
   summary: string | null
   color: string
+  icon: SystemIcon
   /** GitHub usernames, matched to names with the people list. */
   manager: string
   subSystems: { id: string; name: string; manager: string; alsoCalled: string[] }[]
 }
 
-export const aboutSystem = (system: SystemConfig): SystemAbout => ({
+/** The first icons to give out, easy to tell apart when small. */
+const EASY: SystemIcon[] = ['bolt', 'rocket', 'megaphone', 'star', 'globe', 'flask', 'trophy', 'puzzle', 'leaf', 'diamond', 'anchor', 'heart']
+
+/** Every system's icon: the one in its settings, or one nobody else has. The same for everyone in the company. */
+export function iconsOf(systems: Pick<SystemConfig, 'id' | 'icon'>[]): Map<string, SystemIcon> {
+  const icons = new Map(systems.flatMap((s) => s.icon ? [[s.id, s.icon] as const] : []))
+  const taken = new Set(icons.values())
+  const free = [...new Set([...EASY, ...SYSTEM_ICONS])].filter((icon) => !taken.has(icon))
+  const without = systems.filter((s) => !s.icon).map((s) => s.id).sort()
+  without.forEach((id, i) => icons.set(id, free[i] ?? EASY[i % EASY.length]))
+  return icons
+}
+
+export const aboutSystem = (system: SystemConfig, icon: SystemIcon): SystemAbout => ({
   summary: system.summary ?? null,
   color: system.color,
+  icon,
   manager: system.manager,
   subSystems: system.subSystems.map((s) => ({ id: s.id, name: s.name, alsoCalled: s.alsoCalled, manager: s.manager ?? system.manager })),
 })

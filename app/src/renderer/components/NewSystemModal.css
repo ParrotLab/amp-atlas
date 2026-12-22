@@ -58,3 +58,4 @@
 }
 .newsystem-create:disabled { opacity: 0.5; cursor: default; }
 .newsystem-create:hover:not(:disabled) { background: #7A1FE8; }
+.newsystem-note { margin: 14px 0; font-size: 13px; line-height: 1.5; color: var(--at-ink-3); }

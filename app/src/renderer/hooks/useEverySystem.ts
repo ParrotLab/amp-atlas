@@ -38,7 +38,7 @@ async function readAll(systems: SystemConfig[]): Promise<WholeCompany> {
       const r = await window.api.system.read(s.folderPath).catch(() => null)
       if (!r?.ok || !r.system) return null
       return {
-        id: s.id, companyId: r.id ?? null, name: s.name, color: r.about?.color ?? primaryColor(s.gradient), icon: s.icon,
+        id: s.id, companyId: r.id ?? null, name: s.name, color: r.about?.color ?? primaryColor(s.gradient), icon: r.about?.icon ?? s.icon,
         folder: s.folderPath, about: r.about ?? null, metrics: r.metrics ?? null, contents: r.system,
       }
     })),

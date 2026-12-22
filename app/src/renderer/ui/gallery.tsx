@@ -17,8 +17,8 @@ import {
 
 const SHAPES: [string, ReactNode][] = [
   ['Company', <CompanyShape />],
-  ['System', <><SystemShape color="#8B2BFF" /><SystemShape color="#E06800" size={24} /></>],
-  ['Sub-system', <><SubSystemShape progress={0.96} health="on-track" /><SubSystemShape progress={0.6} health="off-track" size={56}>60%</SubSystemShape></>],
+  ['System', <><SystemShape color="#8B2BFF" icon="bolt" /><SystemShape color="#E06800" icon="rocket" size={24} /></>],
+  ['Sub-system', <><SubSystemShape color="#8B2BFF" /><SubSystemShape color="#E06800" size={56} /></>],
   ['Health', <><HealthShape health="on-track" /><HealthShape health="watch" /><HealthShape health="off-track" /><HealthShape health="none" /></>],
   ['Agent', <><AgentShape state="running" /><AgentShape state="idle" /><AgentShape state="failed" /></>],
   ['Person or team', <><PersonShape name="Riley" /><PersonShape name="Support team" team={5} /></>],
@@ -44,8 +44,8 @@ createRoot(document.getElementById('root')!).render(
   <MemoryRouter>
     <main style={{ height: '100%', overflow: 'auto', padding: '32px 48px 200px', background: 'var(--at-canvas)' }}>
       <PageHeader
-        crumbs={[{ label: 'Demo System', to: '/', shape: <SystemShape color="#8B2BFF" size={12} /> }, { label: 'Support' }]}
-        shape={<SubSystemShape progress={0.75} health="off-track" size={72}>60%</SubSystemShape>}
+        crumbs={[{ label: 'Demo System', to: '/', shape: <SystemShape color="#8B2BFF" icon="bolt" size={12} /> }, { label: 'Support' }]}
+        shape={<SubSystemShape color="#8B2BFF" size={64} />}
         title="Support"
         status={<Pill tone="bad">Off track</Pill>}
         subtitle="Answer every customer within a day"

@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { iconMap, PencilIcon, RefreshIcon } from '../components/SystemIcons'
+import { PencilIcon, RefreshIcon } from '../components/SystemIcons'
 import NewSystemModal from '../components/NewSystemModal'
 import ResyncModal from '../components/ResyncModal'
 import { useToast } from '../components/Toast'
 import { useCompanyNow } from '../hooks/useCompany'
 import { useSystems } from '../hooks/useNavigationData'
-import { primaryColor, softTint } from '../utils/appearance'
+import { SystemShape } from '../ui/Shapes'
+import { primaryColor } from '../utils/appearance'
 import { removeSystem, SystemConfig } from '../utils/systemStore'
 import AddCompanySystem from './AddCompanySystem'
 import './Settings.css'
@@ -62,9 +63,7 @@ export default function SystemsList() {
         <div className="settings-systems">
           {systems.map(sys => (
             <div key={sys.id} className="settings-system">
-              <div className="settings-system-color" style={{ background: softTint(primaryColor(sys.gradient)) }}>
-                {(() => { const Icon = iconMap[sys.icon]; return Icon ? <Icon size={20} /> : sys.name.charAt(0) })()}
-              </div>
+              <SystemShape color={primaryColor(sys.gradient)} icon={sys.icon} size={38} />
 
               <div className="settings-system-info">
                 <div className="settings-system-name">{sys.name}</div>

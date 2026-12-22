@@ -6,7 +6,9 @@ import type { System } from '../../shared/system/readSystem'
 import { nameOf } from '../utils/submitDraft'
 import './CheckList.css'
 
-const ABOUT: Record<DraftRead['notes'][number]['about'], string> = { brand: 'Brand voice', meaning: 'What it does now', risk: 'Worth a careful look' }
+const ABOUT: Record<DraftRead['notes'][number]['about'], string> = { brand: 'Brand voice', meaning: 'Changes what it does', risk: 'Could do harm' }
+/** What could go wrong comes first. */
+const KINDS = ['risk', 'meaning', 'brand'] as const
 
 interface CheckListProps {
   checks: Check[]
@@ -50,7 +52,21 @@ export default function CheckList({ checks, found, system, read, onOpenFile, bri
         : read.error
           ? <Line state="warn">Claude couldn’t read this draft<small>{read.error}</small></Line>
           : read.notes.length
-            ? read.notes.map((n, i) => <Line key={`note${i}`} state="warn">{ABOUT[n.about]}<small>{n.path && <>{file(n.path)}: </>}{n.message}</small></Line>)
+            ? (
+              <li className="claude-notes">
+                <h3>Claude’s notes</h3>
+                <p>Claude compared this draft with the Live Version. These are only for you to consider, and none of them stop it from being published.</p>
+                {KINDS.map(kind => {
+                  const notes = read.notes.filter(n => n.about === kind)
+                  return notes.length > 0 && (
+                    <section key={kind}>
+                      <h4>{ABOUT[kind]}</h4>
+                      <ul>{notes.map((n, i) => <li key={i}>{n.path && <>{file(n.path)}: </>}{n.message}</li>)}</ul>
+                    </section>
+                  )
+                })}
+              </li>
+            )
             : <Line state="good">Claude found nothing off-brand or risky</Line>)}
     </ul>
   )

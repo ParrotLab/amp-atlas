@@ -22,6 +22,7 @@ import ActionPreview, { canEdit, type Input } from './ActionPreview'
 import Decided from './Decided'
 import DetailHead from './DetailHead'
 import DraftReview from './DraftReview'
+import GitHubLink from './GitHubLink'
 import { useDecide } from './useDecide'
 import './Inbox.css'
 
@@ -235,7 +236,9 @@ export default function ItemDetail({ id, onDecided }: { id: string; onDecided: (
       <>
         <Body text={item.body} />
         <p className="card-empty">{item.system ? `Atlas can show this draft once ${places.name(item.system)} is on this computer.` : 'This changes your company’s settings. Atlas can’t open those drafts yet, so review it in your browser.'}</p>
-        {!item.system && <div className="actions"><Button onClick={() => window.open((details as Of<'review_draft'>).url)}>Open it in your browser</Button></div>}
+        <div className="actions">
+          {item.system ? <GitHubLink url={(details as Of<'review_draft'>).url} /> : <Button onClick={() => window.open((details as Of<'review_draft'>).url)}>Open it in your browser</Button>}
+        </div>
       </>
     ),
     approve_action: () => <ApproveAction {...part} details={details as Of<'approve_action'>} />,

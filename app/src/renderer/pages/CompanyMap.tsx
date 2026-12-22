@@ -10,7 +10,7 @@ import { layOutCompany, type MapNode, type NodeKind } from '../map/layout'
 import MapCanvas from '../map/MapCanvas'
 import MapCard, { pageOf } from '../map/MapCard'
 import MapList from '../map/MapList'
-import { headlineInWords, SubSystemRing } from '../system/Metrics'
+import { headlineInWords } from '../system/Metrics'
 import { AgentShape, CompanyShape, PersonShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { mapLink } from '../utils/links'
 import { count } from '../utils/when'
@@ -46,10 +46,10 @@ function Rings({ whole, company }: { whole: WholeCompany; company: string }) {
     const s = systemOf(n)
     switch (n.kind) {
       case 'company': return <CompanyShape size={64} />
-      case 'system': return <><SystemShape color={s!.color} size={62} /><span className="map-name strong">{n.name}</span></>
+      case 'system': return <><SystemShape color={s!.color} icon={s!.icon} size={62} /><span className="map-name strong">{n.name}</span></>
       case 'sub-system': {
         const manager = nameOf(whole.people, managerOf(s!, n.id) ?? '')
-        return <><SubSystemRing system={s!} id={n.id} size={40} />{manager && <span className="map-badge"><PersonShape name={manager} size={18} /></span>}<span className="map-name strong">{n.name}</span></>
+        return <><SubSystemShape color={s!.color} size={40} />{manager && <span className="map-badge"><PersonShape name={manager} size={18} /></span>}<span className="map-name strong">{n.name}</span></>
       }
       case 'agent': return <><AgentShape state="idle" size={24} /><span className="map-name">{n.name}</span></>
       default: return <PlaybookShape runBy={n.kind === 'sop' ? 'person' : 'system'} size={10} />
@@ -70,13 +70,13 @@ function Rings({ whole, company }: { whole: WholeCompany; company: string }) {
       </div>
       <MapCanvas
         label="Company map" nodes={nodes} bounds={bounds} selected={selected} draw={draw} describe={describe}
-        line={(from, to) => `M${from.x} ${from.y}L${to.x} ${to.y}`}
+        color={n => systemOf(n)?.color} line={(from, to) => `M${from.x} ${from.y}L${to.x} ${to.y}`}
         onSelect={n => setSelected(n && n.kind !== 'company' ? n.key : null)}
         onOpen={n => { const to = pageOf(n, systemOf(n)); if (to) void navigate(to) }}
         behind={Object.values(rings).slice(0, depth + 1).map(r => <circle key={r} className="map-ring" r={r} />)}
       />
       <div className="map-legend" aria-hidden="true">
-        <span><SubSystemShape progress={0} health="none" size={14} />Sub-system</span>
+        <span><SubSystemShape size={14} />Sub-system</span>
         <span><AgentShape state="idle" size={13} />Agent</span>
         <span><PlaybookShape runBy="system" size={9} />Playbook</span>
         <span><PlaybookShape runBy="person" size={9} />SOP, run by a person</span>
@@ -93,14 +93,14 @@ function SwitchSystem({ system, systems }: { system: OpenSystem; systems: OpenSy
   const go = (to: string) => { setOpen(false); void navigate(to) }
   return (
     <div className="map-switch" onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}>
-      <h1><button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}><SystemShape color={system.color} size={20} />{system.name}<ChevronDownIcon size={18} /></button></h1>
+      <h1><button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}><SystemShape color={system.color} icon={system.icon} size={20} />{system.name}<ChevronDownIcon size={18} /></button></h1>
       {open && (
         <>
           <div className="map-switch-back" onClick={() => setOpen(false)} />
           <div className="map-switch-menu" role="menu" aria-label="Focus on a system">
             {systems.map(s => (
               <button key={s.id} type="button" role="menuitem" className={s === system ? 'here' : ''} onClick={() => go(mapLink(s.id))}>
-                <SystemShape color={s.color} size={16} /><span className="row-text"><b>{s.name}</b><small>{count(s.contents.subSystems.length, 'sub-system')}</small></span>
+                <SystemShape color={s.color} icon={s.icon} size={16} /><span className="row-text"><b>{s.name}</b><small>{count(s.contents.subSystems.length, 'sub-system')}</small></span>
               </button>
             ))}
             <button type="button" role="menuitem" onClick={() => go('/map')}>↩ Back to the whole company</button>

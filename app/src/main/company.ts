@@ -2,7 +2,7 @@ import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'f
 import { join } from 'path'
 import { loadCompany } from '../shared/company/loadCompany'
 import { metricsFor, type SystemMetrics } from '../shared/metrics'
-import { teamFor, type CompanyTeam } from '../shared/company/about'
+import { aboutSystem, iconsOf, teamFor, type CompanyTeam, type SystemAbout } from '../shared/company/about'
 import { membershipOf, type CompanyStatus, type Membership, type SyncProgress } from '../shared/company/membership'
 import { findPerson, readCompany, type Files } from '../shared/company/readCompany'
 import type { Company, SystemConfig } from '../shared/company/schema'
@@ -234,6 +234,13 @@ export function makeCompanyService(deps: CompanyDeps) {
     return company ? teamFor(company, joined.login) : null
   }
 
+  /** What the settings say about a system. Null when the person isn't in a company anymore. */
+  const about = (system: SystemConfig): SystemAbout | null => {
+    const joined = readJoined()
+    const icon = joined && iconsOf(loadCompany(folderFor(deps.home, joined.repo), lastGoodFile).company?.systems ?? []).get(system.id)
+    return icon ? aboutSystem(system, icon) : null
+  }
+
   /** A system's KPIs, if this person may see them. Their numbers come from the company's server. */
   const metrics = (system: SystemConfig): SystemMetrics | null => {
     const joined = readJoined()
@@ -264,7 +271,7 @@ export function makeCompanyService(deps: CompanyDeps) {
     fetchSettings,
     team,
     serverAddress,
-    metrics,
+    about, metrics,
     settingsFor,
     standardsFor,
     reviewPlanFor,

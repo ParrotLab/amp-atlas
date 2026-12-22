@@ -118,6 +118,10 @@
   color: #6B6966;
 }
 
-.tab.pinned { font-family: inherit; background: none; border-top: 0; border-left: 0; border-right: 0; }
-.tab.pinned:hover { background: #F5F0EB; }
-.tab.pinned:focus-visible { outline: 2px solid #8B2BFF; outline-offset: -2px; }
+/* Views of the whole system, kept apart from the open files: buttons in a tray, with a line after it. */
+.pinned-tabs { position: relative; display: flex; flex-shrink: 0; gap: 2px; align-self: center; margin-right: 9px; padding: 3px; background: #F1ECE4; border-radius: 10px; -webkit-app-region: no-drag; }
+.pinned-tabs::after { content: ''; position: absolute; top: 3px; right: -9px; bottom: 3px; width: 1px; background: #DDD5C9; }
+.pinned-tab { display: flex; gap: 6px; align-items: center; height: 26px; padding: 0 10px; font: inherit; font-size: 13px; color: #6B6966; cursor: pointer; background: none; border: 0; border-radius: 7px; }
+.pinned-tab:hover { color: #1a1a2e; }
+.pinned-tab[aria-current] { font-weight: 500; color: #6B12D6; background: #fff; box-shadow: 0 1px 3px rgba(40, 20, 60, .14); }
+.pinned-tab:focus-visible { outline: 2px solid #8B2BFF; }

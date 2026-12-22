@@ -136,7 +136,7 @@ function userCards({ whole, work, login }: CardsProps) {
         <Card title="Your systems">
           {whole.systems.map(s => (
             <Link className="row" key={s.id} to={`/system/${s.id}`}>
-              <SystemShape color={s.color} size={22} />
+              <SystemShape color={s.color} icon={s.icon} size={22} />
               <span className="row-text"><b>{s.name}</b><small>{count(s.contents.playbooks.length, 'playbook')}</small></span>
             </Link>
           ))}

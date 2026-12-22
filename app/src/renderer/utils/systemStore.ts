@@ -76,19 +76,20 @@ export function updateSystem(systemId: string, updates: Partial<SystemConfig>): 
  * Bring the list in line with the company's settings. Systems the person added themselves stay as
  * they are. Each ready system is added once, under the folder it was found in.
  */
-export function applyCompanySystems(ready: { id: string; name: string; color: string; folder: string }[], allowed: string[]): void {
+export function applyCompanySystems(ready: { id: string; name: string; color: string; icon: string; folder: string }[], allowed: string[]): void {
   const before = getSystems()
   const systems = before.filter(s => !s.company || allowed.includes(s.company)).map(s => ({ ...s }))
-  for (const { id, name, color, folder } of ready) {
+  for (const { id, name, color, icon, folder } of ready) {
+    const look = { icon, gradient: `linear-gradient(135deg, ${color}, ${color})` }
     const known = systems.find(s => s.company === id) ?? systems.find(s => s.folderPath === folder)
     if (known) {
-      // Only systems Atlas added follow the company's name. People keep the names they chose.
-      if (known.company) Object.assign(known, { name, folderPath: folder })
+      // Only systems Atlas added follow the company's name and look. People keep what they chose.
+      if (known.company) Object.assign(known, { name, folderPath: folder, ...look })
       continue
     }
     let free = id
     for (let n = 2; systems.some(s => s.id === free); n++) free = `${id}-${n}`
-    systems.push({ id: free, name, folderPath: folder, icon: 'layers', gradient: `linear-gradient(135deg, ${color}, ${color})`, company: id })
+    systems.push({ id: free, name, folderPath: folder, ...look, company: id })
   }
   if (JSON.stringify(systems) !== JSON.stringify(before)) saveSystems(systems)
 }

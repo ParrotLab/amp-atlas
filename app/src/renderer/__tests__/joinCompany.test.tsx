@@ -7,7 +7,7 @@ import { applyCompanySystems, getSystems, saveSystems } from '../utils/systemSto
 
 vi.mock('../layouts/AppLayout', () => ({ default: () => <p>Atlas is open</p> }))
 
-const kitchen = { id: 'kitchen', name: 'Kitchen', repo: 'larkspur-bakery/kitchen_system', color: '#E06800', subSystems: 2, manager: 'Morgan Vale' }
+const kitchen = { id: 'kitchen', name: 'Kitchen', repo: 'larkspur-bakery/kitchen_system', color: '#E06800', icon: 'rocket' as const, subSystems: 2, manager: 'Morgan Vale' }
 const casey: Membership = {
   repo: 'larkspur-bakery/company_system',
   company: 'Larkspur Bakery',
@@ -104,7 +104,7 @@ describe('joining a company', () => {
 })
 
 describe('adding the company’s systems to the list', () => {
-  const ready = { id: 'kitchen', name: 'Kitchen', color: '#E06800', folder: '/atlas/kitchen' }
+  const ready = { id: 'kitchen', name: 'Kitchen', color: '#E06800', icon: 'rocket', folder: '/atlas/kitchen' }
   const mine = { id: 'kitchen', name: 'My notes', folderPath: '/notes', icon: 'book', gradient: '' }
 
   it('keeps what the person added, and never adds the same system twice', () => {
@@ -118,6 +118,13 @@ describe('adding the company’s systems to the list', () => {
     saveSystems([{ ...mine, folderPath: ready.folder }])
     applyCompanySystems([ready], ['kitchen'])
     expect(getSystems()).toEqual([{ ...mine, folderPath: ready.folder }])
+  })
+
+  it('follows the company when it changes a system’s look, and only for systems the company added', () => {
+    saveSystems([mine])
+    applyCompanySystems([ready], ['kitchen'])
+    applyCompanySystems([{ ...ready, icon: 'leaf', color: '#16803C' }], ['kitchen'])
+    expect(getSystems().map(s => [s.icon, s.gradient.includes('#16803C')])).toEqual([['book', false], ['leaf', true]])
   })
 
   it('takes away only company systems the person no longer has', () => {

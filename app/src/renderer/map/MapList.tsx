@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import type { OpenSystem } from '../hooks/useEverySystem'
-import { SubSystemRing } from '../system/Metrics'
 import { AgentShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { agentLink, fileLink, mapLink, subSystemLink } from '../utils/links'
 import { groupsOf } from './layout'
@@ -11,10 +10,10 @@ export default function MapList({ systems }: { systems: OpenSystem[] }) {
     <div className="map-list">
       {systems.map(s => (
         <section key={s.id} className="card" aria-label={s.name}>
-          <h2><SystemShape color={s.color} size={18} /><Link to={mapLink(s.id)}>{s.name}</Link></h2>
+          <h2><SystemShape color={s.color} icon={s.icon} size={18} /><Link to={mapLink(s.id)}>{s.name}</Link></h2>
           {groupsOf(s.contents).map(g => (
             <details key={g.id ?? ''} open={systems.length === 1}>
-              <summary>{g.id ? <SubSystemRing system={s} id={g.id} size={16} /> : <SubSystemShape progress={0} health="none" size={16} />}{g.name}<small>{g.branches.reduce((n, b) => n + b.playbooks.length, 0)}</small></summary>
+              <summary><SubSystemShape color={g.id ? s.color : undefined} size={16} />{g.name}<small>{g.branches.reduce((n, b) => n + b.playbooks.length, 0)}</small></summary>
               {g.id && <Link className="quiet-link" to={subSystemLink(s.id, g.id)}>Open {g.name}</Link>}
               <ul>
                 {g.branches.map(b => {

@@ -17,8 +17,8 @@ function shapeFor(item: Found): ReactNode {
     case 'sop': return <PlaybookShape runBy="person" size={12} />
     case 'agent': return <AgentShape state="idle" size={18} />
     case 'person': return <PersonShape name={item.title} size={20} />
-    case 'system': return <SystemShape color={item.color ?? '#7A6F86'} size={18} />
-    case 'sub-system': return <SubSystemShape progress={0} health="none" size={18} />
+    case 'system': return <SystemShape color={item.color ?? '#7A6F86'} icon={item.icon ?? 'layers'} size={18} />
+    case 'sub-system': return <SubSystemShape color={item.color} size={18} />
     case 'file': return <DocIcon size={16} />
   }
 }

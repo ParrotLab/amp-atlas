@@ -25,7 +25,8 @@ documents.
 ### Project
 A specific, scoped piece of work inside a System — something with a beginning and an end,
 like "redesign the onboarding email sequence." Projects hold the messy in-progress work:
-the early thinking, the plan, the drafts, and the finished result.
+the early thinking, the plan, the drafts, and the finished result. See
+[Drafts and projects](./04-drafts-and-projects.md) for how the two fit together.
 
 ### Playbook
 A repeatable process, written down so it can be run the same way every time — by you or

@@ -233,7 +233,7 @@ export function AgentsPage() {
         <h3>Claude agents</h3>
         {whole.systems.map(s => (
           <SettingsLine key={s.id} title={s.name} note={s.contents.agents.map(a => a.name).join(', ') || 'No agents yet'}>
-            <SystemShape color={s.color} size={14} label={s.name} />
+            <SystemShape color={s.color} icon={s.icon} size={14} label={s.name} />
             <span className="set-count">{count(s.contents.agents.length, 'agent')}</span>
           </SettingsLine>
         ))}

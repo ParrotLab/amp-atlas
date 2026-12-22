@@ -52,14 +52,15 @@ export function SystemOverviewTab({ system, files }: { system: OpenSystem; files
   return (
     <Page>
       <PageHeader
-        title={system.name} shape={<SystemShape color={system.color} size={40} />} subtitle={system.about?.summary}
+        title={system.name} shape={<SystemShape color={system.color} icon={system.icon} size={40} />} subtitle={system.about?.summary}
         actions={manager && <span className="people-line"><span><PersonShape name={nameOf(people, manager)} size={22} />{nameOf(people, manager)} runs it</span></span>}
       />
       {metrics && <MetricCards metrics={metrics.metrics} />}
       {subSystems.length > 0 && <Card title="Sub-systems"><SubSystemGrid place={false} owned={subSystems.map(s => ({ system, id: s.id }))} /></Card>}
       <div className="half-columns">
-        <Card title="Waiting on a person">
-          {!work ? <p className="card-empty" role="status">Loading…</p> : waiting.length === 0 && <p className="card-empty">Nothing is waiting for a review.</p>}
+        <Card title="Waiting on a person" action={waiting.length > FEW && <Link className="quiet-link" to="/work">See all {waiting.length}</Link>}>
+          {!work ? <p className="card-empty" role="status">Loading…</p> : work.offline ? <p className="card-empty" role="status">Atlas couldn’t reach GitHub, so some reviews may be missing.</p>
+            : waiting.length === 0 && <p className="card-empty">Nothing is waiting for a review.</p>}
           {waiting.slice(0, FEW).map(i => <WorkRow key={i.key} item={i} place={false} />)}
         </Card>
         <Card title="Drafts and projects" action={<Link className="quiet-link" to="/work">All work</Link>}>

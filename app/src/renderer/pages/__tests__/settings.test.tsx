@@ -12,7 +12,7 @@ import ClosedSystem from '../ClosedSystem'
 import NewSettings, { aboutCopies } from '../NewSettings'
 import { createFakeApi, ROOT } from './fakeApi'
 
-const kitchen = { id: 'kitchen', name: 'Kitchen', repo: 'larkspur-bakery/kitchen_system', color: '#E06800', subSystems: 2, manager: 'Morgan Vale' }
+const kitchen = { id: 'kitchen', name: 'Kitchen', repo: 'larkspur-bakery/kitchen_system', color: '#E06800', icon: 'rocket' as const, subSystems: 2, manager: 'Morgan Vale' }
 const membership: Membership = {
   repo: 'larkspur-bakery/company_system',
   company: 'Larkspur Bakery',

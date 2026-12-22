@@ -18,7 +18,7 @@ export default function MiniMap({ systems }: { systems: OpenSystem[] }) {
           const from = n.parent && byKey.get(n.parent)
           return from && <line key={n.key} x1={from.x} y1={from.y} x2={n.x} y2={n.y} vectorEffect="non-scaling-stroke" />
         })}
-        {nodes.map(n => <circle key={n.key} className={`is-${n.kind}`} cx={n.x} cy={n.y} r={SIZE[n.kind] * edge} vectorEffect="non-scaling-stroke" style={n.kind === 'system' ? { stroke: systems.find(s => s.id === n.id)?.color } : undefined} />)}
+        {nodes.map(n => <circle key={n.key} className={`is-${n.kind}`} cx={n.x} cy={n.y} r={SIZE[n.kind] * edge} vectorEffect="non-scaling-stroke" style={n.kind === 'system' || n.kind === 'sub-system' ? { stroke: systems.find(s => s.id === n.systemId)?.color } : undefined} />)}
       </svg>
     </Link>
   )

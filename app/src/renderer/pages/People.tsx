@@ -116,7 +116,7 @@ export default function People() {
                   <NavLink key={`${s.id} ${agent.id}`} to={agentLink(s.id, agent.id)} className="row">
                     <AgentShape state="idle" size={28} />
                     <span className="row-text"><b>{agent.name}</b><small>{subSystemName(s, agentSubSystem(agent, s.contents)) ?? s.name} · {count(agent.playbooks.length, 'playbook')}</small></span>
-                    <SystemShape color={s.color} size={14} label={s.name} />
+                    <SystemShape color={s.color} icon={s.icon} size={14} label={s.name} />
                   </NavLink>
                 ))}
               </>

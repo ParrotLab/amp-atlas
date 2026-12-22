@@ -4,11 +4,13 @@ import { allowedFolders } from '../allowedFolders'
 import { atlasHome } from '../atlasHome'
 import { makeAddSystem } from '../addSystem'
 import { makeCompanyService } from '../company'
+import { makeCompanySettings } from '../companySettings'
 import { getIdentity } from '../githubAuth'
 import { logError } from '../logger'
 import { makeServer, type Server } from '../server'
 import { tokenStore } from '../tokenStore'
 import type { NewSystem } from '../../shared/company/newSystem'
+import type { Person } from '../../shared/company/schema'
 import { aboutSystem } from '../../shared/company/about'
 import { listDrafts, listProjects, listPublished } from '../work'
 import { searchText } from '../searchText'
@@ -65,6 +67,7 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
       return { home, token }
     },
   })
+  const settings = makeCompanySettings({ admin: company.admin, settings: company.fetchSettings, get, put })
   const answer = <T extends object>(name: string, work: () => Promise<T>) => work().then((r) => ({ ok: true, ...r }), (error: unknown) => {
     logError(name, error)
     return { ok: false, error: plainError(error) }
@@ -73,6 +76,10 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   handle('company:repos', () => answer('company:repos', async () => ({ repos: await adding.repos() })))
   handle('company:look', (repo: string) => answer('company:look', async () => ({ look: await adding.look(String(repo)) })))
   handle('company:addSystem', (system: NewSystem) => answer('company:addSystem', () => adding.add(system)))
+  handle('company:settings', () => answer('company:settings', async () => ({ settings: await settings.read() })))
+  handle('company:addPerson', (person: Person) => answer('company:addPerson', async () => { await settings.addPerson(person); return {} }))
+  handle('company:changePerson', (person: Person) => answer('company:changePerson', async () => { await settings.changePerson(person); return {} }))
+  handle('company:removePerson', (login: string) => answer('company:removePerson', async () => { await settings.removePerson(String(login)); return {} }))
   handle('company:status', () => company.status())
   handle('company:join', (repo: string) => company.join(repo))
   handle('company:sync', async (addedFolders: string[]) => {

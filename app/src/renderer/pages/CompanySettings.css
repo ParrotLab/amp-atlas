@@ -1,0 +1,14 @@
+.set-nav .set-group { padding: 16px 12px 6px; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; color: var(--at-ink-3); }
+.set-heading { margin-top: 6px; font-size: 16px; font-weight: 700; }
+.set-count, .set-foot { font-size: 13px; color: var(--at-ink-3); }
+.set-count { white-space: nowrap; }
+.set-more { margin-top: 12px; font-size: 13px; }
+.set-more a { color: var(--at-violet-ink); }
+.set-warning { margin-bottom: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.45; color: #9A3412; background: #FFF1E6; border-radius: 10px; }
+.person-cell { display: flex; gap: 10px; align-items: center; }
+.person-cell b { font-weight: 500; }
+.person-cell small { display: block; font-size: 12px; color: var(--at-ink-3); }
+.person-systems { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+.person-systems label { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--at-ink); }
+.person-systems input { width: 16px; height: 16px; accent-color: var(--at-violet); }
+.person-remove { margin-right: auto; }

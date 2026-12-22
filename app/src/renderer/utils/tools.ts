@@ -12,3 +12,6 @@ export function toolNames(tools: string[]): string[] {
     return words.charAt(0).toUpperCase() + words.slice(1)
   }))]
 }
+
+/** Only the tools outside this computer, such as Slack. */
+export const connectedTools = (tools: string[]): string[] => toolNames(tools.filter(t => t.startsWith('mcp__')))

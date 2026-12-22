@@ -1,5 +1,6 @@
-import { metricsIn, type MetricState, type MetricSummary } from '../../shared/metrics'
+import type { MetricState, MetricSummary, SubSystemMetrics } from '../../shared/metrics'
 import type { OpenSystem } from '../hooks/useEverySystem'
+import { useMetrics } from '../hooks/useMetrics'
 import Card from '../ui/Card'
 import { HealthShape, SubSystemShape } from '../ui/Shapes'
 import { amount, dates, goal } from '../utils/metrics'
@@ -17,7 +18,7 @@ const ROOM = 56
 
 /** A sub-system's ring, filled toward its main KPI's goal. Plain grey until there's a number. */
 export function SubSystemRing({ system, id, size }: { system: OpenSystem; id: string; size: number }) {
-  const read = metricsIn(system.metrics, id)
+  const read = useMetrics([system]).read(system, id)
   const main = read?.headline
   return (
     <SubSystemShape progress={read?.progress ?? 0} health={read?.health ?? 'none'} size={size}>
@@ -27,8 +28,8 @@ export function SubSystemRing({ system, id, size }: { system: OpenSystem; id: st
 }
 
 /** A sub-system's main KPI in a few words, such as "Loaves sold 46, on target". */
-export function inWords(system: OpenSystem, id: string): string | null {
-  const main = metricsIn(system.metrics, id)?.headline
+export function headlineInWords(metrics: SubSystemMetrics | null): string | null {
+  const main = metrics?.headline
   return main && main.value !== null ? `${main.name} ${amount(main.value, main.unit)}, ${STATE[main.state].toLowerCase()}` : null
 }
 
@@ -38,7 +39,7 @@ const State = ({ metric }: { metric: MetricSummary }) => (
 
 /** A few KPIs on one line each, for a card that's mostly about something else. */
 export function MetricLines({ system, id }: { system: OpenSystem; id: string | null }) {
-  const read = metricsIn(system.metrics, id)
+  const read = useMetrics([system]).read(system, id)
   if (!read) return null
   return (
     <ul className="metric-lines" aria-label="Metrics">
@@ -98,10 +99,11 @@ function History({ metric }: { metric: MetricSummary }) {
 }
 
 /** Every KPI in full: the number, its goal, how it has moved, and where it came from. */
-export function MetricsTab({ metrics }: { metrics: MetricSummary[] }) {
+export function MetricsTab({ metrics, problem }: { metrics: MetricSummary[]; problem: string | null }) {
   if (!metrics.length) return <p className="card-empty">No metrics are set for this sub-system yet.</p>
   return (
     <div className="page-column">
+      {problem && <p className="metric-problem" role="status">Atlas couldn’t get the newest numbers: {problem}</p>}
       {metrics.map(m => (
         <Card key={m.metric} title={m.name} action={<State metric={m} />}>
           <div className="metric-full">

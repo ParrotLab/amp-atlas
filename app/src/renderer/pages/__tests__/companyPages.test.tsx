@@ -3,10 +3,11 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { SystemAbout } from '../../../shared/company/about'
-import type { SystemMetrics } from '../../../shared/metrics'
+import type { MetricValue, SystemMetrics } from '../../../shared/metrics'
 import { ToastProvider } from '../../components/Toast'
 import { CompanyContext } from '../../hooks/useCompany'
 import { forgetEverySystem } from '../../hooks/useEverySystem'
+import { forgetMetrics } from '../../hooks/useMetrics'
 import { forgetWork } from '../../hooks/useWork'
 import { saveSystems } from '../../utils/systemStore'
 import AgentPage from '../AgentPage'
@@ -39,6 +40,7 @@ beforeEach(() => {
   localStorage.clear()
   forgetEverySystem()
   forgetWork()
+  forgetMetrics()
   Element.prototype.scrollIntoView = () => {}
   saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'book', gradient: '' }])
   const fake = createFakeApi()
@@ -164,21 +166,22 @@ describe('a sub-system’s metrics', () => {
   const week = (back: number, metric: string, value: number | null, more: object = {}) => ({
     metric, unit: 'number' as const, window: { from: day(back + 6), to: day(back) }, measuredAt: ago(back - 1), source: 'Demo dashboard', value, ...more,
   })
-  const show = async (values: SystemMetrics['values']) => {
+  const show = async (values: MetricValue[], lastRead: { at: string; error: string | null } | null = null) => {
     const kpi = { subSystem: 'baking', unit: 'number' as const, better: 'higher' as const }
     const metrics: SystemMetrics = {
-      timeZone: 'UTC', values,
+      timeZone: 'UTC',
       kpis: [{ ...kpi, metric: 'loaves', name: 'Loaves sold', target: 40 }, { ...kpi, metric: 'rolls', name: 'Rolls sold', target: 100 }],
     }
     const read = api.system.read.getMockImplementation()!
-    api.system.read.mockImplementation(async folder => ({ ...await read(folder), metrics }))
+    api.system.read.mockImplementation(async folder => ({ ...await read(folder), id: 'kitchen', metrics }))
+    api.server.ask.mockImplementation(async call => call === 'metrics' ? { ok: true, value: { system: 'kitchen', values, lastRead } } : { ok: false, reason: 'offline', error: '' })
   }
 
   it('shows each number with its goal, and how it has moved', async () => {
     await show([week(9, 'loaves', 30), week(2, 'loaves', 46), week(2, 'rolls', 50)])
     open('/system/demo/sub/baking')
     const loaves = await card('Loaves sold')
-    expect(loaves.getByText('46')).toBeTruthy()
+    expect(await loaves.findByText('46')).toBeTruthy()
     expect(loaves.getByText('On target')).toBeTruthy()
     expect(loaves.getByText(/Goal 40 or more/)).toBeTruthy()
     expect((await card('Rolls sold')).getByText('Off target')).toBeTruthy()
@@ -196,11 +199,43 @@ describe('a sub-system’s metrics', () => {
     expect(loaves.queryByText('0')).toBeNull()
   })
 
+  it('asks once for a whole page, keeps the numbers when the server can’t be reached, and drops ones no longer allowed', async () => {
+    await show([week(2, 'loaves', 46)])
+    open('/map')
+    const map = within(await screen.findByRole('group', { name: 'Company map' }))
+    const withNumber = { name: /Loaves sold 46/ }
+    await map.findByRole('button', withNumber)
+    const asked = () => api.server.ask.mock.calls.filter(([call]) => call === 'metrics')
+    expect(asked()).toHaveLength(1)
+    expect(asked()[0][1]).toBe('kitchen')
+
+    const later = vi.spyOn(Date, 'now')
+    const answer = async (minutes: number, reason: string, times: number) => {
+      later.mockReturnValue(new Date().getTime() + minutes * 60_000)
+      api.server.ask.mockResolvedValue({ ok: false, reason, error: 'No.' })
+      cleanup()
+      open('/map')
+      await waitFor(() => expect(asked()).toHaveLength(times))
+      await screen.findByRole('group', { name: 'Company map' })
+    }
+    await answer(11, 'offline', 2)
+    expect(screen.getByRole('button', withNumber)).toBeTruthy()
+    await answer(22, 'not_allowed', 3)
+    await waitFor(() => expect(screen.queryByRole('button', withNumber)).toBeNull())
+    later.mockRestore()
+  })
+
+  it('says when a system’s numbers couldn’t be read at all', async () => {
+    await show([], { at: ago(0), error: 'The dashboard refused the key.' })
+    open('/system/demo/sub/baking/metrics')
+    expect(await screen.findByText(/The dashboard refused the key/)).toBeTruthy()
+  })
+
   it('says why the newest reading failed, beside the last good number', async () => {
     await show([week(9, 'loaves', 30), week(2, 'loaves', null, { error: 'The till was offline.' })])
     open('/system/demo/sub/baking/metrics')
     const loaves = await card('Loaves sold')
-    expect(loaves.getByText('30')).toBeTruthy()
+    expect(await loaves.findByText('30')).toBeTruthy()
     expect(loaves.getByText(/The till was offline/)).toBeTruthy()
   })
 
@@ -208,7 +243,7 @@ describe('a sub-system’s metrics', () => {
     await show([week(2, 'loaves', 46)])
     open('/map')
     const map = within(await screen.findByRole('group', { name: 'Company map' }))
-    await userEvent.click(map.getByRole('button', { name: 'Baking, sub-system, in Demo System, Loaves sold 46, on target' }))
+    await userEvent.click(await map.findByRole('button', { name: 'Baking, sub-system, in Demo System, Loaves sold 46, on target' }))
     expect(within(screen.getByRole('list', { name: 'Metrics' })).getAllByRole('listitem')).toHaveLength(2)
     await userEvent.click(map.getByRole('button', { name: 'Shop, sub-system, in Demo System' }))
     expect(screen.queryByRole('list', { name: 'Metrics' })).toBeNull()

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CompanyPerson } from '../../shared/company/about'
 import type { OpenSystem } from '../hooks/useEverySystem'
-import { inWords, SubSystemRing } from '../system/Metrics'
+import { useMetrics } from '../hooks/useMetrics'
+import { headlineInWords, SubSystemRing } from '../system/Metrics'
 import { AgentShape, PlaybookShape } from '../ui/Shapes'
 import { count } from '../utils/when'
 import { boundsOf, layOutSystem, type MapNode } from './layout'
@@ -41,6 +42,7 @@ export default function FocusMap({ system, people, show: startOn, openFile, head
   const nodes = useMemo(() => layOutSystem(system, { show, closed, only }), [system, show, closed, only])
   const node = nodes.find(n => n.key === selected)
   const subs = system.contents.subSystems
+  const metrics = useMetrics([system])
 
   const inside = (key: string): MapNode[] => nodes.filter(n => n.key === key || n.parent === key || nodes.some(p => p.key === n.parent && p.parent === key))
   const zoomTo = useMemo(() => {
@@ -85,7 +87,7 @@ export default function FocusMap({ system, people, show: startOn, openFile, head
         label={`Map of ${only ? nodes[0]?.name ?? system.name : system.name}`}
         room={only ? undefined : { top: headed ? 90 : 0, bottom: 70 }}
         nodes={nodes} bounds={bounds} zoomTo={zoomTo} selected={selected} draw={draw} line={line}
-        describe={n => n.kind === 'sub-system' ? [n.name, 'sub-system', count(howMany(n), 'playbook'), inWords(system, n.id)].filter(Boolean).join(', ') : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
+        describe={n => n.kind === 'sub-system' ? [n.name, 'sub-system', count(howMany(n), 'playbook'), headlineInWords(metrics.read(system, n.id))].filter(Boolean).join(', ') : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
         onSelect={n => { setChosen(true); setSelected(n?.key ?? null) }}
         onOpen={n => { const to = pageOf(n, system); if (to && n.kind !== 'system') void navigate(to) }}
         tools={

@@ -219,13 +219,12 @@ export function makeCompanyService(deps: CompanyDeps) {
     return company ? teamFor(company, joined.login) : null
   }
 
-  /** A system's KPIs, if this person may see them. */
+  /** A system's KPIs, if this person may see them. Their numbers come from the company's server. */
   const metrics = (system: SystemConfig): SystemMetrics | null => {
     const joined = readJoined()
     if (!joined) return null
     const { company } = loadCompany(folderFor(deps.home, joined.repo), lastGoodFile)
-    // No numbers until Atlas can ask the company's server for them. The pages say they're waiting.
-    return company ? metricsFor(company, system.id, joined.login, []) : null
+    return company ? metricsFor(company, system.id, joined.login) : null
   }
 
   /** Where the company's server is, if it has one. */

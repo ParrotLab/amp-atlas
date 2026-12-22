@@ -26,6 +26,14 @@ const REQUESTS: { [K in keyof ServerCalls]: (...args: Parameters<ServerCalls[K]>
   log: (query) => ({ path: '/v1/log', query }),
   costs: (query) => ({ path: '/v1/costs', query }),
   metrics: (system, query) => ({ path: `/v1/metrics/${part(system)}`, query }),
+  stop: () => ({ path: '/v1/stop' }),
+  stopAll: (stopped) => ({ method: 'POST', path: stopped ? '/v1/stop' : '/v1/start-again' }),
+  chats: () => ({ path: '/v1/chats' }),
+  chat: (id) => ({ path: `/v1/chats/${part(id)}` }),
+  askClaude: (chat, body) => ({ method: 'POST', path: `/v1/chats${chat ? `/${part(chat)}` : ''}`, body }),
+  startDraftRead: (body) => ({ method: 'POST', path: '/v1/draft-reads', body }),
+  draftRead: (id) => ({ path: `/v1/draft-reads/${part(id)}` }),
+  reviewRead: (item) => ({ path: `/v1/inbox/${part(item)}/draft-read` }),
 }
 
 const PATIENCE = 30_000

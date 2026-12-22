@@ -10,7 +10,7 @@ import { logError } from '../logger'
 import { makeServer, type Server } from '../server'
 import { tokenStore } from '../tokenStore'
 import type { NewSystem } from '../../shared/company/newSystem'
-import type { Person } from '../../shared/company/schema'
+import type { Guardrails, Person } from '../../shared/company/schema'
 import { aboutSystem } from '../../shared/company/about'
 import { listDrafts, listProjects, listPublished } from '../work'
 import { searchText } from '../searchText'
@@ -77,6 +77,7 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   handle('company:look', (repo: string) => answer('company:look', async () => ({ look: await adding.look(String(repo)) })))
   handle('company:addSystem', (system: NewSystem) => answer('company:addSystem', () => adding.add(system)))
   handle('company:settings', () => answer('company:settings', async () => ({ settings: await settings.read() })))
+  handle('company:changeGuardrails', (wanted: Guardrails) => answer('company:changeGuardrails', async () => { await settings.changeGuardrails(wanted); return {} }))
   handle('company:addPerson', (person: Person) => answer('company:addPerson', async () => { await settings.addPerson(person); return {} }))
   handle('company:changePerson', (person: Person) => answer('company:changePerson', async () => { await settings.changePerson(person); return {} }))
   handle('company:removePerson', (login: string) => answer('company:removePerson', async () => { await settings.removePerson(String(login)); return {} }))

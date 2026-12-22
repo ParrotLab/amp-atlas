@@ -1,3 +1,4 @@
+import type { Chat, ChatRequest, ChatSummary, DraftRead, DraftReadRequest, StopState } from './ask'
 import type {
   Agent, CostGroup, Costs, DecideRequest, ErrorCode, InboxItem, InboxItemDetail, InboxType, Job, LogEntry, Me, Page, Run, RunEvent,
   RunStatus, RunSummary, RunType, SystemMetrics, ToolCall,
@@ -33,6 +34,17 @@ export interface ServerCalls {
   log: (query: PageQuery & { system?: string; since?: string }) => Page<LogEntry>
   costs: (query: { by: CostGroup; from: string; to: string; system?: string }) => Costs
   metrics: (system: string, query: { since?: string; metric?: string }) => SystemMetrics
+  stop: () => StopState
+  /** Stop every agent, or let them work again. */
+  stopAll: (stopped: boolean) => StopState
+  chats: () => { items: ChatSummary[] }
+  chat: (id: string) => Chat
+  /** Start a chat, or add to one. */
+  askClaude: (chat: string | null, request: ChatRequest) => Chat
+  startDraftRead: (request: DraftReadRequest) => DraftRead
+  draftRead: (id: string) => DraftRead
+  /** Claude's read of a draft that's in review, by its inbox item. */
+  reviewRead: (item: string) => DraftRead
 }
 
 /** Why there's no answer. `not_connected`: the company hasn't set up a server. `offline`: it can't be reached. */

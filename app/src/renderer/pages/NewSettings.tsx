@@ -13,6 +13,7 @@ import { GET_CLAUDE_URL } from '../utils/claude'
 import { setEditorSetting, useEditorSetting, type TextSize } from '../utils/editorSetting'
 import { signOut } from '../utils/signOut'
 import { AgentsPage, CompanyPage, PeoplePage } from './CompanySettings'
+import GuardrailsPage from './Guardrails'
 import SettingsLine from './SettingsLine'
 import SystemsList from './SystemsList'
 import './NewSettings.css'
@@ -123,6 +124,7 @@ const ADMIN_SECTIONS = [
   { id: 'company', name: 'Company', about: 'What everyone shares. Only admins see this.', Page: CompanyPage },
   { id: 'people', name: 'People & roles', about: 'Three roles for the whole company. Only admins see this.', Page: PeoplePage },
   { id: 'agents', name: 'Agents & automations', about: 'Where AI work runs and what it can reach. Only admins see this.', Page: AgentsPage },
+  { id: 'guardrails', name: 'Guardrails', about: 'Hard limits the server enforces, whatever a playbook says. Only admins see this.', Page: GuardrailsPage },
 ]
 
 export default function NewSettings() {

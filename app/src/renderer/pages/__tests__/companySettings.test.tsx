@@ -6,28 +6,37 @@ import type { Role } from '../../../shared/company/schema'
 import type { CompanySettings } from '../../../shared/company/settingsEditor'
 import { ToastProvider } from '../../components/Toast'
 import { CompanyContext } from '../../hooks/useCompany'
+import { forgetServer } from '../../hooks/useServer'
 import { connectedTools } from '../../utils/tools'
 import NewSettings from '../NewSettings'
 import { createFakeApi } from './fakeApi'
+import { createFakeServer } from './fakeServer'
 
 const settings: CompanySettings = {
   repo: 'larkspur-bakery/company_system', server: null,
   people: [{ github: 'larkspur-riley', name: 'Riley Ash', role: 'admin', systems: 'all' }, { github: 'larkspur-casey', name: 'Casey Lin', role: 'user', systems: ['kitchen'] }],
   systems: [{ id: 'kitchen', name: 'Kitchen' }, { id: 'orders', name: 'Orders' }],
+  guardrails: {
+    spending: { monthlyLimit: 200, oneRunLimit: 2, alertAtPercent: [50, 80] }, sending: { mostPeople: 20, mostPerHour: 10, alwaysAskWhenSensitive: true },
+    agents: { canDelete: false, canPay: false, jobsNeedApprovedProject: true },
+  },
   written: ['company/mission.md'],
   lastChange: { what: 'Add Orders', who: 'Riley Ash', when: new Date().toISOString() },
 }
 const done = async (): Promise<{ ok: boolean; error?: string }> => ({ ok: true })
 const company = {
   settings: vi.fn(async (): Promise<{ ok: boolean; error?: string; settings?: CompanySettings }> => ({ ok: true, settings })),
-  addPerson: vi.fn(done), changePerson: vi.fn(done), removePerson: vi.fn(done),
+  addPerson: vi.fn(done), changePerson: vi.fn(done), removePerson: vi.fn(done), changeGuardrails: vi.fn(done),
 }
 const sync = vi.fn(async () => {})
+let server: ReturnType<typeof createFakeServer>
 beforeEach(() => {
   localStorage.clear()
   vi.clearAllMocks()
+  server = createFakeServer()
+  forgetServer()
   const { api } = createFakeApi()
-  ;(window as unknown as { api: unknown }).api = { ...api, app: { version: async () => '2.0.0' }, company: { ...api.company, ...company } }
+  ;(window as unknown as { api: unknown }).api = { ...api, app: { version: async () => '2.0.0' }, company: { ...api.company, ...company }, server: { ask: server.ask } }
 })
 afterEach(() => { cleanup() })
 
@@ -111,6 +120,59 @@ describe('settings for admins', () => {
     show('people')
     const row = within(await screen.findByRole('table', { name: 'What they can do' })).getByRole('row', { name: /Publish/ })
     expect(row.textContent).toBe('PublishAfter approvalYesYes')
+  })
+
+  it('change a limit, and refuse ones that don’t make sense', async () => {
+    const user = userEvent.setup()
+    show('guardrails')
+    const people = await screen.findByLabelText('Most people one action can reach without an admin')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    await user.clear(people)
+    await user.type(people, '50')
+    expect(screen.getByRole('alert').textContent).toContain('always needs an admin')
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+    await user.clear(people)
+    await user.type(people, '30')
+    await user.click(screen.getByRole('switch', { name: /can delete/ }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(company.changeGuardrails).toHaveBeenCalledWith({ ...settings.guardrails, sending: { ...settings.guardrails!.sending, mostPeople: 30 }, agents: { ...settings.guardrails!.agents, canDelete: true } })
+    expect(sync).toHaveBeenCalledTimes(1)
+  })
+
+  it('suggest guardrails when there are none', async () => {
+    company.settings.mockResolvedValueOnce({ ok: true, settings: { ...settings, guardrails: null } })
+    show('guardrails')
+    expect(await screen.findByText(/no agent may run by itself/)).toBeTruthy()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Save' }))
+    expect(company.changeGuardrails).toHaveBeenCalledTimes(1)
+  })
+
+  it('stop every agent after asking, and start them again', async () => {
+    const user = userEvent.setup()
+    show('guardrails')
+    await user.click(await screen.findByRole('button', { name: 'Stop all agents' }))
+    expect(server.ask).not.toHaveBeenCalledWith('stopAll', true)
+    await user.click(screen.getByRole('button', { name: 'Stop them all' }))
+    expect(await screen.findByText('All agents are stopped')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Start again' }))
+    expect(await screen.findByText(/Nothing is lost. 2 runs open now/)).toBeTruthy()
+  })
+
+  it('never say the agents are stopped when they may not be', async () => {
+    const user = userEvent.setup()
+    show('guardrails')
+    await user.click(await screen.findByRole('button', { name: 'Stop all agents' }))
+    server.fail('offline')
+    await user.click(screen.getByRole('button', { name: 'Stop them all' }))
+    expect(await screen.findByText(/The agents may still be running/)).toBeTruthy()
+    expect(screen.queryByText('All agents are stopped')).toBeNull()
+  })
+
+  it('leave out the stop button until there’s a server', async () => {
+    server.fail('not_connected')
+    show('guardrails')
+    expect(await screen.findByText(/isn’t connected to a server/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Stop all agents' })).toBeNull()
   })
 
   it('count only connected tools', () => {

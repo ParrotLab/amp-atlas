@@ -159,11 +159,12 @@ export type Role = (typeof ROLES)[number]
 export type Person = FileOf<'people'>['people'][number]
 /** `id` is the file's name, and what every other settings file calls the system. */
 export type SystemConfig = FileOf<'system'> & { id: string }
+export type Guardrails = FileOf<'guardrails'>
 export type Company = FileOf<'company'> & {
   people: Person[]
   systems: SystemConfig[]
   approvals: FileOf<'gates'>
   /** Null when the company hasn't set them. Nothing may run by itself without guardrails. */
   inbox: FileOf<'inbox'>['types'] | null
-  guardrails: FileOf<'guardrails'> | null
+  guardrails: Guardrails | null
 }

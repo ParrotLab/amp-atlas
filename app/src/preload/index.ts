@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { AskServer } from '../shared/api/calls'
 import type { NewSystem } from '../shared/company/newSystem'
-import type { Person } from '../shared/company/schema'
+import type { Guardrails, Person } from '../shared/company/schema'
 import type { SyncProgress } from '../shared/company/membership'
 import type { ClashChoice } from '../shared/drafts/liveUpdate'
 
@@ -106,6 +106,7 @@ const api = {
     look: (repo: string) => ipcRenderer.invoke('company:look', repo),
     addSystem: (system: NewSystem) => ipcRenderer.invoke('company:addSystem', system),
     settings: () => ipcRenderer.invoke('company:settings'),
+    changeGuardrails: (wanted: Guardrails) => ipcRenderer.invoke('company:changeGuardrails', wanted),
     addPerson: (person: Person) => ipcRenderer.invoke('company:addPerson', person),
     changePerson: (person: Person) => ipcRenderer.invoke('company:changePerson', person),
     removePerson: (login: string) => ipcRenderer.invoke('company:removePerson', login),

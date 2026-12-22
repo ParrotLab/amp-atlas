@@ -1,5 +1,5 @@
 import { isMap, isSeq, parseDocument, type YAMLMap } from 'yaml'
-import type { Company, Person } from './schema'
+import { FORMAT_VERSION, type Company, type Guardrails, type Person } from './schema'
 
 /** What every person and agent gets, and the file each one is in. */
 export const COMPANY_FILES = [
@@ -15,13 +15,26 @@ export interface CompanySettings {
   server: string | null
   people: Person[]
   systems: { id: string; name: string }[]
+  /** Null when nobody has set them yet, so nothing may run by itself. */
+  guardrails: Guardrails | null
   /** Which of the shared files have been written. */
   written: string[]
   lastChange: { what: string; who: string; when: string } | null
 }
 
 export const PEOPLE_FILE = 'config/people.yaml'
+export const GUARDRAILS_FILE = 'config/guardrails.yaml'
+/** Whatever the settings say, a message to this many people needs an admin. */
+export const ALWAYS_ASK_AT = 50
 
+/** Where an admin starts when the company hasn't set any. */
+export const FIRST_GUARDRAILS: Guardrails = {
+  spending: { monthlyLimit: 200, oneRunLimit: 2, alertAtPercent: [50, 80] },
+  sending: { mostPeople: 20, mostPerHour: 10, alwaysAskWhenSensitive: true },
+  agents: { canDelete: false, canPay: false, jobsNeedApprovedProject: true },
+}
+
+const WRITE = { lineWidth: 0, flowCollectionPadding: false } as const
 const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase()
 
 /** What this person runs, by name. Someone else has to run it before they can leave or become a user. */
@@ -55,5 +68,22 @@ export function editPeople(source: string, login: string, person: Person | null)
       list.add(added)
     }
   }
-  return doc.toString({ lineWidth: 0, flowCollectionPadding: false })
+  return doc.toString(WRITE)
+}
+
+/** Change the limits, or write the file when there isn't one. Only what's different is touched. */
+export function editGuardrails(source: string | null, { spending, sending, agents }: Guardrails): string {
+  const doc = parseDocument(source ?? `version: ${FORMAT_VERSION}\n`)
+  const wanted: [string, string, number | boolean][] = [
+    ['spending', 'monthly-limit', spending.monthlyLimit],
+    ['spending', 'one-run-limit', spending.oneRunLimit],
+    ['sending', 'most-people', sending.mostPeople],
+    ['sending', 'most-per-hour', sending.mostPerHour],
+    ['sending', 'always-ask-when-sensitive', sending.alwaysAskWhenSensitive],
+    ['agents', 'can-delete', agents.canDelete],
+    ['agents', 'can-pay', agents.canPay],
+    ['agents', 'jobs-need-approved-project', agents.jobsNeedApprovedProject],
+  ]
+  for (const [group, name, value] of wanted) if (doc.getIn([group, name]) !== value) doc.setIn([group, name], value)
+  return doc.toString(WRITE)
 }

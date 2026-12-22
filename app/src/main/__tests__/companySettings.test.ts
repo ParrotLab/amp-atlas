@@ -4,10 +4,12 @@ import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCompany, type Files } from '../../shared/company/readCompany'
 import type { Person } from '../../shared/company/schema'
+import { FIRST_GUARDRAILS } from '../../shared/company/settingsEditor'
 import { makeCompanySettings } from '../companySettings'
 
 const REPO = 'larkspur-bakery/company_system'
 const PEOPLE = 'config/people.yaml'
+const LIMITS = 'config/guardrails.yaml'
 let dir: string
 let me: string
 const put = vi.fn<(path: string, body: object) => Promise<unknown>>()
@@ -36,11 +38,11 @@ function service(known: string[] = ['larkspur-jo']) {
 }
 const lines = (text: string) => text.split('\n')
 /** The lines the last save took out and put in. */
-function saved() {
+function saved(file = PEOPLE) {
   const [path, body] = put.mock.calls[0] as [string, { content: string; sha: string }]
-  expect(path).toBe(`/repos/${REPO}/contents/${PEOPLE}`)
+  expect(path).toBe(`/repos/${REPO}/contents/${file}`)
   expect(body.sha).toBe('abc')
-  const before = lines(files()[PEOPLE])
+  const before = lines(files()[file])
   const text = Buffer.from(body.content, 'base64').toString('utf-8')
   const after = lines(text)
   return { text, out: before.filter((l) => !after.includes(l)), in: after.filter((l) => !before.includes(l)) }
@@ -90,6 +92,24 @@ describe('the company’s settings', () => {
     me = 'larkspur-morgan' // Their role changed since this computer's copy was made.
     await expect(service().removePerson('larkspur-casey')).rejects.toThrow('Only an admin can do this.')
     expect(put).not.toHaveBeenCalled()
+  })
+
+  it('changes a limit and keeps the notes', async () => {
+    await service().changeGuardrails({ ...FIRST_GUARDRAILS, spending: { ...FIRST_GUARDRAILS.spending, monthlyLimit: 350.5 } })
+    expect(saved(LIMITS)).toMatchObject({ out: ['  monthly-limit: 200'], in: ['  monthly-limit: 350.5'] })
+    await service().changeGuardrails(FIRST_GUARDRAILS)
+    expect(put).not.toHaveBeenCalled()
+    await expect(service().changeGuardrails({ ...FIRST_GUARDRAILS, sending: { ...FIRST_GUARDRAILS.sending, mostPeople: 50 } })).rejects.toThrow(/always needs an admin/)
+    await expect(service().changeGuardrails({ ...FIRST_GUARDRAILS, spending: { ...FIRST_GUARDRAILS.spending, monthlyLimit: -1 } })).rejects.toThrow(/monthly-limit/)
+  })
+
+  it('writes the limits when there are none', async () => {
+    rmSync(join(dir, LIMITS))
+    await service().changeGuardrails(FIRST_GUARDRAILS)
+    const [path, body] = put.mock.calls[0] as [string, { content: string; sha?: string }]
+    expect(body.sha).toBeUndefined()
+    const { company } = readCompany({ ...files(), [path.split('/contents/')[1]]: Buffer.from(body.content, 'base64').toString('utf-8') })
+    expect(company?.guardrails).toEqual(FIRST_GUARDRAILS)
   })
 
   it('says when someone else saved first', async () => {

@@ -24,7 +24,7 @@ const ROLE = { user: 'User', manager: 'Manager', admin: 'Admin' }
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 /** The settings as they are on GitHub, read again after each change. */
-function useCompanySettings() {
+export function useCompanySettings() {
   const [settings, setSettings] = useState<CompanySettings | null>(null)
   const [error, setError] = useState('')
   const load = useCallback(async () => {
@@ -35,7 +35,7 @@ function useCompanySettings() {
   return { settings, error, load }
 }
 
-function Waiting({ error, load }: { error: string; load: () => Promise<void> }) {
+export function Waiting({ error, load }: { error: string; load: () => Promise<void> }) {
   return (
     <section className="set-card">
       {error ? <SettingsLine title="Atlas couldn’t open these settings" note={error}><Button variant="outline" size="sm" onClick={() => void load()}>Try again</Button></SettingsLine> : <p role="status">Loading…</p>}

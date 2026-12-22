@@ -5,6 +5,7 @@ import { useCompanyNow } from '../hooks/useCompany'
 import type { Places } from '../hooks/usePlaces'
 import { Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
+import { StoppedNote } from './StopAll'
 import './Operations.css'
 
 /** The heading and tabs every part of Operations shares. */
@@ -19,6 +20,7 @@ export default function Frame({ subtitle, actions, children }: { subtitle: React
         <NavLink to="/operations/log">Action log</NavLink>
         {admin && <NavLink to="/operations/cost">Cost and usage</NavLink>}
       </nav>
+      <StoppedNote />
       {children}
     </Page>
   )

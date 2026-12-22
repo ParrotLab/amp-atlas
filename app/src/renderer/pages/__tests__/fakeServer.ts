@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { Answer, AskServer, InboxQuery, NoAnswer, RunQuery, ServerCalls, ToolCallQuery } from '../../../shared/api/calls'
+import type { StopState } from '../../../shared/api/ask'
 import type {
   Agent, Costs, DecideRequest, InboxDetails, InboxItemDetail, InboxType, Job, Page, PersonRef, Role, Run, RunEvent, RunSummary, ToolCall, Usage,
 } from '../../../shared/api/types'
@@ -98,7 +99,12 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
   }
   const find = <T,>(value: T | undefined): T => { if (!value) throw new Error('That isn’t there anymore.'); return value }
 
+  let stopped: StopState['stopped'] = null
+  const stop = (): StopState => ({ stopped, runs: runs.filter(r => r.status === 'running' || r.status === 'waiting').length })
+
   const does: Partial<ServerCalls> = {
+    stop,
+    stopAll: on => { stopped = on ? { at: minutesAgo(0), by: me } : null; return stop() },
     inbox: q => page(items.filter(i => groupOf(i) === q.group && (!q.type || i.type === q.type) && (!q.system || i.system === q.system)), q),
     inboxCount: () => ({ needsMe: items.filter(i => groupOf(i) === 'needs-me').length, fyi: items.filter(i => groupOf(i) === 'fyi').length }),
     inboxItem: id => find(items.find(i => i.id === id)),

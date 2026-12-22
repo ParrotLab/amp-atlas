@@ -12,3 +12,17 @@
 .person-systems label { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--at-ink); }
 .person-systems input { width: 16px; height: 16px; accent-color: var(--at-violet); }
 .person-remove { margin-right: auto; }
+.set-number { position: relative; flex: none; width: 110px; }
+.set-number i { position: absolute; top: 50%; left: 12px; font-size: 14px; font-style: normal; color: var(--at-ink-3); transform: translateY(-50%); }
+.set-number .input { width: 100%; height: auto; box-sizing: border-box; text-align: right; }
+.set-line .set-switch { flex: none; position: relative; width: 34px; height: 20px; margin: 0; appearance: none; cursor: pointer; background: #CFC8BD; border-radius: 99px; transition: background 0.15s; }
+.set-line .set-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border-radius: 99px; transition: transform 0.15s; }
+.set-line .set-switch:checked { background: var(--at-violet); }
+.set-line .set-switch:checked::after { transform: translateX(14px); }
+.set-line .set-switch:focus-visible { outline: 2px solid var(--at-violet); outline-offset: 2px; }
+.set-save { position: sticky; bottom: 16px; display: flex; gap: 8px; align-items: center; padding: 12px 12px 12px 18px; background: #fff; border: 1px solid var(--at-line); border-radius: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / 8%); }
+.set-save span:first-child { flex: 1; font-size: 13px; color: var(--at-ink-2); }
+.stop-all { display: flex; gap: 14px; align-items: center; }
+.stop-all > span { flex: 1; }
+.stop-all b { font-size: 14px; }
+.stop-all.stopped { background: #FFF1E6; border-color: #F5C9A8; }

@@ -70,6 +70,11 @@ export function readCompany(files: Files): CompanyResult {
   const needPerson = (login: string, file: string, line: number | null): void => {
     if (!findPerson(team, login)) error(file, line, `“${login}” isn’t in people.yaml.${guess(login, team.map((p) => p.github))}`)
   }
+  const needManager = (login: string, file: string, line: number | null): void => {
+    needPerson(login, file, line)
+    const person = findPerson(team, login)
+    if (person?.role === 'user') error(file, line, `${person.name} can’t be a manager here because their role is “user”.`)
+  }
   const needSystems = (ids: 'all' | string[], file: string, line: (i: number) => number | null): void => {
     if (ids !== 'all') ids.forEach((id, i) => {
       if (!systemIds.includes(id)) error(file, line(i), `There’s no system called “${id}”.${guess(id, systemIds)}`)
@@ -81,11 +86,6 @@ export function readCompany(files: Files): CompanyResult {
     const line = (...path: PropertyKey[]): number | null => people!.locate(['people', i, ...path])
     if (team.findIndex((p) => same(p.github, person.github)) < i) error(peopleFile, line('github'), `“${person.github}” is here twice. Keep one.`)
     needSystems(person.systems, peopleFile, (n) => line('systems', n))
-    if (!person.manager) return
-    needPerson(person.manager, peopleFile, line('manager'))
-    const manager = findPerson(team, person.manager)
-    if (manager?.role === 'user') error(peopleFile, line('manager'), `${manager.name} can’t be a manager here because their role is “user”.`)
-    if (manager && manager === findPerson(team, person.github)) error(peopleFile, line('manager'), `${person.name} can’t be their own manager.`)
   })
   if (!team.some((p) => p.role === 'admin')) error(peopleFile, people!.locate(['people']), 'At least one person needs the role “admin”.')
 
@@ -93,10 +93,10 @@ export function readCompany(files: Files): CompanyResult {
     const system = value!
     const twin = systems.slice(0, i).find((s) => same(s.value!.repo, system.repo))
     if (twin) error(file, locate(['repo']), `“${system.repo}” is already used by ${twin.value!.name}.`)
-    needPerson(system.owner, file, locate(['owner']))
+    needManager(system.manager, file, locate(['manager']))
     const names = new Set<string>()
     system.subSystems.forEach((sub, n) => {
-      if (sub.owner) needPerson(sub.owner, file, locate(['sub-systems', n, 'owner']))
+      if (sub.manager) needManager(sub.manager, file, locate(['sub-systems', n, 'manager']))
       for (const name of [sub.id, ...sub.alsoCalled]) {
         if (names.has(name.toLowerCase())) error(file, locate(['sub-systems', n]), `“${name}” is used by two sub-systems.`)
         names.add(name.toLowerCase())
@@ -120,13 +120,6 @@ export function readCompany(files: Files): CompanyResult {
       gate.approvers.forEach((login, n) => needPerson(login, file, gates.locate(['gates', i, 'approvers', n])))
     }
   })
-
-  if (inbox?.value) {
-    const { approve, takeAction, question, agentIssue } = inbox.value.types
-    for (const [type, rule] of Object.entries({ approve, 'take-action': takeAction, question, 'agent-issue': agentIssue })) {
-      if (!['manager', 'owner', 'admins'].includes(rule.goesTo)) needPerson(rule.goesTo, 'config/inbox.yaml', inbox.locate(['types', type, 'goes-to']))
-    }
-  }
 
   if (problems.some((p) => p.level === 'error')) return { company: null, problems }
 

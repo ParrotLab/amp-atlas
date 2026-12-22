@@ -39,7 +39,7 @@ describe('the made-up company', () => {
     expect(company!.systems[1].kpis[1]).toMatchObject({ better: 'lower', target: 4, subSystem: 'customer-care' })
     expect(company!.approvals.gates[1]).toMatchObject({ name: 'Allergies', systems: 'all', approvers: ['larkspur-riley'] })
     expect(company!.guardrails!.sending.mostPeople).toBe(20)
-    expect(company!.inbox!.agentIssue).toEqual({ goesTo: 'owner', dueInDays: 1, slack: true })
+    expect(company!.inbox!.agentIssue).toEqual({ goesTo: 'manager', dueInDays: 1, slack: true })
   })
 
   it('finds a person whatever the capital letters, and only their systems', () => {
@@ -65,13 +65,13 @@ describe('what Atlas says about a mistake', () => {
     [people, 'role: manager', 'role: boss', `${people}:16 “role” should be “user”, “manager” or “admin”. It says “boss”.`],
     [people, '    role: manager\n', '', `${people}:14 “role” is missing.`],
     [people, 'name: Morgan Vale', 'name:', `${people}:15 “name” is empty.`],
-    [people, 'github: larkspur-casey', 'github: "@casey"', `${people}:20 “github” should be a GitHub username, without the @. It says “@casey”.`],
-    [people, 'github: larkspur-casey', 'github: 1234', `${people}:20 “github” should be text. It says “1234”.`],
+    [people, 'github: larkspur-casey', 'github: "@casey"', `${people}:19 “github” should be a GitHub username, without the @. It says “@casey”.`],
+    [people, 'github: larkspur-casey', 'github: 1234', `${people}:19 “github” should be text. It says “1234”.`],
     [people, 'systems: all', 'systems: orders', `${people}:12 “systems” should be “all” or a list of systems. It says “orders”.`],
-    [people, 'systems: [kitchen]', 'systems: [kichen]', `${people}:23 There’s no system called “kichen”. Did you mean “kitchen”?`],
-    [people, 'manager: larkspur-morgan', 'manager: larkspur-morgen', `${people}:24 “larkspur-morgen” isn’t in people.yaml. Did you mean “larkspur-morgan”?`],
-    [people, 'manager: larkspur-morgan', 'manager: larkspur-casey', `${people}:24 Casey Lin can’t be a manager here because their role is “user”.`],
-    [people, 'github: larkspur-casey', 'github: Larkspur-Morgan', `${people}:20 “Larkspur-Morgan” is here twice. Keep one.`],
+    [people, 'systems: [kitchen]', 'systems: [kichen]', `${people}:22 There’s no system called “kichen”. Did you mean “kitchen”?`],
+    [orders, 'manager: larkspur-morgan', 'manager: larkspur-morgen', `${orders}:6 “larkspur-morgen” isn’t in people.yaml. Did you mean “larkspur-morgan”?`],
+    [orders, 'manager: larkspur-morgan', 'manager: larkspur-casey', `${orders}:6 Casey Lin can’t be a manager here because their role is “user”.`],
+    [people, 'github: larkspur-casey', 'github: Larkspur-Morgan', `${people}:19 “Larkspur-Morgan” is here twice. Keep one.`],
     [people, 'role: admin', 'role: manager', `${people}:8 At least one person needs the role “admin”.`],
     [people, 'name: Riley Ash', 'name: Riley: Ash', `${people}:10 Atlas can’t read this line. Check the spacing, and put quotes around text that has a colon in it.`],
     [orders, 'name: Orders\n', 'name: Orders\nname: Sales\n', `${orders}:3 The same setting is here twice. Keep one.`],
@@ -85,7 +85,7 @@ describe('what Atlas says about a mistake', () => {
     ['config/company.yaml', '# server: https:', 'server: http:', 'config/company.yaml:6 “server” should be a web address that starts with https://. It says “http://atlas.example.com”.'],
     ['config/company.yaml', 'stalled-after-days: 7', 'logo: ../secret.png', 'config/company.yaml:4 “logo” should be a file inside this repo, like “company/logo.svg”. It says “../secret.png”.'],
     ['config/gates.yaml', '[larkspur-riley]', '[larkspur-rily]', 'config/gates.yaml:16 “larkspur-rily” isn’t in people.yaml. Did you mean “larkspur-riley”?'],
-    ['config/inbox.yaml', 'goes-to: manager', 'goes-to: nobody-here', 'config/inbox.yaml:6 “nobody-here” isn’t in people.yaml.'],
+    ['config/inbox.yaml', 'goes-to: manager', 'goes-to: owner', 'config/inbox.yaml:9 “goes-to” should be “user”, “manager” or “admin”. It says “owner”.'],
     ['config/guardrails.yaml', 'can-delete: false', 'can-delete: "no"', 'config/guardrails.yaml:16 “can-delete” should be “true” or “false”. It says “no”.'],
     ['config/guardrails.yaml', '[50, 80]', '[50, 180]', 'config/guardrails.yaml:7 “alert-at-percent” can’t be more than 100. It says “180”.'],
   ])('%s: %s', (file, from, to, says) => {
@@ -95,11 +95,11 @@ describe('what Atlas says about a mistake', () => {
   })
 
   it('ignores a setting it doesn’t know, and says so', () => {
-    const { company, problems, first } = change(people, 'manager: larkspur-morgan', 'manger: larkspur-morgan')
-    expect(first).toBe(`${people}:24 Atlas doesn’t know the setting “manger”, so it’s ignored. Did you mean “manager”?`)
+    const { company, problems, first } = change(orders, 'also-called: [support]', 'also-caled: [support]')
+    expect(first).toBe(`${orders}:15 Atlas doesn’t know the setting “also-caled”, so it’s ignored. Did you mean “also-called”?`)
     expect(problems).toHaveLength(1)
     expect(problems[0].level).toBe('warning')
-    expect(company!.people[2].manager).toBeUndefined()
+    expect(company!.systems[1].subSystems[1].alsoCalled).toEqual([])
   })
 
   it('names a missing file, an empty one, and a company with no systems', () => {

@@ -3,12 +3,12 @@ name: Orders
 repo: larkspur-bakery/orders_system
 color: "#8B2BFF"
 summary: Takes orders, answers customers, and gets every box to the right door.
-owner: larkspur-morgan
+manager: larkspur-morgan
 
 sub-systems:
   - id: order-desk
     name: Order desk
-    owner: larkspur-morgan
+    manager: larkspur-morgan
   - id: customer-care
     name: Customer care
     # Other names playbooks use for this sub-system

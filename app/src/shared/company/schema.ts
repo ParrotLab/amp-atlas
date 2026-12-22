@@ -39,7 +39,6 @@ const peopleFile = z.strictObject({
     name: text,
     role: z.enum(ROLES),
     systems: z.union([z.literal('all'), z.array(id)], { error: 'should be “all” or a list of systems' }),
-    manager: login.optional(),
   })).min(1, { error: 'needs at least one person' }),
 })
 
@@ -49,11 +48,13 @@ const systemFile = z.strictObject({
   repo,
   color,
   summary: text.optional(),
-  owner: login,
+  /** Who runs it: approves its drafts and gets its inbox items. */
+  manager: login,
   'sub-systems': z.array(z.strictObject({
     id,
     name: text,
-    owner: login.optional(),
+    /** Left out when the system's manager runs this too. */
+    manager: login.optional(),
     /** Other names playbooks use for this sub-system. */
     'also-called': z.array(text).default([]),
   })).default([]),
@@ -85,8 +86,11 @@ const gatesFile = z.strictObject({
 })
 
 const inboxRule = z.strictObject({
-  /** “manager”, “owner”, “admins” or one person's GitHub username. */
-  'goes-to': login,
+  /**
+   * user: whoever made the draft or started the run. manager: whoever runs that sub-system, or
+   * the system when it has no manager of its own. admin: every admin.
+   */
+  'goes-to': z.enum(ROLES),
   'due-in-days': amount.optional(),
   slack: z.boolean().default(false),
 })

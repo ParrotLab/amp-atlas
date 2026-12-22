@@ -8,8 +8,8 @@ Everything here describes **Larkspur Bakery**, a made-up company. Copy the folde
 |---|---|
 | `company/` | What every person and agent should know: mission, shared instructions, brand voice |
 | `config/company.yaml` | Name, time zone, and when a draft counts as stalled |
-| `config/people.yaml` | Each person's GitHub username, role, systems and manager |
-| `config/systems/` | One file for each system: its repo, color, sub-systems, owners and KPIs |
+| `config/people.yaml` | Each person's GitHub username, role and systems |
+| `config/systems/` | One file for each system: its repo, color, sub-systems, managers and KPIs |
 | `config/gates.yaml` | Which files need a certain person or role to approve them |
 | `config/inbox.yaml` | Who gets each type of inbox item, and when it's due |
 | `config/guardrails.yaml` | Spending limits, sending limits, and what agents may never do |

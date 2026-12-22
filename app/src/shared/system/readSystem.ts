@@ -37,7 +37,7 @@ export interface Agent {
 export interface SubSystem {
   id: string
   name: string
-  owner: string | null
+  manager: string | null
   readme: string | null
 }
 
@@ -144,14 +144,14 @@ export function readSystem(files: Files, config?: Pick<SystemConfig, 'subSystems
   const spellings: Spellings = new Map()
   const playbooks: Playbook[] = []
   const agents: Agent[] = []
-  const readmes = new Map<string, { path: string; owner: string | null }>()
+  const readmes = new Map<string, { path: string; manager: string | null }>()
 
   for (const path of Object.keys(files).sort()) {
     const readme = README.exec(path)
     if (readme) {
-      const owner = /^\*\*Owner:\*\*[ \t]*(.+)$/m.exec(files[path])?.[1].trim() ?? null
+      const manager = /^\*\*(?:Manager|Owner):\*\*[ \t]*(.+)$/m.exec(files[path])?.[1].trim() ?? null
       const id = slug(readme[1])
-      readmes.set(standard.get(id) ?? id, { path, owner })
+      readmes.set(standard.get(id) ?? id, { path, manager })
       continue
     }
     const playbook = PLAYBOOK.exec(path)
@@ -185,7 +185,7 @@ export function readSystem(files: Files, config?: Pick<SystemConfig, 'subSystems
   const subSystems = [...ids].map((id): SubSystem => {
     const set = known.find((s) => s.id === id)
     const readme = readmes.get(id)
-    return { id, name: set?.name ?? friendlyName(id, spellings), owner: set?.owner ?? readme?.owner ?? null, readme: readme?.path ?? null }
+    return { id, name: set?.name ?? friendlyName(id, spellings), manager: set?.manager ?? readme?.manager ?? null, readme: readme?.path ?? null }
   })
   return { subSystems, playbooks, agents, needsFixing }
 }

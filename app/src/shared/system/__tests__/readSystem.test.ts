@@ -89,17 +89,17 @@ describe('sub-systems and agents', () => {
     'readmes/SYSTEM.md': '# System',
   }
 
-  it('uses the company’s names, order and owners when it has them', () => {
+  it('uses the company’s names, order and managers when it has them', () => {
     const { subSystems, playbooks } = readSystem(files, { subSystems: [
       { id: 'order-desk', name: 'Order desk', alsoCalled: [] },
-      { id: 'customer-care', name: 'Customer care', owner: 'larkspur-morgan', alsoCalled: ['Support'] },
+      { id: 'customer-care', name: 'Customer care', manager: 'larkspur-morgan', alsoCalled: ['Support'] },
       { id: 'returns', name: 'Returns', alsoCalled: [] },
     ] })
     expect(playbooks.map((p) => p.subSystem)).toEqual(['order-desk', 'customer-care'])
     expect(subSystems).toEqual([
-      { id: 'order-desk', name: 'Order desk', owner: 'Morgan', readme: 'readmes/ORDER-DESK.md' },
-      { id: 'customer-care', name: 'Customer care', owner: 'larkspur-morgan', readme: null },
-      { id: 'returns', name: 'Returns', owner: null, readme: null },
+      { id: 'order-desk', name: 'Order desk', manager: 'Morgan', readme: 'readmes/ORDER-DESK.md' },
+      { id: 'customer-care', name: 'Customer care', manager: 'larkspur-morgan', readme: null },
+      { id: 'returns', name: 'Returns', manager: null, readme: null },
     ])
   })
 

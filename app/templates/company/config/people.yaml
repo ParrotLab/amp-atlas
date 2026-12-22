@@ -15,10 +15,8 @@ people:
     name: Morgan Vale
     role: manager
     systems: [orders, kitchen]
-    manager: larkspur-riley
 
   - github: larkspur-casey
     name: Casey Lin
     role: user
     systems: [kitchen]
-    manager: larkspur-morgan

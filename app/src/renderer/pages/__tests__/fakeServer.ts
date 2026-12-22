@@ -48,7 +48,7 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
     run('run-reply', 'Answer the question about order 1042', {
       job: 'answer', status: 'waiting', endedAt: null, createdAt: minutesAgo(25), startedAt: minutesAgo(25), step: { name: 'Ask for approval', number: 3, total: 4 },
       playbooks: [{ system: 'orders', id: 'customer-care__reply-playbook', name: 'Reply to a customer', version: 'a1' }], toolCalls: calls.filter(c => c.run === 'run-reply'),
-      inboxItems: [{ id: 'approve', type: 'approve_action', title: 'Send a reply about the late birthday cake', status: 'open' }],
+      inboxItems: [{ id: 'approve', type: 'approve_action', title: 'Send a reply about the late birthday cake', status: 'open' }, { id: 'old', type: 'approve_action', title: 'Send the holiday hours to regulars', status: 'done' }],
     }),
     run('run-week', 'Plan next week’s bakes', { subSystem: 'order-desk', agent: 'desk-agent', status: 'running', createdAt: minutesAgo(6), startedAt: minutesAgo(6), endedAt: null, startedBy: { kind: 'person', id: riley.login, name: riley.name }, step: { name: 'Count the standing orders', number: 2, total: 5 }, usage: usage(0.18) }),
     run('run-count', 'Daily count', { job: 'count', subSystem: 'order-desk', agent: 'desk-agent', startedBy: { kind: 'system', id: 'schedule', name: null }, createdAt: minutesAgo(40), startedAt: minutesAgo(40), endedAt: minutesAgo(36), summary: 'Counted 214 loaves. Nothing was short.' }),

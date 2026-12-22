@@ -7,7 +7,6 @@ import { useToast } from '../components/Toast'
 import { useCompanyNow } from '../hooks/useCompany'
 import { usePlaces } from '../hooks/usePlaces'
 import { serverChanged, useServer } from '../hooks/useServer'
-import { KINDS } from '../inbox/kinds'
 import Card, { Page } from '../ui/Card'
 import Facts from '../ui/Facts'
 import PageHeader from '../ui/PageHeader'
@@ -15,6 +14,7 @@ import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { clockDay, took } from '../utils/clock'
 import { isOver, modelName, money, OUTCOME, startedBy, TYPE, whatHappened } from '../utils/runWords'
+import RunInboxItem from './RunInboxItem'
 import { StatusPill } from './Runs'
 import Steps from './Steps'
 import { stepsOf } from './stepsOf'
@@ -125,12 +125,7 @@ export default function RunPage() {
           </Card>
           {run.inboxItems.length > 0 && (
             <Card title="In the inbox">
-              {run.inboxItems.map(i => (
-                <Link className="row" key={i.id} to={`/inbox/${i.id}`}>
-                  <span className="row-text"><b>{i.title}</b><small>{KINDS[i.type].label}</small></span>
-                  {i.status === 'open' && <Pill tone="info">Waiting</Pill>}
-                </Link>
-              ))}
+              {run.inboxItems.map(i => <RunInboxItem key={i.id} item={i} />)}
             </Card>
           )}
           <Cost run={run} />

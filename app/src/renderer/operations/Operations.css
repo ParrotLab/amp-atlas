@@ -23,6 +23,9 @@
 .no-wrap { white-space: nowrap; }
 
 /* What happened, in order */
+/* What someone wrote with their decision. It's all in the inbox. */
+.row-text .run-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
 .timeline { padding: 0; margin: 0; font-size: 14px; list-style: none; }
 .timeline li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--at-line-soft); }
 .timeline.dots li { grid-template-columns: 92px 10px minmax(0, 1fr); gap: 12px; }

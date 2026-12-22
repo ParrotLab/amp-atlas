@@ -35,7 +35,7 @@ export interface Entry {
 }
 
 const DID: Record<InboxAction, string> = {
-  publish: 'published this', approve: 'approved this', send_back: 'sent this back', reject: 'said no', answer: 'answered', done: 'did this',
+  publish: 'published this', approve: 'approved this', send_back: 'sent this back', reject: 'sent this back', answer: 'answered', done: 'did this',
   cannot: 'couldn’t do this', run_again: 'started it again', pause_agent: 'paused the agent', resolve: 'closed this', mark_read: 'read this',
 }
 
@@ -43,14 +43,14 @@ const DID: Record<InboxAction, string> = {
 export const whoDid = ({ decision }: Pick<InboxItem, 'decision'>, me: string): string | null =>
   decision && `${decision.by.login.toLowerCase() === me.toLowerCase() ? 'You' : decision.by.name} ${DID[decision.action]}`
 
-const ANSWERED: Partial<Record<InboxAction, string>> = { publish: 'Published', approve: 'Approved', send_back: 'Sent back', reject: 'Said no', answer: 'Answered', cannot: 'Couldn’t be done' }
+const ANSWERED: Partial<Record<InboxAction, string>> = { publish: 'Published', approve: 'Approved', send_back: 'Sent back', reject: 'Sent back', answer: 'Answered', cannot: 'Couldn’t be done' }
 
 /** “Approved” and “done” are different: an approved action is only done once it worked. */
 export function endOf({ type, status, decision }: InboxItem): Entry['ended'] {
   if (type === 'notice' || status === 'open') return null
   if (status === 'failed') return { label: decision?.action === 'cannot' ? 'Couldn’t be done' : 'Didn’t work', tone: 'bad' }
   if (status === 'decided') return { label: `${(decision && ANSWERED[decision.action]) ?? 'Answered'}, still going`, tone: 'info' }
-  if (status === 'cancelled') return { label: decision?.action === 'reject' ? 'Said no' : 'Cancelled', tone: 'neutral' }
+  if (status === 'cancelled') return { label: decision?.action === 'reject' ? 'Sent back' : 'Cancelled', tone: 'neutral' }
   return { label: 'Done', tone: 'good' }
 }
 

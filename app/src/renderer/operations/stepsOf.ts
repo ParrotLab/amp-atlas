@@ -22,12 +22,17 @@ const ATLAS_TOOLS: Record<string, { title: string; tone?: Step['tone'] }> = {
   finish_run: { title: 'Said how the work went' },
 }
 
-const firstLine = (text: string): string => text.trim().split('\n').find(l => l.trim())?.replace(/^#+\s*|\*\*/g, '').trim() ?? ''
-const SHORT = 140
+const LONGEST = 400
 
-function said(e: RunEvent): Pick<Step, 'title' | 'detail'> {
-  const line = firstLine(e.text)
-  return line.length <= SHORT ? { title: line, detail: e.text.trim().slice(e.text.trim().indexOf('\n') + 1 || e.text.length).trim() } : { title: `${line.slice(0, SHORT).trimEnd()}…`, detail: e.text.trim() }
+/** Its first line, then the rest. A very long line is split between words, so nothing is shown twice. */
+function said(text: string): Pick<Step, 'title' | 'detail'> {
+  const [first, ...more] = text.trim().split('\n')
+  const line = first.replace(/^#+\s*|\*\*/g, '').trim()
+  const rest = more.join('\n').trim()
+  if (line.length <= LONGEST) return { title: line, detail: rest }
+  const space = line.lastIndexOf(' ', LONGEST)
+  const cut = space > 0 ? space : LONGEST
+  return { title: `${line.slice(0, cut)}…`, detail: `…${line.slice(cut).trim()}${rest && `\n\n${rest}`}` }
 }
 
 /** A session's events as the steps a person would care about. The full session is in the Claude Console. */
@@ -40,7 +45,7 @@ export function stepsOf(events: RunEvent[]): Step[] {
       steps.push(asked ? { ...base, title: 'Got an answer', detail: e.text } : { ...base, title: 'Started', detail: e.text })
       asked = true
     } else if (e.type === 'message') {
-      if (e.text.trim()) steps.push({ ...base, ...said(e) })
+      if (e.text.trim()) steps.push({ ...base, ...said(e.text) })
     } else if (e.type === 'tool') {
       const own = ATLAS_TOOLS[e.tool ?? '']
       const last = steps.at(-1)

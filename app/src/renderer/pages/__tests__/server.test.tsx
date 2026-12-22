@@ -289,6 +289,14 @@ describe('operations', () => {
     expect(await screen.findByText('Cancelled')).toBeTruthy()
   })
 
+  it('says who has each inbox item of a run, and who decided', async () => {
+    open('/operations/runs/run-reply', 'manager')
+    const inbox = await detail('In the inbox')
+    expect((await inbox.findAllByText(/^Approve action, assigned to /)).length).toBe(2)
+    expect(inbox.getByText('Waiting')).toBeTruthy()
+    expect(inbox.getByText(new RegExp(`^${PEOPLE.riley.name} approved this, .*[AP]M$`))).toBeTruthy()
+  })
+
   it('keeps cost, stopping and the Console from managers, and everything from users', async () => {
     open('/operations/runs/run-reply', 'manager')
     await detail('What the agent did')

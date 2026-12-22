@@ -1,6 +1,6 @@
 import { resolveGitDir, setupEnvironment } from 'dugite'
 import { delimiter, join } from 'path'
-import { simpleGit, type SimpleGit } from 'simple-git'
+import { simpleGit, type SimpleGit, type SimpleGitOptions } from 'simple-git'
 
 /** The signed-in GitHub person. Everything saved in Atlas carries their name. */
 export interface Author {
@@ -36,8 +36,9 @@ export function gitEnvironment(from: NodeJS.ProcessEnv = process.env): Record<st
 }
 
 /** Work with the files in a folder. Everything Atlas does with Git goes through here. */
-export function openRepo(folder: string): SimpleGit {
+export function openRepo(folder: string, options: Partial<SimpleGitOptions> = {}): SimpleGit {
   return simpleGit(folder, {
+    ...options,
     // simple-git refuses these variables because they could come from anywhere. Here they only
     // ever come from `gitEnvironment`, which drops any that were already set.
     unsafe: { allowUnsafeConfigPaths: true, allowUnsafeTemplateDir: true },

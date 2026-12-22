@@ -14,6 +14,11 @@
     }
   },
   "include": [
-    "src/renderer/**/*"
+    "src/renderer/**/*",
+    "src/shared/**/*"
+  ],
+  "exclude": [
+    "src/shared/**/load*.ts",
+    "src/shared/**/__tests__/**"
   ]
 }

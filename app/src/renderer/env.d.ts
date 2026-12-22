@@ -141,6 +141,17 @@ interface ElectronAPI {
     status: () => Promise<{ connected: boolean; everConnected: boolean }>
     signOut: () => Promise<{ ok: boolean }>
   }
+  company: {
+    status: () => Promise<import('../shared/company/membership').CompanyStatus>
+    join: (repo: string) => Promise<boolean>
+    /** Folders already added to Atlas are used as they are, so nobody ends up with two copies. */
+    sync: (addedFolders: string[]) => Promise<
+      | { ok: true; membership: import('../shared/company/membership').Membership }
+      | { ok: false; reason: 'removed' | 'not-joined' | 'failed' }
+    >
+    showFolder: () => Promise<{ ok: boolean }>
+    onProgress: (cb: (progress: import('../shared/company/membership').SyncProgress) => void) => () => void
+  }
   github: {
     collaborators: (repoPath: string) => Promise<{ ok: boolean; error?: string; collaborators: { login: string; name: string }[] }>
   }

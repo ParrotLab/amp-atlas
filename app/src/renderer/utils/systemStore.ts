@@ -4,6 +4,8 @@ interface SystemConfig {
   folderPath: string
   icon: string
   gradient: string
+  /** The system's id in the company's settings. Set on systems Atlas added because of them. */
+  company?: string
 }
 
 const STORAGE_KEY = 'amp-atlas-systems-v2'
@@ -68,6 +70,27 @@ export function updateSystem(systemId: string, updates: Partial<SystemConfig>): 
   const systems = getSystems().map(s => s.id === systemId ? { ...s, ...updates } : s)
   saveSystems(systems)
   return systems
+}
+
+/**
+ * Bring the list in line with the company's settings. Systems the person added themselves stay as
+ * they are. Each ready system is added once, under the folder it was found in.
+ */
+export function applyCompanySystems(ready: { id: string; name: string; color: string; folder: string }[], allowed: string[]): void {
+  const before = getSystems()
+  const systems = before.filter(s => !s.company || allowed.includes(s.company)).map(s => ({ ...s }))
+  for (const { id, name, color, folder } of ready) {
+    const known = systems.find(s => s.company === id) ?? systems.find(s => s.folderPath === folder)
+    if (known) {
+      // Only systems Atlas added follow the company's name. People keep the names they chose.
+      if (known.company) Object.assign(known, { name, folderPath: folder })
+      continue
+    }
+    let free = id
+    for (let n = 2; systems.some(s => s.id === free); n++) free = `${id}-${n}`
+    systems.push({ id: free, name, folderPath: folder, icon: 'layers', gradient: `linear-gradient(135deg, ${color}, ${color})`, company: id })
+  }
+  if (JSON.stringify(systems) !== JSON.stringify(before)) saveSystems(systems)
 }
 
 export type { SystemConfig }

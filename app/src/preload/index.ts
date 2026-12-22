@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { SyncProgress } from '../shared/company/membership'
 
 const api = {
   fs: {
@@ -72,6 +73,17 @@ const api = {
     identity: () => ipcRenderer.invoke('auth:identity'),
     status: () => ipcRenderer.invoke('auth:status'),
     signOut: () => ipcRenderer.invoke('auth:signOut'),
+  },
+  company: {
+    status: () => ipcRenderer.invoke('company:status'),
+    join: (repo: string) => ipcRenderer.invoke('company:join', repo),
+    sync: (addedFolders: string[]) => ipcRenderer.invoke('company:sync', addedFolders),
+    showFolder: () => ipcRenderer.invoke('company:showFolder'),
+    onProgress: (cb: (progress: SyncProgress) => void) => {
+      const handler = (_e: unknown, progress: SyncProgress) => cb(progress)
+      ipcRenderer.on('company:progress', handler)
+      return () => ipcRenderer.removeListener('company:progress', handler)
+    },
   },
   github: {
     collaborators: (repoPath: string) => ipcRenderer.invoke('github:collaborators', repoPath),

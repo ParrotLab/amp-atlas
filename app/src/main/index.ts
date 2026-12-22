@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { openRepo, setAuthor } from './git'
 import { registerAccountHandlers } from './ipc/account'
+import { registerCompanyHandlers } from './ipc/company'
 import { registerDiagnosticsHandlers } from './ipc/diagnostics'
 import { registerDraftHandlers } from './ipc/drafts'
 import { registerFileHandlers } from './ipc/files'
@@ -35,6 +36,7 @@ app.whenReady().then(() => {
   registerDraftHandlers()
   registerReviewHandlers()
   registerAccountHandlers()
+  registerCompanyHandlers(getMainWindow)
   registerDiagnosticsHandlers()
   createWindow()
   setupAutoUpdate(getMainWindow())

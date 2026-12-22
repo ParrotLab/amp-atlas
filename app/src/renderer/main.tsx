@@ -7,7 +7,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { ToastProvider } from './components/Toast'
+import { applyNewLook } from './utils/newLook'
 import { getSystems } from './utils/systemStore'
+
+applyNewLook()
 
 const render = () => ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

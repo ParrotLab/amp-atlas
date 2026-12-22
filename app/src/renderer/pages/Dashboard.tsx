@@ -11,6 +11,8 @@ import { cardMeta } from '../utils/systemCardMeta'
 import { useProfile } from '../hooks/useProfile'
 import NewSystemModal from '../components/NewSystemModal'
 import { reviewVariant, reviewLabel, BadgeVariant } from '../components/Badge'
+import PageHeader from '../ui/PageHeader'
+import { useNewLook } from '../utils/newLook'
 import './Dashboard.css'
 
 interface DraftInfo {
@@ -31,6 +33,7 @@ let metasCache: Record<string, string> = {}
 let draftsCache: DraftInfo[] = []
 
 export default function Dashboard() {
+  const newLook = useNewLook()
   const now = new Date()
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening'
   const profile = useProfile()
@@ -153,8 +156,12 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard">
-      <h1 className="dashboard-greeting">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
-      <p className="dashboard-subtitle">Here's what's happening across your systems.</p>
+      {newLook
+        ? <PageHeader title={`${greeting}${firstName ? `, ${firstName}` : ''}`} subtitle="Here’s what’s happening across your systems." />
+        : <>
+            <h1 className="dashboard-greeting">{greeting}{firstName ? `, ${firstName}` : ''}</h1>
+            <p className="dashboard-subtitle">Here's what's happening across your systems.</p>
+          </>}
 
       <div className="dashboard-columns">
         <div className="dashboard-main">

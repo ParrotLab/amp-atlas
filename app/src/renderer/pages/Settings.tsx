@@ -9,9 +9,12 @@ import NewSystemModal from '../components/NewSystemModal'
 import { useProfile } from '../hooks/useProfile'
 import { AUTH_CHANGED_EVENT } from '../hooks/useAuth'
 import { clearStoredName } from '../utils/userProfile'
+import PageHeader from '../ui/PageHeader'
+import { setNewLook, useNewLook } from '../utils/newLook'
 import './Settings.css'
 
 export default function Settings() {
+  const newLook = useNewLook()
   const [systems, setSystems] = useState<SystemConfig[]>([])
   const [editSystem, setEditSystem] = useState<SystemConfig | null>(null)
   const [identity, setIdentity] = useState<{ login: string } | null>(null)
@@ -88,10 +91,12 @@ export default function Settings() {
   return (
     <div className="settings-page">
       <div className="settings-inner">
-        <div className="settings-header">
-          <h1 className="settings-title">Settings</h1>
-          <p className="settings-subtitle">Manage your systems and preferences.</p>
-        </div>
+        {newLook
+          ? <PageHeader title="Settings" subtitle="Manage your systems and preferences." />
+          : <div className="settings-header">
+              <h1 className="settings-title">Settings</h1>
+              <p className="settings-subtitle">Manage your systems and preferences.</p>
+            </div>}
 
         <div className="settings-section">
           <div className="settings-section-header">
@@ -143,6 +148,19 @@ export default function Settings() {
               <div className="settings-info-value">{identity ? `Connected as ${profile.name ? `${profile.name} · ` : ''}@${identity.login}` : 'Connected to GitHub.'}</div>
             </div>
             <button className="settings-btn danger" onClick={handleSignOut}>Sign out</button>
+          </div>
+        </div>
+
+        <div className="settings-section">
+          <div className="settings-section-title" style={{ marginBottom: '14px' }}>Appearance</div>
+          <div className="settings-info-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div className="settings-info-label">New look</div>
+              <div className="settings-info-value">Try the new Atlas layout. Your systems, tabs and drafts stay the same, and you can switch back anytime.</div>
+            </div>
+            <button className="settings-btn" style={{ flexShrink: 0 }} aria-pressed={newLook} onClick={() => setNewLook(!newLook)}>
+              {newLook ? 'Turn off' : 'Turn on'}
+            </button>
           </div>
         </div>
 

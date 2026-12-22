@@ -9,6 +9,8 @@ import { listActive, removeDraft } from '../utils/draftStore'
 import { logCrumb } from '../utils/breadcrumb'
 import InboxRow from '../components/InboxRow'
 import PublishConfirmModal, { ReviewerDetail } from '../components/PublishConfirmModal'
+import PageHeader from '../ui/PageHeader'
+import { useNewLook } from '../utils/newLook'
 import './Inbox.css'
 
 interface Item {
@@ -58,6 +60,7 @@ const EMPTY: Record<InboxTab, string> = {
 let itemsCache: Item[] = []
 
 export default function Inbox() {
+  const newLook = useNewLook()
   const [items, setItems] = useState<Item[]>(() => itemsCache)
   const [tab, setTab] = useState<InboxTab>('review')
   const [loading, setLoading] = useState(itemsCache.length === 0)   // cold load only (empty cache)
@@ -159,8 +162,12 @@ export default function Inbox() {
   return (
     <div className="inbox-page">
       <div className="inbox-inner">
-        <h1 className="inbox-title">Inbox</h1>
-        <p className="inbox-subtitle">Reviews waiting on you, and your work in progress.</p>
+        {newLook
+          ? <PageHeader title="Inbox" subtitle="Reviews waiting on you, and your work in progress." />
+          : <>
+              <h1 className="inbox-title">Inbox</h1>
+              <p className="inbox-subtitle">Reviews waiting on you, and your work in progress.</p>
+            </>}
 
         <div className="inbox-tabs-row">
           <div className="inbox-tabs">

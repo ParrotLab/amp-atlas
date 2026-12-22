@@ -14,6 +14,7 @@ import DraftBanners from '../system/DraftBanners'
 import DraftModals, { DraftDialog } from '../system/DraftModals'
 import FileModals from '../system/FileModals'
 import NoFolder from '../system/NoFolder'
+import SystemName from '../system/SystemName'
 import { useConfirm } from '../system/useConfirm'
 import { useDraftActions } from '../system/useDraftActions'
 import { useDraftStatus } from '../system/useDraftStatus'
@@ -23,6 +24,7 @@ import { useFocusMode, useShortcuts } from '../system/useShortcuts'
 import { useTabs } from '../system/useTabs'
 import { githubActionsAvailable } from '../utils/capabilities'
 import { detectFileType, getSchema } from '../utils/frontmatterSchemas'
+import { useNewLook } from '../utils/newLook'
 import { getSystem, SystemConfig, updateSystemFolder } from '../utils/systemStore'
 import '../system/SystemScreen.css'
 
@@ -40,6 +42,7 @@ export default function SystemOverview() {
   const [focusMode, setFocusMode] = useState(false)
   const [dialog, setDialog] = useState<DraftDialog | null>(null)
 
+  const newLook = useNewLook()
   const { showToast } = useToast()
   const online = useOnline()
   const confirm = useConfirm()
@@ -110,6 +113,7 @@ export default function SystemOverview() {
   return (
     <div className="system-screen">
       <div className="system-files">
+        {newLook && system && <SystemName system={system} />}
         {rootPath ? (
           <FileTree
             key={treeKey}

@@ -13,6 +13,8 @@ import Badge, { BadgeVariant } from '../components/Badge'
 import PublishConfirmModal, { ReviewerDetail } from '../components/PublishConfirmModal'
 import { removeDraft } from '../utils/draftStore'
 import { logCrumb } from '../utils/breadcrumb'
+import { Breadcrumbs } from '../ui/PageHeader'
+import { useNewLook } from '../utils/newLook'
 import './Review.css'
 
 interface DiffLine { type: string; content: string }
@@ -51,6 +53,7 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 export default function Review() {
+  const newLook = useNewLook()
   const { systemId, prNumber } = useParams<{ systemId: string; prNumber: string }>()
   const navigate = useNavigate()
   const profile = useProfile()
@@ -212,7 +215,9 @@ export default function Review() {
   return (
     <div className="review-page">
       <div className="review-inner">
-        <Link to="/inbox" className="review-back">← Inbox</Link>
+        {newLook
+          ? <Breadcrumbs items={[{ label: 'Inbox', to: '/inbox' }, { label: pr?.title ?? 'Review' }]} />
+          : <Link to="/inbox" className="review-back">← Inbox</Link>}
 
         {status === 'done' ? (
           <div className="review-success-card">

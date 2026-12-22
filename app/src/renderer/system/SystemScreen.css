@@ -20,3 +20,9 @@
 .draft-banner.live-edited { position: relative; padding-right: 40px; color: #7a5a1e; background: #fdf3e0; border: 1px solid #f2d9a8; }
 .draft-banner-link { padding: 0; font-size: inherit; font-weight: 600; text-decoration: underline; color: #8B2BFF; background: none; }
 .draft-banner-dismiss { position: absolute; top: 50%; right: 8px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: #b99b5f; background: none; border-radius: 6px; transform: translateY(-50%); }
+
+/* New look */
+.system-name { display: flex; flex-shrink: 0; align-items: center; gap: 8px; padding: 14px 14px 2px; color: #404040; -webkit-app-region: drag; }
+.system-name h1 { overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; color: var(--at-ink); }
+[data-new-look] .system-files { width: 290px; min-width: 290px; background: var(--at-panel); border-right-color: var(--at-line); }
+[data-new-look] .system-main { background: #fff; }

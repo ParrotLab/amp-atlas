@@ -2,7 +2,7 @@ import { dialog, type BrowserWindow } from 'electron'
 import { join } from 'path'
 import { readdir, readFile, writeFile, stat } from 'fs/promises'
 import { allowedFolders } from '../allowedFolders'
-import { ensureDir, createFile, move as movePath, del as delPath, listFolders, listFiles } from '../fsops'
+import { ensureDir, createFile, move as movePath, del as delPath, listFolders, listFiles, replaceFile } from '../fsops'
 import { startWatch, stopWatch } from '../watcher'
 import { handle } from './handle'
 import { logError } from '../logger'
@@ -78,8 +78,9 @@ export function registerFileHandlers(getWindow: () => BrowserWindow | null): voi
     }
   })
 
-  handle('fs:writeFile', async (filePath: string, content: string) => {
+  handle('fs:writeFile', async (filePath: string, content: string, expected?: string) => {
     try {
+      if (expected !== undefined) return replaceFile(allowedFolders().check(filePath), content, expected)
       await writeFile(allowedFolders().check(filePath), content, 'utf-8')
       return { ok: true }
     } catch (error) {

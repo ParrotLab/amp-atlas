@@ -25,9 +25,11 @@ interface FileViewerProps {
   focusMode?: boolean
   onToggleFocus?: () => void
   onRenameTitle?: (newName: string) => void
-  externalPrompt?: boolean
-  onReloadExternal?: () => void
-  onKeepExternal?: () => void
+  /** The file changed somewhere else while it was being edited here. `both` is null when only one can stay. */
+  clash?: { both: string | null } | null
+  onSettleClash?: (keep: 'theirs' | 'mine' | 'both') => void
+  saveError?: string
+  onSaveAgain?: () => void
   /** Shown above the text instead of the usual title and details. */
   header?: ReactNode
 }
@@ -35,7 +37,7 @@ interface FileViewerProps {
 export default function FileViewer({
   filePath, rootPath, readOnly, body, onBodyChange, writeStatus, onToggleProperties, propsOpen,
   hasProperties, focusMode, onToggleFocus, onRenameTitle,
-  externalPrompt, onReloadExternal, onKeepExternal, header,
+  clash, onSettleClash, saveError, onSaveAgain, header,
 }: FileViewerProps) {
   const [lastModified, setLastModified] = useState<string>('')
   const [titleDraft, setTitleDraft] = useState('')
@@ -150,13 +152,22 @@ export default function FileViewer({
   return (
     <div className={`file-viewer ${focusMode ? 'focus' : ''}`}>
       <div className="file-viewer-content" onContextMenu={handleTableContextMenu}>
-        {externalPrompt && (
-          <div className="file-updated-banner">
-            <span>This file was just updated.</span>
+        {clash && (
+          <div className="file-updated-banner" role="alert">
+            <span>{clash.both !== null
+              ? 'This file also changed somewhere else, such as in Claude. The two changes fit together.'
+              : 'This file also changed somewhere else, in the same place you were typing. Only one version can stay.'}</span>
             <div className="file-updated-actions">
-              <button onClick={onReloadExternal}>Reload</button>
-              <button className="ghost" onClick={onKeepExternal}>Keep editing</button>
+              {clash.both !== null && <button onClick={() => onSettleClash?.('both')}>Keep both</button>}
+              <button className={clash.both !== null ? 'ghost' : ''} onClick={() => onSettleClash?.('mine')}>Keep mine</button>
+              <button className="ghost" onClick={() => onSettleClash?.('theirs')}>Use the other one</button>
             </div>
+          </div>
+        )}
+        {saveError && (
+          <div className="file-updated-banner" role="alert">
+            <span><strong>This isn’t saved yet.</strong> {saveError}</span>
+            <div className="file-updated-actions"><button onClick={onSaveAgain}>Save again</button></div>
           </div>
         )}
         {showWatchers && (

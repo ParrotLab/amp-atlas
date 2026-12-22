@@ -68,7 +68,8 @@ interface ElectronAPI {
   fs: {
     readDirectory: (path: string) => Promise<FsResult<FileEntry>>
     readFile: (path: string) => Promise<FsResult>
-    writeFile: (path: string, content: string) => Promise<{ ok: boolean; error?: string }>
+    /** With `expected`, a file that says anything else is left alone, and `changed` is what it says now. */
+    writeFile: (path: string, content: string, expected?: string) => Promise<{ ok: boolean; error?: string; changed?: string; gone?: boolean }>
     stat: (path: string) => Promise<FsResult>
     watch: (path: string) => Promise<{ ok: boolean; error?: string }>
     unwatch: () => Promise<{ ok: boolean }>

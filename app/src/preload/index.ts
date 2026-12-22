@@ -7,7 +7,7 @@ const api = {
   fs: {
     readDirectory: (path: string) => ipcRenderer.invoke('fs:readDirectory', path),
     readFile: (path: string) => ipcRenderer.invoke('fs:readFile', path),
-    writeFile: (path: string, content: string) => ipcRenderer.invoke('fs:writeFile', path, content),
+    writeFile: (path: string, content: string, expected?: string) => ipcRenderer.invoke('fs:writeFile', path, content, expected),
     stat: (path: string) => ipcRenderer.invoke('fs:stat', path),
     watch: (path: string) => ipcRenderer.invoke('fs:watch', path),
     unwatch: () => ipcRenderer.invoke('fs:unwatch'),

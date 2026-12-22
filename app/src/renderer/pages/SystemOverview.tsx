@@ -274,9 +274,10 @@ export default function SystemOverview() {
             focusMode={focusMode}
             onToggleFocus={() => setFocusMode(v => !v)}
             onRenameTitle={files.renameOpenFile}
-            externalPrompt={doc.externalPrompt}
-            onReloadExternal={() => doc.resolveExternal('reload')}
-            onKeepExternal={() => doc.resolveExternal('keep')}
+            clash={doc.clash}
+            onSettleClash={keep => void doc.settleClash(keep)}
+            saveError={doc.saveError}
+            onSaveAgain={doc.saveAgain}
             header={newLook && selectedFile && (
               <DocumentHeader
                 path={relative(selectedFile)}

@@ -111,7 +111,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       const content = filesAt(path)[rel(path)]
       return content === undefined ? { ok: false, error: 'Not found' } : { ok: true, content }
     }),
-    writeFile: vi.fn(async (path: string, content: string) => { filesAt(path)[rel(path)] = content; return { ok: true } }),
+    writeFile: vi.fn(async (path: string, content: string, _expected?: string) => { filesAt(path)[rel(path)] = content; return { ok: true } }),
     stat: vi.fn(async (path: string) => ({ ok: rel(path) in filesAt(path) })),
     watch: vi.fn(async () => ({ ok: true })),
     unwatch: vi.fn(async () => ({ ok: true })),

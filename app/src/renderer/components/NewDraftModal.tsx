@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ReactNode } from 'react'
 import Modal from './Modal'
 import Button from './Button'
 import Input from './Input'
@@ -9,9 +9,11 @@ interface NewDraftModalProps {
   isOpen: boolean
   onClose: () => void
   onCreate: (name: string) => Promise<void>
+  /** Anything else to choose, shown under the name. */
+  children?: ReactNode
 }
 
-export default function NewDraftModal({ isOpen, onClose, onCreate }: NewDraftModalProps) {
+export default function NewDraftModal({ isOpen, onClose, onCreate, children }: NewDraftModalProps) {
   const [name, setName] = useState('')
   const [startFrom, setStartFrom] = useState<'current' | 'draft'>('current')
   const [creating, setCreating] = useState(false)
@@ -62,6 +64,8 @@ export default function NewDraftModal({ isOpen, onClose, onCreate }: NewDraftMod
       <div style={{ fontSize: 12, color: 'var(--color-text-tertiary)', marginTop: 6 }}>
         Keep it short and specific — a few words, like a title (not a long file name). It becomes the draft’s label.
       </div>
+
+      {children}
 
       <div className="modal-field-label" style={{ marginTop: 16 }}>Start from</div>
       <div className="new-draft-options">

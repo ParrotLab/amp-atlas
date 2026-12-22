@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { HashRouter, Routes, Route, useParams } from 'react-router-dom'
 import AppLayout from './layouts/AppLayout'
 import Dashboard from './pages/Dashboard'
+import Home from './pages/Home'
 import SystemOverview from './pages/SystemOverview'
 import Settings from './pages/Settings'
 import NewSettings from './pages/NewSettings'
@@ -10,6 +11,11 @@ import Inbox from './pages/Inbox'
 import Review from './pages/Review'
 import Connect from './pages/Connect'
 import { FindCompany, GetSystems, SignIn } from './pages/Welcome'
+import Work from './pages/Work'
+import SubSystem from './pages/SubSystem'
+import CompanyMap from './pages/CompanyMap'
+import People from './pages/People'
+import AgentPage from './pages/AgentPage'
 import { useAuth } from './hooks/useAuth'
 import { CompanyContext, useCompany } from './hooks/useCompany'
 import { useSystems } from './hooks/useNavigationData'
@@ -51,10 +57,19 @@ export default function App() {
     <HashRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={newLook ? <Home /> : <Dashboard />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="/review/:systemId/:prNumber" element={<OpenSystem><Review /></OpenSystem>} />
           <Route path="/system/:systemId" element={<OpenSystem><SystemRoute /></OpenSystem>} />
+          {newLook && (
+            <>
+              <Route path="/map/:systemId?" element={<CompanyMap />} />
+              <Route path="/work" element={<Work />} />
+              <Route path="/people/:login?" element={<People />} />
+              <Route path="/agent/:systemId/:agentId" element={<OpenSystem><AgentPage /></OpenSystem>} />
+              <Route path="/system/:systemId/sub/:subId/:tab?" element={<OpenSystem><SubSystem /></OpenSystem>} />
+            </>
+          )}
           <Route path="/settings/:section?" element={<SettingsRoute />} />
         </Route>
       </Routes>

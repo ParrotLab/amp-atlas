@@ -37,7 +37,7 @@ describe('switching to the new look', () => {
 
     act(() => setNewLook(true))
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(nav.getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/', '/inbox', '/system/demo', '/settings'])
+    expect(nav.getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/', '/map', '/inbox', '/people', '/work', '/system/demo', '/settings'])
     expect(await nav.findByLabelText('2 waiting on you')).toBeTruthy()
     expect(screen.getByText('Page')).toBeTruthy()
     expect(document.documentElement.hasAttribute('data-new-look')).toBe(true)

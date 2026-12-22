@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import mark from '../assets/logos/amp-mark-color.png'
-import { GearIcon, HomeIcon, iconMap, LayersIcon, MailIcon, SearchIcon } from '../components/SystemIcons'
+import { GearIcon, HomeIcon, iconMap, LayersIcon, MailIcon, NetworkIcon, SearchIcon, UsersIcon, WorkIcon } from '../components/SystemIcons'
 import { useReviewCount, useSystems } from '../hooks/useNavigationData'
 import { useProfile } from '../hooks/useProfile'
 import { PersonShape } from '../ui/Shapes'
@@ -18,7 +18,7 @@ function Item({ to, icon, count, children }: { to: string; icon: ReactNode; coun
   )
 }
 
-/** The v2 sidebar. Company map, Operations, People & agents and Work join it as those pages are built. */
+/** The v2 sidebar. Operations joins it once the server is there. */
 export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
   const systems = useSystems()
   const profile = useProfile()
@@ -32,7 +32,10 @@ export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
 
       <nav className="rail-nav" aria-label="Main">
         <Item to="/" icon={<HomeIcon size={18} />}>Home</Item>
+        <Item to="/map" icon={<NetworkIcon size={18} />}>Company map</Item>
         <Item to="/inbox" icon={<MailIcon size={18} />} count={reviewCount}>Inbox</Item>
+        <Item to="/people" icon={<UsersIcon size={18} />}>People & agents</Item>
+        <Item to="/work" icon={<WorkIcon size={18} />}>Work</Item>
 
         {systems.length > 0 && <div className="rail-label">Systems</div>}
         {systems.map(sys => {

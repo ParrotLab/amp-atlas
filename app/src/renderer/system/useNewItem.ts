@@ -30,9 +30,9 @@ export function useNewItem({ rootPath, isMain, contents, systemName, by, tabs, d
   const [asking, setAsking] = useState<{ kind: NewItemKind; subSystem: string } | null>(null)
 
   /** Start with the sub-system of the file that's open, because that's usually the one. */
-  const start = (kind: NewItemKind) => {
+  const start = (kind: NewItemKind, subSystem?: string) => {
     const open = tabs.selectedFile?.slice(rootPath.length + 1)
-    setAsking({ kind, subSystem: (open && describeFile(open, contents?.system).subSystem?.id) || '' })
+    setAsking({ kind, subSystem: subSystem || (open && describeFile(open, contents?.system).subSystem?.id) || '' })
   }
 
   /** Write the new files. Returns the one to open, or null when that didn't work. */

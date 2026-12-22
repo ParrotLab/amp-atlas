@@ -1,0 +1,90 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { CompanyPerson } from '../../shared/company/about'
+import type { OpenSystem } from '../hooks/useEverySystem'
+import { AgentShape, PlaybookShape, SubSystemShape } from '../ui/Shapes'
+import { count } from '../utils/when'
+import { boundsOf, layOutSystem, type MapNode } from './layout'
+import MapCanvas from './MapCanvas'
+import MapCard, { pageOf } from './MapCard'
+
+const NAMES = 200
+
+interface FocusMapProps {
+  system: OpenSystem
+  people: CompanyPerson[]
+  /** Start zoomed in on this sub-system. */
+  show?: string
+  /** Show nothing but this sub-system. */
+  only?: string
+}
+
+/** One system as a tree that reads outward from the middle. Choosing a sub-system zooms in on it. */
+export default function FocusMap({ system, people, show: startOn, only }: FocusMapProps) {
+  const navigate = useNavigate()
+  const [show, setShow] = useState({ agents: true, playbooks: true, sops: true })
+  const [closed, setClosed] = useState<string[]>([])
+  const [selected, setSelected] = useState<string | null>(startOn ? `u ${system.id} ${startOn}` : null)
+  const nodes = useMemo(() => layOutSystem(system, { show, closed, only }), [system, show, closed, only])
+  const node = nodes.find(n => n.key === selected)
+  const subs = system.contents.subSystems
+
+  const inside = (key: string): MapNode[] => nodes.filter(n => n.key === key || n.parent === key || nodes.some(p => p.key === n.parent && p.parent === key))
+  const zoomTo = useMemo(() => {
+    if (only || !node || node.kind !== 'sub-system') return null
+    const all = inside(node.key)
+    const names = all.length > 1 ? NAMES : 0
+    const xs = all.map(n => n.x)
+    return {
+      left: Math.min(...xs) - (node.side === 'left' ? names : 0) - 110, right: Math.max(...xs) + (node.side === 'right' ? names : 0) + 110,
+      top: Math.min(...all.map(n => n.y)) - 60, bottom: Math.max(...all.map(n => n.y)) + 90,
+    }
+  }, [nodes, node, only]) // eslint-disable-line react-hooks/exhaustive-deps
+  const bounds = useMemo(() => {
+    const b = boundsOf(nodes, 40, NAMES)
+    return only ? { ...b, left: 110 } : b
+  }, [nodes, only])
+
+  const howMany = (n: MapNode) => system.contents.playbooks.filter(p => p.subSystem === (n.id || null)).length
+  const draw = (n: MapNode) => {
+    switch (n.kind) {
+      case 'system': return <span className="tree-system" style={{ borderColor: system.color, background: `color-mix(in srgb, ${system.color} 10%, white)` }}><b>{n.name}</b></span>
+      case 'sub-system': return <span className="tree-sub"><SubSystemShape progress={0} health="none" size={34} /><span><b>{n.name}</b><small>{count(howMany(n), 'playbook')}</small></span></span>
+      case 'agent': return <><AgentShape state="idle" size={26} /><span className="map-name">{n.name}</span></>
+      default: return <span className="tree-chip"><PlaybookShape runBy={n.kind === 'sop' ? 'person' : 'system'} size={9} />{n.name}</span>
+    }
+  }
+  const line = (from: MapNode, to: MapNode) => {
+    const way = to.side === 'right' ? 1 : -1
+    const start = from.x + way * (from.kind === 'system' ? 66 : from.kind === 'sub-system' ? 90 : 13)
+    const end = to.x - way * (to.kind === 'sub-system' ? 90 : to.kind === 'agent' ? 13 : 0)
+    const bend = (start + end) / 2
+    return `M${start} ${from.y}C${bend} ${from.y} ${bend} ${to.y} ${end} ${to.y}`
+  }
+  const toggle = (what: keyof typeof show, name: string, shape: React.ReactNode) => (
+    <button type="button" className="map-toggle" aria-pressed={show[what]} onClick={() => setShow(s => ({ ...s, [what]: !s[what] }))}>{shape}{name}</button>
+  )
+  const allClosed = closed.length >= subs.length
+
+  return (
+    <>
+      <MapCanvas
+        label={`Map of ${only ? nodes[0]?.name ?? system.name : system.name}`}
+        room={only ? undefined : { top: 90, bottom: 70 }}
+        nodes={nodes} bounds={bounds} zoomTo={zoomTo} selected={selected} draw={draw} line={line}
+        describe={n => n.kind === 'sub-system' ? `${n.name}, sub-system, ${count(howMany(n), 'playbook')}` : `${n.name}, ${n.kind === 'sop' ? 'SOP' : n.kind}`}
+        onSelect={n => setSelected(n?.key ?? null)}
+        onOpen={n => { const to = pageOf(n, system); if (to && n.kind !== 'system') void navigate(to) }}
+        tools={
+          <>
+            {toggle('agents', 'Agents', <AgentShape state="idle" size={12} />)}
+            {toggle('playbooks', 'Playbooks', <PlaybookShape runBy="system" size={9} />)}
+            {toggle('sops', 'SOPs', <PlaybookShape runBy="person" size={9} />)}
+            {!only && <button type="button" className="map-plain" onClick={() => { setSelected(null); setClosed(allClosed ? [] : subs.map(s => s.id)) }}>{allClosed ? 'Expand all' : 'Collapse all'}</button>}
+          </>
+        }
+      />
+      {node && !(only && node.kind === 'sub-system') && <MapCard node={node} system={system} people={people} focused onClose={() => setSelected(null)} />}
+    </>
+  )
+}

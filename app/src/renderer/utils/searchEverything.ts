@@ -1,5 +1,6 @@
 import type { WholeCompany } from '../hooks/useEverySystem'
 import { agentSubSystem } from './describeFile'
+import { agentLink, fileLink, personLink, subSystemLink } from './links'
 
 export type FoundKind = 'playbook' | 'sop' | 'agent' | 'person' | 'system' | 'sub-system' | 'file'
 
@@ -16,10 +17,6 @@ export interface Found {
 export interface FoundGroup { name: string; items: Found[] }
 
 const MOST = 6
-
-/** A link that opens one file in its system. */
-export const fileLink = (systemId: string, path: string): string => `/system/${systemId}?open=${encodeURIComponent(path)}`
-export const subSystemLink = (systemId: string, subSystemId: string): string => `/system/${systemId}/sub/${encodeURIComponent(subSystemId)}`
 
 /**
  * How well some text answers a search: every word has to be there. Names count for more than
@@ -66,13 +63,13 @@ export function searchEverything(query: string, whole: WholeCompany): FoundGroup
     for (const a of s.contents.agents) {
       const count = a.playbooks.length
       add('who', {
-        key: `a ${s.id} ${a.id}`, kind: 'agent', title: a.name, to: fileLink(s.id, a.path),
+        key: `a ${s.id} ${a.id}`, kind: 'agent', title: a.name, to: agentLink(s.id, a.id),
         detail: `${place(agentSubSystem(a, s.contents))} · ${count} ${count === 1 ? 'playbook' : 'playbooks'}`,
       }, `${a.id} ${a.description}`)
     }
   }
   for (const p of whole.people) {
-    add('who', { key: `h ${p.login}`, kind: 'person', title: p.name, detail: p.role === 'admin' ? 'Admin' : p.role === 'manager' ? 'Manager' : 'User', to: `/people/${encodeURIComponent(p.login)}` }, p.login)
+    add('who', { key: `h ${p.login}`, kind: 'person', title: p.name, detail: p.role === 'admin' ? 'Admin' : p.role === 'manager' ? 'Manager' : 'User', to: personLink(p.login) }, p.login)
   }
 
   const best = (group: keyof typeof found): Found[] =>

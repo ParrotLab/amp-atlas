@@ -4,7 +4,8 @@ import { DocIcon, SearchIcon } from '../components/SystemIcons'
 import { useEverySystem } from '../hooks/useEverySystem'
 import { AgentShape, PersonShape, PlaybookShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { describeFile } from '../utils/describeFile'
-import { fileLink, searchEverything, type Found, type FoundGroup } from '../utils/searchEverything'
+import { fileLink } from '../utils/links'
+import { searchEverything, type Found, type FoundGroup } from '../utils/searchEverything'
 import './SearchEverything.css'
 
 const WAIT = 200

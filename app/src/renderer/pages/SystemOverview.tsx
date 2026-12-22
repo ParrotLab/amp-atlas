@@ -90,6 +90,13 @@ export default function SystemOverview() {
     rootPath, isMain, contents, systemName: system?.name ?? '', by: profile.name, tabs, drafts, flush: () => doc.flush(),
     onChanged: async () => { setTreeRefresh(t => t + 1); await status.refresh() },
   })
+  // Another page can send someone here to add something.
+  const wantedNew = params.get('new')
+  useEffect(() => {
+    if (!contents || (wantedNew !== 'playbook' && wantedNew !== 'sop' && wantedNew !== 'project')) return
+    newItem.start(wantedNew, params.get('in') ?? undefined)
+    setParams({}, { replace: true })
+  }, [contents, wantedNew, params, setParams, newItem])
   const { friendlyNames } = useFileListSetting()
   const { textSize } = useEditorSetting()
   const relative = (path: string) => path.slice(rootPath.length + 1)

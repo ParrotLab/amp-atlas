@@ -126,7 +126,7 @@ export function allWork(whole: WholeCompany, read: SystemWork[], me: { login: st
         stalledFor: p.state ? null : stalled(p.changedAt),
       })
     }
-    for (const p of more.published) published.push({ ...p, key: `${system.id} ${p.id}`, system, subSystems: subSystemsOf(system, p.files) })
+    for (const p of more.published) published.push({ ...p, by: nameOf(whole.people, p.by), key: `${system.id} ${p.id}`, system, subSystems: subSystemsOf(system, p.files) })
   }
   return {
     items: items.sort(newest),
@@ -137,6 +137,13 @@ export function allWork(whole: WholeCompany, read: SystemWork[], me: { login: st
 }
 
 export const STATE_LABEL: Record<WorkState, string> = { draft: 'Draft', review: 'In review', changes: 'Changes asked', ready: 'Ready to publish' }
+
+/** Every sub-system a person runs. Whoever runs a system runs its sub-systems too, except the ones given to somebody else. */
+export function subSystemsRunBy(whole: WholeCompany, login: string): { system: OpenSystem; id: string }[] {
+  return whole.systems.flatMap(system => system.contents.subSystems
+    .filter(s => login && managerOf(system, s.id)?.toLowerCase() === login.toLowerCase())
+    .map(s => ({ system, id: s.id })))
+}
 
 /** Everything a person runs: whole systems, and sub-systems in systems someone else runs. */
 export function runBy(whole: WholeCompany, login: string): { system: OpenSystem; subSystem: string | null }[] {

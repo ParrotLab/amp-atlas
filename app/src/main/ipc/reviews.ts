@@ -6,7 +6,10 @@ import { handleSystem } from './handle'
 export function registerReviewHandlers(): void {
   handleSystem('git:mergePR', async (repoPath, num: number) => {
     try { logInfo('git', `publish (merge) PR #${num}`); await github.mergePR(repoPath, num); return { ok: true } }
-    catch (error) { logError('mergePR', error); return { ok: false, error: String(error) } }
+    catch (error) {
+      logError('mergePR', error)
+      return { ok: false, error: error instanceof github.UnsentWorkError ? error.message : String(error) }
+    }
   })
 
   handleSystem('git:latestReview', async (repoPath, num: number) => {

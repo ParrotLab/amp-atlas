@@ -17,7 +17,7 @@ export interface FakeWorld {
   saved: Record<string, string>
   unpublished: Set<string>
   pr: null | {
-    number: number; title: string; body: string; state: string; draft: boolean
+    number: number; title: string; body: string; state: string; draft: boolean; canSkipApproval?: boolean
     reviewState: 'in_review' | 'changes_requested' | 'approved'; reviewers: string[]
   }
   merged: string | null

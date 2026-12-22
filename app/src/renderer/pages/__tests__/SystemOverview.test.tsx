@@ -447,6 +447,22 @@ describe('review and publishing', () => {
     expect(getDraft('demo', DRAFT)).toBeUndefined()
   })
 
+  it('lets an admin publish their own draft, and says nobody approved it', async () => {
+    open({ current: DRAFT }, f => openPr(f, { canSkipApproval: true }))
+    await showing('README.md')
+    await moreActions('Publish')
+    expect(dialog().getByText(/Nobody has approved it yet/)).toBeTruthy()
+    await userEvent.click(dialog().getByRole('button', { name: 'Publish' }))
+    await screen.findByText('Your version is now live!')
+    expect(fake.api.git.mergePR).toHaveBeenCalledWith(ROOT, 7)
+  })
+
+  it('offers no way to publish an unapproved draft to anyone else', async () => {
+    open({ current: DRAFT }, f => openPr(f))
+    await showing('README.md')
+    await expect(moreActions('Publish')).rejects.toThrow()
+  })
+
   it('points out a draft that was published elsewhere and leaves when asked', async () => {
     open({ current: DRAFT }, f => { f.world.merged = DRAFT })
     const go = await screen.findByRole('button', { name: /Go to the Live Version/ })

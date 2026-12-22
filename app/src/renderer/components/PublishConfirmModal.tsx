@@ -18,6 +18,8 @@ interface PublishConfirmModalProps {
   onSeeItLive: () => void
   /** Close/cancel. Ignored while publishing. */
   onClose: () => void
+  /** Nobody has approved this, and the person may publish anyway. Say so before they do. */
+  withoutApproval?: boolean
   /** Per-reviewer status shown on the confirm screen (optional). */
   reviews?: ReviewerDetail[]
 }
@@ -47,7 +49,7 @@ const PILL = {
  * responsibility (via onSeeItLive); this component owns the confirmation/feedback UX only.
  */
 export default function PublishConfirmModal({
-  isOpen, itemName, onConfirm, onSeeItLive, onClose, reviews,
+  isOpen, itemName, onConfirm, onSeeItLive, onClose, withoutApproval, reviews,
 }: PublishConfirmModalProps) {
   const [phase, setPhase] = useState<Phase>('confirm')
   const [errorMsg, setErrorMsg] = useState('')
@@ -79,7 +81,7 @@ export default function PublishConfirmModal({
 
   const subtitle =
     phase === 'confirm'
-      ? <>This makes <strong>{name}</strong> the live version everyone sees.</>
+      ? <>This makes <strong>{name}</strong> the live version everyone sees.{withoutApproval && ' Nobody has approved it yet. You can publish it anyway because you’re an admin.'}</>
       : undefined
 
   const body =

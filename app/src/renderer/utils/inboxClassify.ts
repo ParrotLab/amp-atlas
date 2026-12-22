@@ -9,6 +9,8 @@ export interface ClassifiablePR {
   author: { login: string }
   requestedReviewers: string[]
   reviewState: ReviewState
+  /** GitHub lets this person publish without an approval. */
+  canSkipApproval?: boolean
 }
 
 export interface InboxClassification {
@@ -28,6 +30,7 @@ export function classifyInboxPR(pr: ClassifiablePR, login: string): InboxClassif
   if (mine) {
     if (pr.reviewState === 'changes_requested') return { tab: 'drafts', action: 'make-edits', badge: 'changes' }
     if (pr.reviewState === 'approved') return { tab: 'publish', action: 'publish', badge: 'approved' }
+    if (pr.canSkipApproval) return { tab: 'publish', action: 'publish', badge: 'inreview' }
     return { tab: 'drafts', action: 'view', badge: 'inreview' }
   }
   if (pending.includes(login)) return { tab: 'review', action: 'review', badge: null }

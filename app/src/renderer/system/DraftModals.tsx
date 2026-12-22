@@ -52,6 +52,7 @@ export default function DraftModals({ open, onClose, rootPath, status, drafts, r
       <PublishConfirmModal
         isOpen={open === 'publish'}
         itemName={prStatus.title ?? humanize(branch)}
+        withoutApproval={prStatus.reviewState !== 'approved'}
         reviews={prStatus.reviewDetails}
         onConfirm={review.publishApproved}
         onSeeItLive={onClose}

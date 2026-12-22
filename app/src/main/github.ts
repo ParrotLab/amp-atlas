@@ -2,10 +2,15 @@ import { simpleGit } from 'simple-git'
 import { tokenStore } from './tokenStore'
 import { parseOwnerRepo } from './githubUrl'
 import { parsePatch } from './diffParse'
+import { prepareRemoteAuth } from './gitAuth'
 
 const API = 'https://api.github.com'
 
 class TokenError extends Error {}
+
+export class UnsentWorkError extends Error {
+  constructor() { super('This draft has changes that aren’t in the review yet. Open the draft, choose “Add to review”, then publish.') }
+}
 
 async function gh(path: string, init: RequestInit = {}): Promise<unknown> {
   const token = tokenStore().getToken()
@@ -156,6 +161,27 @@ async function buildReviewDetails(
   return Promise.all(rows.map(async r => ({ name: await resolveUserName(r.login), status: r.status, at: r.at })))
 }
 
+type Rule = { type: string; ruleset_id?: number }
+
+/**
+ * Whether GitHub lets this person publish without an approval: they administer the system, and every
+ * rule that asks for one lets them past it. GitHub still has the last word when they publish.
+ */
+export async function canSkipApproval(repoPath: string): Promise<boolean> {
+  try {
+    const { owner, repo } = await ownerRepo(repoPath)
+    const info = await gh(`/repos/${owner}/${repo}`) as { default_branch: string; permissions?: { admin?: boolean } }
+    if (!info.permissions?.admin) return false
+    const rules = await gh(`/repos/${owner}/${repo}/rules/branches/${encodeURIComponent(info.default_branch)}`) as Rule[]
+    const ids = [...new Set(rules.filter(r => r.type === 'pull_request').map(r => r.ruleset_id))]
+    const bypass = await Promise.all(ids.map(async id =>
+      (await gh(`/repos/${owner}/${repo}/rulesets/${id}`) as { current_user_can_bypass?: string }).current_user_can_bypass))
+    return bypass.every(b => b === 'always' || b === 'pull_requests_only')
+  } catch {
+    return false   // can't tell, so ask for an approval as usual
+  }
+}
+
 export async function createPR(repoPath: string, title: string, body: string, reviewers: string[]) {
   const { owner, repo } = await ownerRepo(repoPath)
   const branch = (await simpleGit(repoPath).status()).current
@@ -169,7 +195,8 @@ export async function createPR(repoPath: string, title: string, body: string, re
 
 export async function listPRs(repoPath: string) {
   const { owner, repo } = await ownerRepo(repoPath)
-  const prs = await gh(`/repos/${owner}/${repo}/pulls?state=open&per_page=20`) as Array<{ number: number; title: string; state: string; user: { login: string }; created_at: string; head: { ref: string }; html_url: string; body: string | null; requested_reviewers: { login: string }[] | null }>
+  const skipApproval = canSkipApproval(repoPath)
+  const prs = await gh(`/repos/${owner}/${repo}/pulls?state=open&per_page=20`) as Array<{ number: number; title: string; state: string; draft?: boolean; user: { login: string }; created_at: string; head: { ref: string }; html_url: string; body: string | null; requested_reviewers: { login: string }[] | null }>
   return Promise.all(prs.map(async p => {
     const [detail, reviews] = await Promise.all([
       gh(`/repos/${owner}/${repo}/pulls/${p.number}`) as Promise<{ additions: number; deletions: number; changed_files: number }>,
@@ -184,6 +211,7 @@ export async function listPRs(repoPath: string) {
       reviewDetails: await buildReviewDetails(reviews, review),
       url: p.html_url, additions: detail.additions, deletions: detail.deletions, changedFiles: detail.changed_files,
       body: p.body || '', requestedReviewers: review.pending, reviewers: review.reviewers,
+      canSkipApproval: !p.draft && await skipApproval,
     }
   }))
 }
@@ -197,7 +225,8 @@ export async function prStatus(repoPath: string) {
   if (!active) return { hasPR: false }
   const reviews = await gh(`/repos/${owner}/${repo}/pulls/${active.number}/reviews`) as { state: string; user: { login: string }; submitted_at?: string }[]
   const review = reviewSummary(reviews, active.requestedReviewers)
-  return { hasPR: true, pr: { ...active, reviewState: review.state, approvedBy: review.approvedBy, changesRequestedBy: review.changesRequestedBy, reviewers: review.reviewers, reviewDetails: await buildReviewDetails(reviews, review) } }
+  const skipApproval = active.state === 'OPEN' && !active.draft && await canSkipApproval(repoPath)
+  return { hasPR: true, pr: { ...active, canSkipApproval: skipApproval, reviewState: review.state, approvedBy: review.approvedBy, changesRequestedBy: review.changesRequestedBy, reviewers: review.reviewers, reviewDetails: await buildReviewDetails(reviews, review) } }
 }
 
 export async function checkMerged(repoPath: string) {
@@ -237,9 +266,27 @@ export async function reviewPR(repoPath: string, num: number, action: 'approve' 
   await gh(`/repos/${owner}/${repo}/pulls/${num}/reviews`, { method: 'POST', body: JSON.stringify({ event, body: body || '' }) })
 }
 
+/**
+ * Work on this computer that the review doesn't have. Publishing lets go of the local draft
+ * afterwards, so anything not sent yet would be lost.
+ */
+async function hasUnsentWork(repoPath: string, branch: string, sentSha: string): Promise<boolean> {
+  const git = simpleGit(repoPath)
+  const status = await git.status()
+  if (status.current === branch && !status.isClean()) return true
+  if (!(await git.branchLocal()).all.includes(branch)) return false
+  const unsent = async () => (await git.raw(['rev-list', '--count', branch, '--not', sentSha])).trim() !== '0'
+  try { return await unsent() } catch {
+    // The review has newer changes that aren't on this computer yet.
+    await git.raw([...await prepareRemoteAuth(git, tokenStore().getToken() ?? undefined), 'fetch', 'origin', branch])
+    return unsent()
+  }
+}
+
 export async function mergePR(repoPath: string, num: number) {
   const { owner, repo } = await ownerRepo(repoPath)
-  const pr = await gh(`/repos/${owner}/${repo}/pulls/${num}`) as { head: { ref: string } }
+  const pr = await gh(`/repos/${owner}/${repo}/pulls/${num}`) as { head: { ref: string; sha: string } }
+  if (await hasUnsentWork(repoPath, pr.head.ref, pr.head.sha)) throw new UnsentWorkError()
   await gh(`/repos/${owner}/${repo}/pulls/${num}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash' }) })
   // Deleting the merged branch is best-effort (may be protected or already gone).
   try { await gh(`/repos/${owner}/${repo}/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' }) } catch { /* ignore */ }

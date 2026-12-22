@@ -24,6 +24,7 @@ interface PRInfo {
   author: { login: string; name: string }
   createdAt: string
   reviewState: 'in_review' | 'changes_requested' | 'approved'
+  canSkipApproval?: boolean
   approvedBy: string[]
   changesRequestedBy: string[]
   requestedReviewers: string[]
@@ -92,7 +93,7 @@ export default function Review() {
     window.api.git.listPRs(repoPath).then(result => {
       if (result.ok) {
         const found = result.prs.find(p => p.number === prNum)
-        if (found) setPr({ title: found.title, author: found.author, createdAt: found.createdAt, reviewState: found.reviewState, approvedBy: found.approvedBy, changesRequestedBy: found.changesRequestedBy, requestedReviewers: found.requestedReviewers, reviewDetails: found.reviewDetails, url: found.url, body: found.body, headRefName: found.headRefName })
+        if (found) setPr({ title: found.title, author: found.author, createdAt: found.createdAt, reviewState: found.reviewState, canSkipApproval: found.canSkipApproval, approvedBy: found.approvedBy, changesRequestedBy: found.changesRequestedBy, requestedReviewers: found.requestedReviewers, reviewDetails: found.reviewDetails, url: found.url, body: found.body, headRefName: found.headRefName })
       }
     })
     window.api.git.prDiff(repoPath, prNum).then(result => {
@@ -336,11 +337,12 @@ export default function Review() {
                 <span className="review-actionbar-note">
                   {pr.reviewState === 'changes_requested' ? 'Make your changes, then it goes back for another look.'
                     : pr.reviewState === 'approved' ? 'Approved — publish when you’re ready, or make more edits first.'
+                    : pr.canSkipApproval ? 'Not approved yet. As an admin, you can publish without waiting.'
                     : 'Waiting on your reviewer.'}
                 </span>
                 <div className="review-actionbar-btns">
                   <button className="review-btn ghost" onClick={makeEdits}>Make edits</button>
-                  {pr.reviewState === 'approved' && (
+                  {(pr.reviewState === 'approved' || (pr.reviewState === 'in_review' && pr.canSkipApproval)) && (
                     <button className="review-btn publish" onClick={() => setShowPublish(true)} disabled={!online}>Publish</button>
                   )}
                 </div>
@@ -376,6 +378,7 @@ export default function Review() {
       <PublishConfirmModal
         isOpen={showPublish}
         itemName={pr?.title ?? 'this draft'}
+        withoutApproval={!!pr && pr.reviewState !== 'approved'}
         reviews={pr?.reviewDetails}
         onConfirm={doMerge}
         onSeeItLive={seeItLive}

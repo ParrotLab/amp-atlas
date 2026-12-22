@@ -235,6 +235,7 @@ export default function Inbox() {
       <PublishConfirmModal
         isOpen={!!publishTarget}
         itemName={publishTarget?.title ?? 'this version'}
+        withoutApproval={!!publishTarget && publishTarget.badge !== 'approved'}
         reviews={publishTarget?.reviewDetails}
         onConfirm={doMerge}
         onSeeItLive={seeItLive}

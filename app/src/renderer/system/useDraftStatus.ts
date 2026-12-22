@@ -12,6 +12,7 @@ export interface PrStatus {
   body?: string
   state?: string
   draft?: boolean
+  canSkipApproval?: boolean
   reviewState?: 'in_review' | 'changes_requested' | 'approved'
   changesRequestedBy?: string[]
   reviewers?: string[]
@@ -134,6 +135,7 @@ export function useDraftStatus(systemId: string | undefined, rootPath: string) {
       body: pr?.body,
       state: pr?.state,
       draft: pr?.draft,
+      canSkipApproval: pr?.canSkipApproval,
       reviewState: pr?.reviewState,
       changesRequestedBy: pr?.changesRequestedBy,
       reviewers: pr?.reviewers,

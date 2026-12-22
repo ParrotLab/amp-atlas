@@ -33,7 +33,7 @@ interface StatusBarProps {
   onPullBackToDraft?: () => void
   onAddExistingWork?: (branch: string) => void
   repoPath?: string
-  prStatus?: { hasPR: boolean; state?: string; draft?: boolean; reviewState?: 'in_review' | 'changes_requested' | 'approved' }
+  prStatus?: { hasPR: boolean; state?: string; draft?: boolean; canSkipApproval?: boolean; reviewState?: 'in_review' | 'changes_requested' | 'approved' }
   canUseGit?: boolean
   canUseGitHub?: boolean
   onNeedGit?: () => void
@@ -87,6 +87,8 @@ export default function StatusBar({
       ? <Badge variant="neutral">Draft</Badge>
       : <Badge variant={reviewVariant(prStatus?.reviewState)}>{reviewLabel(prStatus?.reviewState)}</Badge>
   )
+
+  const canPublishLive = prStatus?.reviewState === 'approved' || (prOpen && prStatus?.reviewState === 'in_review' && prStatus.canSkipApproval)
 
   const doPublish = () => { if (canUseGitHub) onPublish(); else onNeedGitHub?.() }
   const doDiscard = () => {
@@ -219,8 +221,8 @@ export default function StatusBar({
             menuDisabled={canUseGit && !isDirty && !hasUnpublishedWork}
             onClick={() => canUseGit ? onSave() : onNeedGit?.()}
             items={[
-              // Once approved, publishing to the Live Version is the primary next step.
-              ...(prStatus?.reviewState === 'approved' && onPublishLive
+              // Once approved (or for an admin, who doesn't need it), publishing is the primary next step.
+              ...(canPublishLive && onPublishLive
                 ? [{ label: 'Publish', onClick: onPublishLive }]
                 : []),
               { label: publishLabel, kbd: '⌘↵', onClick: doPublish },

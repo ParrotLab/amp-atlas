@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { InboxAction, InboxItemDetail } from '../../shared/api/types'
+import type { SubmitCheck } from '../../shared/drafts/submitCheck'
 import Button from '../components/Button'
+import CheckList from '../components/CheckList'
 import PublishConfirmModal from '../components/PublishConfirmModal'
 import { ChevronRightIcon, DocIcon } from '../components/SystemIcons'
 import { useToast } from '../components/Toast'
+import { useUntilDone } from '../hooks/useDraftRead'
 import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
 import { serverChanged } from '../hooks/useServer'
@@ -100,6 +103,8 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
   const [working, setWorking] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const { folder } = place
+  const [check, setCheck] = useState<Pick<SubmitCheck, 'checks' | 'found'> | { error: string } | null>(null)
+  const { value: claude } = useUntilDone(item?.status === 'open' ? 'reviewRead' : null, [item?.id ?? ''])
 
   const readDraft = useCallback(async () => {
     const [list, diff, last] = await Promise.all([
@@ -122,6 +127,16 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
     })
     return () => { gone = true }
   }, [readDraft])
+
+  // Asked for again when the draft gets more changes.
+  const version = pr?.updatedAt
+  useEffect(() => {
+    if (!version) return
+    let gone = false
+    void window.api.system.reviewCheck(folder, number).then(r => { if (!gone) setCheck(r.ok && r.check ? r.check : { error: r.error ?? 'Atlas couldn’t look over this draft.' }) })
+    return () => { gone = true }
+  }, [folder, number, version])
+  const unready = check && 'checks' in check ? check.checks.some(c => c.blocks && c.problems.length > 0) : false
 
   const details = item?.details.type === 'review_draft' ? item.details : null
   const author = pr?.author ?? (details && { login: details.author, name: item!.from.name ?? details.author })
@@ -199,7 +214,7 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
         {over && item?.status === 'open' && <p className="card-empty">This draft was published or taken back a moment ago.</p>}
         {!over && (
           <div className="actions">
-            {can.includes('publish') && <Button variant="primary" disabled={!online || working || !pr} onClick={() => setPublishing(true)}>{alsoApproves ? 'Approve and publish' : 'Publish'}</Button>}
+            {can.includes('publish') && <Button variant="primary" disabled={!online || working || !pr || unready} onClick={() => setPublishing(true)}>{alsoApproves ? 'Approve and publish' : 'Publish'}</Button>}
             {can.includes('approve') && !mine && <Button variant={can.includes('publish') ? 'secondary' : 'primary'} disabled={!online || working || !pr} onClick={() => void review('approve', '')}>Approve</Button>}
             {can.includes('send_back') && !mine && <Button disabled={working || !pr} onClick={() => setNote(n => n ?? '')}>Ask for changes</Button>}
             <Button disabled={!pr} onClick={() => void edit()}>{mine ? 'Make edits' : 'Open in the editor'}</Button>
@@ -235,6 +250,15 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
           </div>
         )}
       </section>
+
+      {pr && (
+        <Card title="Checks">
+          {!check ? <p className="card-empty" role="status">Looking over the draft…</p>
+            : 'error' in check ? <p className="card-empty" role="alert">{check.error}</p>
+            : <CheckList checks={check.checks} found={check.found} read={claude} />}
+          {unready && <p className="unready">It can’t be published until that’s fixed. Ask for changes, or open it in the editor and fix it there.</p>}
+        </Card>
+      )}
 
       {changed.length > 0 && (
         <Card title={`What changes · ${count(changed.length, 'file')}`}>

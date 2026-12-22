@@ -5,6 +5,7 @@ export type Starts = 'person' | 'daily' | 'weekdays' | 'weekly' | 'app'
 
 export interface NewJob {
   name: string
+  /** Empty when Atlas runs the playbooks itself, without one of the system's agents. */
   agent: string
   playbooks: string[]
   starts: Starts
@@ -23,13 +24,13 @@ export interface NewJob {
 export const jobPath = (name: string): string | null => slugify(name) ? `jobs/${slugify(name)}.yaml` : null
 
 /** What's still missing, or null when the job can be made. */
-export function missingFrom(job: NewJob): string | null {
+export function missingFrom(job: NewJob, needsProject = false): string | null {
   if (!jobPath(job.name)) return 'Give it a name.'
-  if (!job.agent) return 'Choose the agent that does it.'
   if (!job.playbooks.length) return 'Choose at least one playbook.'
   if (job.starts === 'app' && !slugify(job.app)) return 'Say which app asks for it.'
   if (['daily', 'weekdays', 'weekly'].includes(job.starts) && !/^\d\d:\d\d$/.test(job.time)) return 'Choose a time.'
   if (!job.owner) return 'Choose who owns it.'
+  if (needsProject && !job.project) return 'Choose the project it’s for.'
   if (job.budget && !(Number(job.budget) > 0)) return 'The budget should be more than 0.'
   return null
 }
@@ -46,7 +47,7 @@ function trigger(job: NewJob, timeZone: string): object {
 export function jobFile(job: NewJob, timeZone: string): string {
   return yaml.dump({
     name: job.name.trim(),
-    agent: job.agent,
+    ...(job.agent && { agent: job.agent }),
     playbooks: job.playbooks,
     trigger: trigger(job, timeZone),
     owner: job.owner,

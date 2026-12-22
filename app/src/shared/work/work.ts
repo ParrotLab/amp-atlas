@@ -10,6 +10,8 @@ export interface Project {
   owner: string | null
   /** Set when the project says it's paused or finished. Otherwise it's in progress. */
   state: 'paused' | 'done' | 'planned' | null
+  /** False while the project itself says it's a draft or still waiting for a yes. */
+  approved: boolean
   /** The last published change, as an ISO date. Null when nothing is known. */
   changedAt: string | null
 }
@@ -55,7 +57,7 @@ export function findProjects(files: string[]): { path: string; open: string }[] 
 }
 
 /** Who owns a project and whether it's still going, from its first document. */
-export function readProject(source: string): Pick<Project, 'owner' | 'state'> {
+export function readProject(source: string): Pick<Project, 'owner' | 'state' | 'approved'> {
   const { properties, body } = readProperties(source)
   const say = (key: string): string => {
     const own = properties[key]
@@ -68,6 +70,7 @@ export function readProject(source: string): Pick<Project, 'owner' | 'state'> {
     state: /^\W*(paused|on hold|parked)/.test(status) ? 'paused'
       : /^\W*(done|complete|completed|finished|shipped)\b/.test(status) ? 'done'
       : /^\W*(planned|queued|later|not started)/.test(status) ? 'planned' : null,
+    approved: !/^\W*(draft|pitch|idea|proposed|proposal|scoping|pending|waiting|in review|for review|not approved|rejected|declined)\b/.test(status),
   }
 }
 

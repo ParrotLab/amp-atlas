@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { System } from '../../shared/system/readSystem'
 import Select from '../components/Select'
+import AgentOwner from './AgentOwner'
 import { PropertyChip } from '../ui/Pill'
 import type { FileDescription } from '../utils/describeFile'
 import { readPropertiesText } from '../utils/fileDocument'
@@ -12,6 +13,8 @@ interface Props {
   about: FileDescription
   system?: System
   systemName: string
+  /** The system's own folder. */
+  folder?: string
   readOnly: boolean
   data: Record<string, unknown>
   problem?: string
@@ -51,7 +54,7 @@ export default function PropertiesCard(p: Props) {
   const status = asText(data.status)
   const runMode = asText(data['run-mode'])
   const runModeWord = /^(interactive|autonomous)\b/i.exec(runMode)?.[1].toLowerCase() ?? runMode
-  const shown = new Set(['name', 'description', 'system', subSystemKey(data), 'run-mode', 'status', 'last-updated'])
+  const shown = new Set([...(isAgent && p.folder ? ['owner', 'project'] : []), 'name', 'description', 'system', subSystemKey(data), 'run-mode', 'status', 'last-updated'])
   const others = Object.keys(data).filter(key => !shown.has(key))
 
   return (
@@ -96,6 +99,7 @@ export default function PropertiesCard(p: Props) {
             />
           </Row>
         )}
+        {isAgent && p.folder && <AgentOwner folder={p.folder} data={data} readOnly={readOnly} onSet={set} />}
         {(isPlaybook || 'status' in data) && (
           <Row label="Status">
             <Select

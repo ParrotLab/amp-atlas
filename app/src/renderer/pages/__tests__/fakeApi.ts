@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import { readSystem } from '../../../shared/system/readSystem'
 import type { CompanyTeam, SystemAbout } from '../../../shared/company/about'
 import type { LocalDraft, Project, Published } from '../../../shared/work/work'
+import type { DraftReadRequest } from '../../../shared/api/ask'
 import type { SubmitCheck } from '../../../shared/drafts/submitCheck'
 import type { Clash, ClashChoice, LiveUpdate } from '../../../shared/drafts/liveUpdate'
 
@@ -248,12 +249,15 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
         ok: true, hits: Object.entries(filesAt(folder)).flatMap(([path, text]) => text.toLowerCase().includes(query.toLowerCase()) ? [{ path, line: text.trim() }] : []),
       })),
       work: vi.fn(async (_folder: string): Promise<{ ok: boolean; projects: Project[]; published: Published[]; drafts: LocalDraft[] }> => ({ ok: true, projects: [], published: [], drafts: [] })),
+      draftChanges: vi.fn(async (_folder: string): Promise<{ ok: boolean; changes: Omit<DraftReadRequest, 'title'> | null }> => ({ ok: true, changes: null })),
+      reviewCheck: vi.fn(async (_folder: string, _number: number): Promise<{ ok: boolean; error?: string; check?: Pick<SubmitCheck, 'files' | 'checks' | 'found'> }> => ({ ok: true, check: { files: [], checks: [], found: [] } })),
       standards: vi.fn(async (_folder: string) => ({ ok: true, standards: {} })), submitCheck: vi.fn(async (folder: string): Promise<{ ok: boolean; error?: string; check?: SubmitCheck }> => ({ ok: true, check: { files: Object.entries(filesAt(folder)).filter(([f, text]) => world.branches.main[f] !== text).map(([path]) => ({ path, change: path in world.branches.main ? 'changed' as const : 'added' as const })), plan: null, checks: [], found: [] } })), capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
     // A company without a server. fakeServer.ts has one.
     server: { ask: vi.fn(async (_call: string, ..._args: unknown[]): Promise<unknown> => ({ ok: false, reason: 'not_connected', error: 'Atlas isn’t connected to a server yet.' })) },
     company: { team: vi.fn(async (): Promise<CompanyTeam | null> => null) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },
     diagnostics: { log: vi.fn() },
+    app: { waitingPage: vi.fn(async (): Promise<string | null> => null), onPageWaiting: vi.fn(() => () => {}) },
   }
   return { api, world }
 }

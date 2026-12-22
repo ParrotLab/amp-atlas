@@ -246,6 +246,7 @@ export default function SystemOverview() {
               <DocumentHeader
                 path={relative(selectedFile)}
                 system={contents?.system}
+                folder={system?.folderPath}
                 systemName={contents?.name ?? system?.name ?? ''}
                 readOnly={isMain}
                 data={doc.data}

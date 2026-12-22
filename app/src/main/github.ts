@@ -291,11 +291,14 @@ async function hasUnsentWork(repoPath: string, branch: string, sentSha: string):
   }
 }
 
-export async function mergePR(repoPath: string, num: number) {
+/** Publish a draft. `check` gets the version that's about to go live, and stops it by throwing. */
+export async function mergePR(repoPath: string, num: number, check?: (version: string) => Promise<void>) {
   const { owner, repo } = await ownerRepo(repoPath)
   const pr = await gh(`/repos/${owner}/${repo}/pulls/${num}`) as { head: { ref: string; sha: string } }
   if (await hasUnsentWork(repoPath, pr.head.ref, pr.head.sha)) throw new UnsentWorkError()
-  await gh(`/repos/${owner}/${repo}/pulls/${num}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash' }) })
+  await check?.(pr.head.sha)
+  // Naming the version makes GitHub refuse if someone added to the draft since it was looked at.
+  await gh(`/repos/${owner}/${repo}/pulls/${num}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: pr.head.sha }) })
   // Deleting the merged branch is best-effort (may be protected or already gone).
   try { await gh(`/repos/${owner}/${repo}/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' }) } catch { /* ignore */ }
 }

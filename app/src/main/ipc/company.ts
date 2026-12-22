@@ -15,8 +15,7 @@ import { aboutSystem } from '../../shared/company/about'
 import { listDrafts, listProjects, listPublished } from '../work'
 import { searchText } from '../searchText'
 import { loadSystem } from '../../shared/system/loadSystem'
-import { checkFiles, type SubmitCheck } from '../../shared/drafts/submitCheck'
-import { changedFiles, findInDraft, insideOf } from '../submitCheck'
+import { makeDraftChecks, type DraftChecks } from '../draftChecks'
 import { PlainError, plainError } from '../plainError'
 import { handle, handleSystem } from './handle'
 import { registerServerHandlers } from './server'
@@ -40,7 +39,7 @@ async function put(path: string, body: object): Promise<unknown> {
 }
 
 /** Finding the person's company, joining it, and keeping its systems on this computer. */
-export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): Server {
+export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): { server: Server; checks: DraftChecks } {
   const home = atlasHome()
   const company = makeCompanyService({
     home,
@@ -52,6 +51,8 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
     allowFolder: (folder) => allowedFolders().add(folder),
     addedFolder: (folder) => { try { return allowedFolders().check(folder) } catch { return null } },
   })
+
+  const checks = makeDraftChecks({ rulesFor: company.rulesFor, planFor: company.reviewPlanFor, systemFor: async (folder) => (await company.settingsFor(folder))?.id ?? null, token: () => tokenStore().getToken() })
 
   const server = makeServer({ address: company.serverAddress, token: () => tokenStore().getToken() })
   registerServerHandlers(server)
@@ -126,24 +127,18 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
   })
   handleSystem('system:submitCheck', async (folder) => {
     try {
-      const files = await changedFiles(folder)
-      const { read, exists } = insideOf(folder)
-      const check: SubmitCheck = {
-        files,
-        plan: await company.reviewPlanFor(folder, files.map((f) => f.path)),
-        checks: checkFiles(files, read, exists),
-        found: await findInDraft(folder),
-      }
-      return { ok: true, check }
+      return { ok: true, check: await checks.draft(folder) }
     } catch (error) {
       logError('system:submitCheck', error)
       return { ok: false, error: plainError(error) }
     }
   })
+  handleSystem('system:draftChanges', (folder) => answer('system:draftChanges', async () => ({ changes: await checks.changes(folder) })))
+  handleSystem('system:reviewCheck', (folder, number: number) => answer('system:reviewCheck', async () => ({ check: await checks.review(folder, number) })))
   handle('company:showFolder', async () => {
     mkdirSync(home, { recursive: true })
     const error = await shell.openPath(home)
     return { ok: !error }
   })
-  return server
+  return { server, checks }
 }

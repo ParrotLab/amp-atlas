@@ -8,6 +8,7 @@ import { findPerson, readCompany, type Files } from '../shared/company/readCompa
 import type { Company, SystemConfig } from '../shared/company/schema'
 import { planReview, type ReviewPlan } from '../shared/company/review'
 import { loadSystem } from '../shared/system/loadSystem'
+import type { DraftRules } from './draftChecks'
 import { STANDARDS, type Standards } from '../shared/company/standards'
 import { explainFailure, folderFor, isCopyOf, isFrom, keepCopy } from './systemCopies'
 import { logError, logInfo } from './logger'
@@ -211,6 +212,20 @@ export function makeCompanyService(deps: CompanyDeps) {
     return standards
   }
 
+  /** What a draft in this folder has to follow. Null when the company's settings don't cover it. */
+  const rulesFor = async (folder: string): Promise<DraftRules | null> => {
+    const joined = readJoined()
+    const system = await settingsFor(folder)
+    if (!joined || !system) return null
+    const { company } = loadCompany(folderFor(deps.home, joined.repo), lastGoodFile)
+    return company && {
+      people: company.people,
+      subSystems: system.subSystems,
+      standards: await standardsFor(folder),
+      needOwners: !!company.guardrails?.agents.jobsNeedApprovedProject,
+    }
+  }
+
   /** Who this person works with and what needs approval, from the settings on this computer. */
   const team = (): CompanyTeam | null => {
     const joined = readJoined()
@@ -253,6 +268,7 @@ export function makeCompanyService(deps: CompanyDeps) {
     settingsFor,
     standardsFor,
     reviewPlanFor,
+    rulesFor,
     join: joinCompany,
     /** Download what's missing, update the rest, and fix copies that no longer work. One at a time. */
     sync: (addedFolders: string[], report: (progress: SyncProgress) => void): Promise<SyncResult> => {

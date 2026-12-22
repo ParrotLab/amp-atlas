@@ -10,6 +10,7 @@ import { registerDraftHandlers } from './ipc/drafts'
 import { registerFileHandlers } from './ipc/files'
 import { registerReviewHandlers } from './ipc/reviews'
 import { logError, logInfo } from './logger'
+import { listenForLinks } from './openLink'
 import { tokenStore } from './tokenStore'
 import { setupAutoUpdate } from './updater'
 import { createWindow, getMainWindow } from './window'
@@ -18,6 +19,9 @@ import { createWindow, getMainWindow } from './window'
 app.setName('AMP Atlas')
 
 process.on('uncaughtException', (err) => logError('uncaught', err))
+
+// A link can be what started Atlas, so this listens before it's ready.
+listenForLinks(getMainWindow, createWindow)
 
 app.whenReady().then(() => {
   logInfo('app', `session started · v${app.getVersion()}`)
@@ -34,9 +38,9 @@ app.whenReady().then(() => {
     .then((v) => logInfo('git', v.installed ? `using git ${v}` : 'git is missing'))
     .catch((err) => logError('git', err))
   registerFileHandlers(getMainWindow)
-  registerDraftHandlers()
-  registerReviewHandlers()
-  const server = registerCompanyHandlers(getMainWindow)
+  const { server, checks } = registerCompanyHandlers(getMainWindow)
+  registerDraftHandlers(checks)
+  registerReviewHandlers(checks)
   registerAccountHandlers(server.signOut)
   registerClaudeHandlers()
   registerDiagnosticsHandlers()

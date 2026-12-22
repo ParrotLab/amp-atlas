@@ -33,6 +33,8 @@ export function createWindow(): void {
     }
   })
 
+  mainWindow.on('closed', () => { mainWindow = null })
+
   mainWindow.webContents.setWindowOpenHandler((details) => {
     if (isSafeExternalUrl(details.url)) shell.openExternal(details.url)
     return { action: 'deny' }

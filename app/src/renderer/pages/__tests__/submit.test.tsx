@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToastProvider } from '../../components/Toast'
+import type { DraftRead } from '../../../shared/api/ask'
 import type { SubmitCheck } from '../../../shared/drafts/submitCheck'
+import { forgetServer } from '../../hooks/useServer'
 import SubmitDialog from '../../system/SubmitDialog'
 import { createFakeApi } from './fakeApi'
 
@@ -74,5 +76,53 @@ describe('submitting a draft', () => {
     await screen.findByText(/can’t open this system on GitHub yet/)
     await userEvent.click(button('Submit for review'))
     expect(onSubmit).toHaveBeenCalledWith('Spring update', expect.any(String), [])
+  })
+
+  it('won’t send a new agent without an owner', async () => {
+    const { onOpenFile } = open({ checks: [{ about: 'New agents and jobs have an owner', blocks: true, problems: [{ file: '.claude/agents/desk-agent.md', message: 'It needs an owner.' }] }] })
+    expect((await screen.findByRole('alert')).textContent).toContain('It needs an owner.')
+    expect(button('Submit for review').disabled).toBe(true)
+    await userEvent.click(within(screen.getByRole('alert')).getByRole('button'))
+    expect(onOpenFile).toHaveBeenCalledWith('.claude/agents/desk-agent.md')
+  })
+
+  describe('with Claude’s read', () => {
+    const READ: DraftRead = { id: 'read-1', working: false, summary: 'Rye now proofs for longer.', notes: [{ about: 'brand', path: 'readmes/guide.md', message: 'The company says “guests”, not “users”.' }], error: null }
+    const changes = { system: 'orders', files: [{ path: 'readmes/guide.md', before: 'a', after: 'b' }] }
+    const withRead = (check: Partial<SubmitCheck> = {}) => {
+      forgetServer()
+      const props = open(check)
+      const { api } = window as unknown as { api: ReturnType<typeof createFakeApi>['api'] }
+      api.system.draftChanges.mockResolvedValue({ ok: true, changes })
+      api.server.ask.mockImplementation(async call => ({ ok: true, value: call === 'startDraftRead' ? { ...READ, working: true, summary: '', notes: [] } : READ }))
+      return { ...props, api }
+    }
+
+    it('starts “What changed” and says what an approver may notice', async () => {
+      const { onSubmit } = withRead()
+      await screen.findByText('Written by Claude from your changes. Edit freely.')
+      expect(screen.getByText(/The company says “guests”/)).toBeTruthy()
+      await userEvent.click(button('Submit for review'))
+      expect(onSubmit).toHaveBeenCalledWith('Spring update', 'Rye now proofs for longer.', ['riley'])
+    })
+
+    it('never replaces what someone typed', async () => {
+      const { onSubmit, api } = withRead()
+      let finish = (_: unknown) => {}
+      api.server.ask.mockImplementation(call => call === 'startDraftRead' ? new Promise(done => { finish = done }) : Promise.resolve({ ok: true, value: READ }))
+      const box = await screen.findByLabelText<HTMLTextAreaElement>(/What changed/)
+      await waitFor(() => expect(box.value).not.toBe(''))
+      await userEvent.clear(box); await userEvent.type(box, 'My own words')
+      finish({ ok: true, value: READ })
+      await screen.findByText(/The company says “guests”/)
+      await userEvent.click(button('Submit for review'))
+      expect(onSubmit).toHaveBeenCalledWith('Spring update', 'My own words', ['riley'])
+    })
+
+    it('doesn’t send a key to be read', async () => {
+      const { api } = withRead({ found: [{ file: 'readmes/guide.md', line: 3, what: 'a GitHub key', level: 'key', starts: 'ghp_a1…' }] })
+      await screen.findByText(/a GitHub key/)
+      expect(api.system.draftChanges).not.toHaveBeenCalled()
+    })
   })
 })

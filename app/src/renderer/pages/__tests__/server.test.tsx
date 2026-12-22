@@ -206,6 +206,22 @@ describe('the inbox', () => {
     await userEvent.click(approve)
     await waitFor(() => expect(asked('decide')).toEqual([['draft', { action: 'approve' }]]))
   })
+
+  it('shows the approver what was checked, and won’t publish what isn’t ready', async () => {
+    api.git.listPRs.mockResolvedValue({ ok: true, prs: [{
+      number: 5, title: 'Count at night', body: '', draft: false, author: { login: 'larkspur-riley', name: 'Riley Ash' }, headRefName: 'draft/count', reviewState: 'in_review', requestedReviewers: [],
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), files: ['jobs/count.yaml'], changedFiles: 1, reviewDetails: [], url: '',
+    }] })
+    api.system.reviewCheck.mockResolvedValue({ ok: true, check: { files: [], found: [], checks: [{ about: 'New agents and jobs have an owner', blocks: true, problems: [{ file: 'jobs/count.yaml', message: 'It needs an owner.' }] }] } })
+    open('/inbox/count')
+    server.add('count', 'Count at night', { type: 'review_draft', repo: 'larkspur/orders', number: 5, url: '', author: 'larkspur-riley', files: ['jobs/count.yaml'], approvals: [] }, { from: { kind: 'person', id: 'larkspur-riley', name: 'Riley Ash' }, actions: ['approve', 'send_back', 'publish'] })
+    server.does.reviewRead = () => ({ id: 'read', working: false, summary: '', error: null, notes: [{ about: 'risk', path: 'jobs/count.yaml', message: 'It now runs every night.' }] })
+    window.dispatchEvent(new Event('online'))
+    const checks = await detail('Checks')
+    expect(await checks.findByText(/It needs an owner/)).toBeTruthy()
+    expect(await checks.findByText(/It now runs every night/)).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Approve and publish' }).disabled).toBe(true)
+  })
 })
 
 describe('home and agents', () => {
@@ -316,6 +332,25 @@ describe('operations', () => {
       trigger: { schedule: '0 9 * * 1-5', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     })
     expect(world.branches.main['jobs/morning-replies.yaml']).toBeUndefined()
+  })
+
+  it('asks for an approved project when the company wants one', async () => {
+    api.company.team.mockResolvedValue({ ...TEAM, jobsNeedProject: true })
+    const project = { open: '', owner: null, state: null, approved: true, changedAt: null }
+    api.system.work.mockResolvedValue({ ok: true, published: [], drafts: [], projects: [{ ...project, path: 'work/projects/ovens', name: 'Ovens' }, { ...project, path: 'work/projects/idea', name: 'Idea', approved: false }] })
+    open('/operations/jobs', 'manager')
+    await userEvent.click(await screen.findByRole('button', { name: '+ New job' }))
+    await userEvent.type(screen.getByLabelText('Name'), 'Night count')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Reply/ }))
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Create draft' }).disabled).toBe(true)
+    await userEvent.click(await screen.findByRole('button', { name: /^Project/ }))
+    expect(screen.queryByRole('option', { name: 'Idea' })).toBeNull()
+    await userEvent.click(await screen.findByRole('option', { name: 'Ovens' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    // Without an agent, Atlas runs the playbook itself.
+    await waitFor(() => expect(yaml.load(world.branches['draft/add-night-count']['jobs/night-count.yaml'])).toEqual({
+      name: 'Night count', playbooks: ['customer-care__reply-playbook'], owner: PEOPLE.morgan.login, project: 'work/projects/ovens', retries: 1, trigger: { manual: true },
+    }))
   })
 
   it('logs every action with who approved it', async () => {

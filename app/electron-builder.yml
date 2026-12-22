@@ -33,6 +33,10 @@ mac:
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   notarize: true
+# Links in messages, such as atlas://inbox/abc123, open Atlas.
+protocols:
+  - name: AMP Atlas
+    schemes: [atlas]
 publish:
   provider: github
   owner: ParrotLab

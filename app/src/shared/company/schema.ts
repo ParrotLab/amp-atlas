@@ -39,6 +39,8 @@ const peopleFile = z.strictObject({
     name: text,
     role: z.enum(ROLES),
     systems: z.union([z.literal('all'), z.array(id)], { error: 'should be “all” or a list of systems' }),
+    /** Their Slack member ID, for inbox types that also send a message. Without it, none is sent. */
+    slack: z.string().regex(/^[UW][A-Z0-9]{5,}$/, { error: 'should be a Slack member ID, like “U0123ABCD”' }).optional(),
   })).min(1, { error: 'needs at least one person' }),
 })
 
@@ -116,6 +118,8 @@ const guardrailsFile = z.strictObject({
   spending: z.strictObject({
     'monthly-limit': amount,
     'one-run-limit': amount,
+    /** What Ask Claude can use of the monthly limit. Left out, only the monthly limit applies. */
+    'ask-claude-monthly-limit': amount.optional(),
     'alert-at-percent': z.array(whole.max(100, { error: 'can’t be more than 100' })).default([50, 80]),
   }),
   sending: z.strictObject({

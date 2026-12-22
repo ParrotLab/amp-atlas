@@ -144,6 +144,8 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
     try { return { ok: true, value: structuredClone((does[name] as (...a: unknown[]) => unknown)(...args)) } } catch (error) { return { ok: false, reason: 'not_found', error: (error as Error).message } }
   })
   return {
+    /** Its answers, for a test to replace. */
+    does,
     ask: ask as unknown as AskServer & typeof ask, items, runs, jobs, agents, calls,
     fail: (next: NoAnswer | null) => { down = next },
     add: (id: string, title: string, details: InboxDetails, more: Partial<InboxItemDetail> = {}) => { items.push(item(id, title, 1, details, more)) },
@@ -163,4 +165,4 @@ export const ORDERS_ABOUT = {
   summary: 'Every order, from the first question to the thank-you.', color: '#A34A00', manager: riley.login,
   subSystems: [{ id: 'customer-care', name: 'Customer care', manager: morgan.login, alsoCalled: [] }, { id: 'order-desk', name: 'Order desk', manager: riley.login, alsoCalled: [] }],
 }
-export const TEAM = { stalledAfterDays: 7, gates: [], people: Object.values(PEOPLE).map(p => ({ ...p, role: p === casey ? 'user' as const : 'admin' as const, systems: ['orders'] })) }
+export const TEAM = { stalledAfterDays: 7, jobsNeedProject: false, gates: [], people: Object.values(PEOPLE).map(p => ({ ...p, role: p === casey ? 'user' as const : 'admin' as const, systems: ['orders'] })) }

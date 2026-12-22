@@ -22,7 +22,7 @@ beforeEach(() => {
     '.claude/skills/baking__open-shop-sop/SKILL.md': '---\ndescription: Unlock the door\n---\n',
     '.claude/agents/baking-agent.md': '---\ndescription: Bakes\nskills: baking__count-loaves-playbook\n---\n',
   })
-  api.company.team.mockResolvedValue({ gates: [], stalledAfterDays: 7, people: [{ login: 'riley', name: 'Riley Stone', role: 'manager', systems: ['demo'] }] })
+  api.company.team.mockResolvedValue({ gates: [], stalledAfterDays: 7, jobsNeedProject: false, people: [{ login: 'riley', name: 'Riley Stone', role: 'manager', systems: ['demo'] }] })
   ;(window as unknown as { api: unknown }).api = api
   render(<MemoryRouter><SearchEverything onClose={onClose} /><Where /></MemoryRouter>)
 })

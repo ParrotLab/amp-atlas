@@ -43,7 +43,7 @@ async function readAll(systems: SystemConfig[]): Promise<WholeCompany> {
       }
     })),
   ])
-  return { ...(team ?? { people: [], gates: [], stalledAfterDays: 7 }), systems: read.flatMap(s => s ?? []) }
+  return { ...(team ?? { people: [], gates: [], stalledAfterDays: 7, jobsNeedProject: false }), systems: read.flatMap(s => s ?? []) }
 }
 
 /** What's in every system this person can see. Null until the first read. */

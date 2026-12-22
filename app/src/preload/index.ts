@@ -77,6 +77,8 @@ const api = {
     read: (folder: string) => ipcRenderer.invoke('system:read', folder),
     search: (folder: string, query: string) => ipcRenderer.invoke('system:search', folder, query),
     work: (folder: string) => ipcRenderer.invoke('system:work', folder),
+    draftChanges: (folder: string) => ipcRenderer.invoke('system:draftChanges', folder),
+    reviewCheck: (folder: string, number: number) => ipcRenderer.invoke('system:reviewCheck', folder, number),
     submitCheck: (folder: string) => ipcRenderer.invoke('system:submitCheck', folder),
     standards: (folder: string) => ipcRenderer.invoke('system:standards', folder),
     capabilities: (repoPath: string) => ipcRenderer.invoke('system:capabilities', repoPath),
@@ -121,6 +123,13 @@ const api = {
   },
   app: {
     version: () => ipcRenderer.invoke('app:version'),
+    /** The page a link asked for, if there's one waiting. */
+    waitingPage: () => ipcRenderer.invoke('app:waitingPage'),
+    onPageWaiting: (cb: () => void) => {
+      const handler = () => cb()
+      ipcRenderer.on('app:pageWaiting', handler)
+      return () => ipcRenderer.removeListener('app:pageWaiting', handler)
+    },
   }
 }
 

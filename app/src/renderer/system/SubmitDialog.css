@@ -14,11 +14,6 @@
 .submit-person b { font-weight: 600; }
 .submit .submit-person button { width: 22px; height: 22px; font-size: 16px; text-align: center; color: var(--at-ink-3); }
 .submit-initial { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; font-size: 11px; font-weight: 700; color: var(--at-violet-ink); background: var(--at-violet-soft); border-radius: 50%; }
-.submit-check { display: flex; gap: 8px; line-height: 1.4; }
-.submit-check > span { display: flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; margin-top: 1px; font-size: 10px; font-weight: 700; color: #fff; background: #16A34A; border-radius: 50%; }
-.submit-check.warn > span { background: #C47A0A; }
-.submit-check > div { min-width: 0; overflow-wrap: anywhere; }
-.submit-check small { margin-top: 3px; }
 .submit-files { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--at-ink-3); }
 .submit .submit-files > * { padding: 3px 10px; color: var(--at-ink-2); background: #EFEAE2; border-radius: 999px; }
 .submit-stop { padding: 12px 14px; font-size: 13px; line-height: 1.5; color: #7A1D14; background: #FDECEA; border-radius: 12px; }

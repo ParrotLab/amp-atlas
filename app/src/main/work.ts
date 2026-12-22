@@ -45,6 +45,17 @@ export async function listProjects(folder: string): Promise<Project[]> {
   })))
 }
 
+/** The projects as they are in the Live Version, whatever this folder has open. */
+export async function liveProjects(folder: string): Promise<Pick<Project, 'path' | 'name' | 'state' | 'approved'>[]> {
+  const repo = openRepo(folder)
+  const live = await liveVersion(folder)
+  const files = (await repo.raw(['ls-tree', '-r', '--name-only', '-z', live, '--', 'work'])).split('\0').filter(Boolean)
+  return Promise.all(findProjects(files).map(async ({ path, open }) => {
+    const { state, approved } = readProject(await repo.raw(['show', `${live}:${open}`]))
+    return { path, name: friendlyFileName(path.split('/').pop()!), state, approved }
+  }))
+}
+
 /** What was published in the last few weeks, newest first. */
 export async function listPublished(folder: string, days = 30): Promise<Published[]> {
   const live = await liveVersion(folder)

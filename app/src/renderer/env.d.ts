@@ -139,6 +139,8 @@ interface ElectronAPI {
     /** Its projects, the drafts on this computer, and what was published in the last 30 days. */
     work: (folder: string) => Promise<{ ok: boolean; error?: string; projects?: import('../shared/work/work').Project[]; published?: import('../shared/work/work').Published[]; drafts?: import('../shared/work/work').LocalDraft[] }>
     /** What a draft changes, who has to approve it, and anything to look at before it's sent. */
+    draftChanges: (folder: string) => Promise<{ ok: boolean; error?: string; changes?: Omit<import('../shared/api/ask').DraftReadRequest, 'title'> | null }>
+    reviewCheck: (folder: string, number: number) => Promise<{ ok: boolean; error?: string; check?: Pick<import('../shared/drafts/submitCheck').SubmitCheck, 'files' | 'checks' | 'found'> }>
     submitCheck: (folder: string) => Promise<{ ok: boolean; error?: string; check?: import('../shared/drafts/submitCheck').SubmitCheck }>
     /** The company's own starting points for new files, if it has any. */
     standards: (folder: string) => Promise<{ ok: boolean; error?: string; standards?: import('../shared/company/standards').Standards }>
@@ -188,6 +190,8 @@ interface ElectronAPI {
   }
   app: {
     version: () => Promise<string>
+    waitingPage: () => Promise<string | null>
+    onPageWaiting: (cb: () => void) => () => void
   }
 }
 

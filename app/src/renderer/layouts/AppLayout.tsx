@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import NewSidebar from './NewSidebar'
 import SearchEverything from './SearchEverything'
 import NamePromptModal from '../components/NamePromptModal'
@@ -38,6 +38,13 @@ export default function AppLayout() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  const navigate = useNavigate()
+  useEffect(() => {
+    const open = () => void window.api.app.waitingPage().then(page => { if (page) void navigate(page) }, () => {})
+    open()
+    return window.api.app.onPageWaiting(open)
+  }, [navigate])
 
   useEffect(() => { logCrumb(routeLabel(location.pathname)) }, [location.pathname])
 

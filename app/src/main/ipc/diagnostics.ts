@@ -1,6 +1,7 @@
 import { app, shell } from 'electron'
 import { readFile } from 'fs/promises'
 import { logInfo, logFilePath } from '../logger'
+import { takeWaitingPage } from '../openLink'
 import { handle, listen } from './handle'
 import { plainError } from '../plainError'
 
@@ -22,4 +23,5 @@ export function registerDiagnosticsHandlers(): void {
   listen('diagnostics:log', (message: string) => logInfo('ui', String(message)))
 
   handle('app:version', () => app.getVersion())
+  handle('app:waitingPage', () => takeWaitingPage())
 }

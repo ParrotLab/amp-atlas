@@ -15,6 +15,7 @@ export interface DocumentHeaderProps {
   path: string
   system?: System
   systemName: string
+  folder?: string
   readOnly: boolean
   data: Record<string, unknown>
   /** What's wrong with the properties, if anything. */
@@ -106,7 +107,7 @@ export default function DocumentHeader(p: DocumentHeaderProps) {
       )}
       {showProperties && (
         <PropertiesCard
-          key={path} about={about} system={system} systemName={p.systemName} readOnly={p.readOnly}
+          key={path} about={about} system={system} systemName={p.systemName} folder={p.folder} readOnly={p.readOnly}
           data={data} problem={problem} onChange={p.onChange} headText={p.headText} onHeadChange={p.onHeadChange}
           onOpen={p.onOpen} onClose={() => setShowProperties(false)}
         />

@@ -54,7 +54,7 @@ beforeEach(() => {
   const read = api.system.read.getMockImplementation()!
   api.system.read.mockImplementation(async folder => ({ ...await read(folder), about: ABOUT }))
   api.company.team.mockResolvedValue({
-    stalledAfterDays: 7, gates: [{ name: 'Money', why: 'Prices change what people pay.', systems: ['demo'], approvers: ['riley'] }],
+    stalledAfterDays: 7, jobsNeedProject: false, gates: [{ name: 'Money', why: 'Prices change what people pay.', systems: ['demo'], approvers: ['riley'] }],
     people: [
       { login: 'riley', name: 'Riley Stone', role: 'manager', systems: ['demo'] },
       { login: 'sam', name: 'Sam', role: 'manager', systems: ['demo'] },
@@ -64,7 +64,7 @@ beforeEach(() => {
   api.system.work.mockResolvedValue({
     ok: true,
     drafts: [{ branch: 'draft/new-rota', files: ['.claude/skills/shop__open-shop-sop/SKILL.md'], changedAt: ago(9) }, { branch: 'draft/loaf-sizes', files: [COUNT], changedAt: ago(0) }],
-    projects: [{ path: 'work/baking/projects/sourdough', open: 'work/baking/projects/sourdough/README.md', name: 'Sourdough', owner: 'Riley', state: null, changedAt: ago(10) }],
+    projects: [{ path: 'work/baking/projects/sourdough', open: 'work/baking/projects/sourdough/README.md', name: 'Sourdough', owner: 'Riley', state: null, approved: true, changedAt: ago(10) }],
     published: [{ id: 'p1', title: 'Shorter opening steps', by: 'sam', at: ago(2), files: ['.claude/skills/shop__open-shop-sop/SKILL.md'] }, { id: 'p2', title: 'Old change', by: 'sam', at: ago(20), files: [] }],
   })
   api.git.listPRs.mockResolvedValue({ ok: true, prs: [

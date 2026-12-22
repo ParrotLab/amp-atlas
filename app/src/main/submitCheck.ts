@@ -20,24 +20,24 @@ const PLAIN = ['--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', '
 const git = (folder: string): SimpleGit => openRepo(folder)
 
 /** Where the draft and the Live Version last agreed. */
-async function startOf(repo: SimpleGit): Promise<{ start: string; live: string }> {
+async function startOf(repo: SimpleGit, version = 'HEAD'): Promise<{ start: string; live: string }> {
   const { all } = await repo.branch(['-a'])
   const base = baseName(all)
   const live = all.includes(`remotes/origin/${base}`) ? `origin/${base}` : base
-  return { start: (await repo.raw(['merge-base', 'HEAD', live])).trim(), live }
+  return { start: (await repo.raw(['merge-base', version, live])).trim(), live }
 }
 
 const untracked = async (repo: SimpleGit): Promise<string[]> =>
   (await repo.raw(['ls-files', '--others', '--exclude-standard', '-z'])).split('\0').filter(Boolean)
 
-/** Every file this draft adds, changes or removes, saved or not. */
-export async function changedFiles(folder: string): Promise<ChangedFile[]> {
+/** Every file this draft adds, changes or removes, saved or not. With a version, only what's saved in it. */
+export async function changedFiles(folder: string, version?: string): Promise<ChangedFile[]> {
   const repo = git(folder)
-  const { start } = await startOf(repo)
-  const out = (await repo.raw(['diff', '--name-status', '--no-renames', '-z', start])).split('\0')
+  const { start } = await startOf(repo, version)
+  const out = (await repo.raw(['diff', '--name-status', '--no-renames', '-z', start, ...(version ? [version] : [])])).split('\0')
   const files: ChangedFile[] = []
   for (let i = 0; i + 1 < out.length; i += 2) files.push({ path: out[i + 1], change: out[i] === 'A' ? 'added' : out[i] === 'D' ? 'removed' : 'changed' })
-  for (const path of await untracked(repo)) files.push({ path, change: 'added' })
+  if (!version) for (const path of await untracked(repo)) files.push({ path, change: 'added' })
   return files.sort((a, b) => a.path.localeCompare(b.path))
 }
 
@@ -58,12 +58,12 @@ export function addedLines(patch: string): AddedLine[] {
 
 const compare = (repo: SimpleGit, args: string[]): Promise<string> => repo.raw(['-c', 'core.quotePath=false', ...args])
 
-/** Keys and private details in what the draft adds, as its files are now. */
-export async function findInDraft(folder: string): Promise<PrivateThing[]> {
+/** Keys and private details in what the draft adds, as its files are now or in one saved version. */
+export async function findInDraft(folder: string, version?: string): Promise<PrivateThing[]> {
   const repo = git(folder)
-  const { start } = await startOf(repo)
-  const added = addedLines(await compare(repo, ['diff', ...PLAIN, start]))
-  for (const file of await untracked(repo)) {
+  const { start } = await startOf(repo, version)
+  const added = addedLines(await compare(repo, ['diff', ...PLAIN, start, ...(version ? [version] : [])]))
+  for (const file of version ? [] : await untracked(repo)) {
     let text = ''
     try { text = readFileSync(join(folder, file), 'utf-8') } catch { continue }
     if (!text.includes('\0')) text.split('\n').forEach((t, i) => added.push({ file, line: i + 1, text: t }))
@@ -110,4 +110,24 @@ export const insideOf = (folder: string) => {
     read: (path: string): string | null => { const full = at(path); try { return full && readFileSync(full, 'utf-8') } catch { return null } },
     exists: (path: string): boolean => { const full = at(path); return !!full && existsSync(full) },
   }
+}
+
+/** The documents a draft adds or changes, read from one saved version instead of from a folder. */
+export async function filesIn(folder: string, version: string, files: ChangedFile[]): Promise<{ read: (path: string) => string | null; exists: (path: string) => boolean }> {
+  const repo = git(folder)
+  const texts = new Map<string, string>()
+  await Promise.all(files.filter((f) => f.change !== 'removed' && /\.(md|ya?ml)$/i.test(f.path)).map(async ({ path }) => {
+    texts.set(path, await repo.raw(['show', `${version}:${path}`]))
+  }))
+  const all = new Set<string>()
+  for (const path of (await repo.raw(['ls-tree', '-r', '--name-only', '-z', version])).split('\0')) {
+    for (let at = path; at && !all.has(at); at = at.slice(0, Math.max(at.lastIndexOf('/'), 0))) all.add(at)
+  }
+  return { read: (path) => texts.get(path) ?? null, exists: (path) => all.has(path.replace(/\/+$/, '')) }
+}
+
+/** A file as it was when the draft started. */
+export async function textBefore(folder: string, path: string): Promise<string> {
+  const repo = git(folder)
+  return repo.raw(['show', `${(await startOf(repo)).start}:${path}`])
 }

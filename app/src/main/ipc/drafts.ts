@@ -6,6 +6,7 @@ import {
   createDraft, deletePublishedDraft, listDraftFolders, moveChangesToDraft, openDraft, openLive, putDraftAway,
   UnsavedDraftError, type DraftFolderOptions,
 } from '../draftFolders'
+import type { DraftChecks } from '../draftChecks'
 import { openRepo } from '../git'
 import type { ClashChoice } from '../../shared/drafts/liveUpdate'
 import { bringIn, ChangedAgainError, readClash, settleClash } from '../liveUpdates'
@@ -75,7 +76,7 @@ function registerDraftFolderHandlers(): void {
 }
 
 /** Drafts and the Live Version, on this computer and in sync with GitHub. */
-export function registerDraftHandlers(): void {
+export function registerDraftHandlers(checks: DraftChecks): void {
   registerDraftFolderHandlers()
   handleSystem('git:status', async (repoPath) => {
     try {
@@ -148,6 +149,7 @@ export function registerDraftHandlers(): void {
       if (!branch) return { ok: false, error: 'Open a draft first.' }
       const token = tokenStore().getToken()
       if (!token) return { ok: false, error: 'You’re signed out. Sign in again from Settings.' }
+      await checks.beforeSending(repoPath)
       await makeSafeToSend(repoPath, branch)
       await prepareRemoteAuth(git, token)
       await git.raw(['push', 'origin', branch, '--set-upstream'])

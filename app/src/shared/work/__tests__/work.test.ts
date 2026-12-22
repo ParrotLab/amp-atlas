@@ -16,7 +16,7 @@ describe('projects in a work folder', () => {
   it.each([
     ['---\nowner: riley\nstatus: Complete\n---\n', 'riley', 'done'], ['Owner: Riley\nStatus: parked for now\n', 'Riley', 'paused'],
     ['**Owners:** Riley (stock) · Sam\n', 'Riley', null], ['# Nothing\n', null, null], ['**Status:** ✅ COMPLETE', null, 'done'],
-  ])('reads %j', (source, owner, state) => expect(readProject(source)).toEqual({ owner, state }))
+  ])('reads %j', (source, owner, state) => expect(readProject(source)).toMatchObject({ owner, state }))
 
   it('names a published change the way its author did', () => {
     expect(publishedTitle('Merge pull request #3 from x/y', '\nNew prices\n')).toBe('New prices')

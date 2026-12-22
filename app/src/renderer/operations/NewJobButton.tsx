@@ -22,7 +22,7 @@ const Field = ({ label, hint, wide, children }: { label: string; hint?: ReactNod
   <div className={`new-item-field${wide ? ' wide' : ''}`}><span className="new-item-label">{label}</span>{children}{hint && <small>{hint}</small>}</div>
 )
 
-function NewJobDialog({ systems, people, onClose }: { systems: OpenSystem[]; people: { login: string; name: string }[]; onClose: () => void }) {
+function NewJobDialog({ systems, people, needsProject, onClose }: { needsProject: boolean; systems: OpenSystem[]; people: { login: string; name: string }[]; onClose: () => void }) {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const me = useProfile().login.toLowerCase()
@@ -40,15 +40,15 @@ function NewJobDialog({ systems, people, onClose }: { systems: OpenSystem[]; peo
 
   useEffect(() => {
     let cancelled = false
-    void window.api.system.work(system.folder).then(r => { if (!cancelled) setProjects(r.projects?.filter(p => p.state !== 'done') ?? []) }, () => {})
+    void window.api.system.work(system.folder).then(r => { if (!cancelled) setProjects(r.projects?.filter(p => p.approved && !p.state) ?? []) }, () => {})
     return () => { cancelled = true }
   }, [system.folder])
 
   const agent = system.contents.agents.find(a => a.id === job.agent)
   // An agent can't follow a procedure that's written for a person.
-  const playbooks = system.contents.playbooks.filter(p => p.kind !== 'sop' && agent?.playbooks.includes(p.id))
+  const playbooks = system.contents.playbooks.filter(p => p.kind !== 'sop' && (!agent || agent.playbooks.includes(p.id)))
   const path = jobPath(job.name)
-  const missing = missingFrom(job)
+  const missing = missingFrom(job, needsProject)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const planned = ['daily', 'weekdays', 'weekly'].includes(job.starts)
 
@@ -85,20 +85,18 @@ function NewJobDialog({ systems, people, onClose }: { systems: OpenSystem[]; peo
             <Select required label="System" value={systemId} options={systems.map(s => s.id)} labels={Object.fromEntries(systems.map(s => [s.id, s.name]))} onChange={id => { setSystemId(id); set({ agent: '', playbooks: [], project: '' }) }} />
           </Field>
         )}
-        <Field label="Agent" wide={systems.length < 2} hint={!system.contents.agents.length && `${system.name} has no agents yet.`}>
-          <Select label="Agent" placeholder="Choose one" value={job.agent} options={system.contents.agents.map(a => a.id)} labels={Object.fromEntries(system.contents.agents.map(a => [a.id, a.name]))} onChange={id => set({ agent: id, playbooks: [] })} />
+        <Field label="Agent" wide={systems.length < 2} hint={!agent && 'Without one, Atlas runs the playbooks itself.'}>
+          <Select label="Agent" placeholder="None" value={job.agent} options={system.contents.agents.map(a => a.id)} labels={Object.fromEntries(system.contents.agents.map(a => [a.id, a.name]))} onChange={id => set({ agent: id, playbooks: [] })} />
         </Field>
-        {agent && (
-          <Field label="Playbooks it runs" wide hint={!playbooks.length && 'This agent doesn’t have any playbooks yet.'}>
-            {playbooks.length > 0 && (
-              <div className="job-playbooks" role="group" aria-label="Playbooks it runs">
-                {playbooks.map(p => (
-                  <label key={p.id}><input type="checkbox" checked={job.playbooks.includes(p.id)} onChange={e => set({ playbooks: e.target.checked ? [...job.playbooks, p.id] : job.playbooks.filter(id => id !== p.id) })} />{p.name}</label>
-                ))}
-              </div>
-            )}
-          </Field>
-        )}
+        <Field label="Playbooks it runs" wide hint={!playbooks.length && `${agent ? 'This agent' : system.name} doesn’t have any playbooks yet.`}>
+          {playbooks.length > 0 && (
+            <div className="job-playbooks" role="group" aria-label="Playbooks it runs">
+              {playbooks.map(p => (
+                <label key={p.id}><input type="checkbox" checked={job.playbooks.includes(p.id)} onChange={e => set({ playbooks: e.target.checked ? [...job.playbooks, p.id] : job.playbooks.filter(id => id !== p.id) })} />{p.name}</label>
+              ))}
+            </div>
+          )}
+        </Field>
         <Field label="When it starts" wide={job.starts === 'person'}>
           <Select required label="When it starts" value={job.starts} options={Object.keys(STARTS)} labels={STARTS} onChange={starts => set({ starts: starts as Starts })} />
         </Field>
@@ -112,8 +110,8 @@ function NewJobDialog({ systems, people, onClose }: { systems: OpenSystem[]; peo
         <Field label="Owner" hint="Hears about it when something goes wrong.">
           <Select label="Owner" placeholder="Choose one" value={job.owner} options={people.map(p => p.login)} labels={Object.fromEntries(people.map(p => [p.login, p.name]))} onChange={owner => set({ owner })} />
         </Field>
-        <Field label="Project" hint="Some companies need one before a job can run.">
-          <Select label="Project" placeholder="None" value={job.project} options={projects.map(p => p.path)} labels={Object.fromEntries(projects.map(p => [p.path, p.name]))} onChange={project => set({ project })} />
+        <Field label="Project" hint={needsProject ? projects.length ? 'Every job is for an approved project.' : `${system.name} has no approved project yet. Publish one first.` : undefined}>
+          <Select label="Project" placeholder={needsProject ? 'Choose one' : 'None'} value={job.project} options={projects.map(p => p.path)} labels={Object.fromEntries(projects.map(p => [p.path, p.name]))} onChange={project => set({ project })} />
         </Field>
         <Field label="Most it can spend a run, in dollars" hint="Left empty, it gets the company’s usual budget."><Input type="number" min="0" step="0.5" aria-label="Most it can spend a run" value={job.budget} onChange={e => set({ budget: e.target.value })} /></Field>
         <Field label="If it fails"><Select required label="If it fails" value={job.retries} options={['0', '1', '2', '3', '4', '5']} labels={{ 0: 'Don’t try again', 1: 'Try once more', 2: 'Try 2 more times', 3: 'Try 3 more times', 4: 'Try 4 more times', 5: 'Try 5 more times' }} onChange={retries => set({ retries })} /></Field>
@@ -130,7 +128,7 @@ export default function NewJobButton() {
   return (
     <>
       <Button variant="primary" onClick={() => setOpen(true)}>+ New job</Button>
-      {open && <NewJobDialog systems={whole.systems} people={whole.people} onClose={() => setOpen(false)} />}
+      {open && <NewJobDialog systems={whole.systems} people={whole.people} needsProject={whole.jobsNeedProject} onClose={() => setOpen(false)} />}
     </>
   )
 }

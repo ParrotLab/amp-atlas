@@ -40,6 +40,8 @@ export interface CompanyTeam {
   gates: CompanyGate[]
   /** Work with no change for this many days counts as stalled. */
   stalledAfterDays: number
+  /** Whether a new agent or job has to name an approved project. */
+  jobsNeedProject: boolean
 }
 
 /** Everyone who shares a system with this person. Only an admin sees people they share nothing with. */
@@ -67,5 +69,5 @@ export function teamFor(company: Company, login: string): CompanyTeam {
       : [...new Set(systems.flatMap((s) => [s.manager, ...s.subSystems.flatMap((sub) => sub.manager ?? [])]))]
     return [{ name: g.name, why: g.why ?? null, systems: systems.map((s) => s.id), approvers }]
   })
-  return { people, gates, stalledAfterDays: company.stalledAfterDays }
+  return { people, gates, stalledAfterDays: company.stalledAfterDays, jobsNeedProject: !!company.guardrails?.agents.jobsNeedApprovedProject }
 }

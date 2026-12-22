@@ -1,12 +1,13 @@
+import type { DraftChecks } from '../draftChecks'
 import * as github from '../github'
 import { logError, logInfo } from '../logger'
 import { handleSystem } from './handle'
 import { plainError } from '../plainError'
 
 /** Reviewing, approving and publishing drafts through GitHub. */
-export function registerReviewHandlers(): void {
+export function registerReviewHandlers(checks: DraftChecks): void {
   handleSystem('git:mergePR', async (repoPath, num: number) => {
-    try { logInfo('git', `publish (merge) PR #${num}`); await github.mergePR(repoPath, num); return { ok: true } }
+    try { logInfo('git', `publish (merge) PR #${num}`); await github.mergePR(repoPath, num, (version) => checks.beforePublishing(repoPath, num, version)); return { ok: true } }
     catch (error) {
       logError('mergePR', error)
       return { ok: false, error: plainError(error) }

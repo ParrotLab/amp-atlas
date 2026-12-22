@@ -8,6 +8,8 @@ export interface ChangedFile { path: string; change: 'added' | 'changed' | 'remo
 export interface Check {
   about: string
   problems: { file: string; message: string }[]
+  /** Set when the draft can't be sent or published until these are fixed. */
+  blocks?: boolean
 }
 
 /** Everything the submit form shows about a draft. */

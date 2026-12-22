@@ -219,3 +219,41 @@ it('finds a draft that has its own folder from the old look too', async () => {
   await showing(`${folderOf(DRAFT)}/README.md`)
   expect(fake.api.git.switchBranch).not.toHaveBeenCalled()
 })
+
+describe('working with Claude on a draft', () => {
+  const withClaude = async (item: RegExp) => {
+    await userEvent.click(await screen.findByRole('button', { name: /Work with Claude/ }))
+    await userEvent.click(screen.getByRole('menuitem', { name: item }))
+  }
+  const openDraft = async (setup?: (f: typeof fake) => void) => {
+    twoDrafts()
+    rememberDraft('demo', DRAFT)
+    open({ branches: [DRAFT] }, f => { f.world.folders.add(DRAFT); setup?.(f) })
+    await showing(`${folderOf(DRAFT)}/README.md`)
+    await onVersion('Draft: Spring Update')
+  }
+
+  it('opens the draft’s own folder, with what was just typed', async () => {
+    await openDraft()
+    await waitFor(() => expect(text().value).not.toBe(''))
+    await new Promise(r => setTimeout(r, 20))
+    fireEvent.change(text(), { target: { value: '# Just typed\n' } })
+    await withClaude(/Claude app/)
+    await waitFor(() => expect(fake.api.claude.open).toHaveBeenCalledWith(folderOf(DRAFT), 'desktop', 'Help me change README.md: '))
+    expect(fake.world.branches[DRAFT]['README.md']).toContain('Just typed')
+  })
+
+  it('says what to do when Claude isn’t there', async () => {
+    await openDraft(f => { f.api.claude.open.mockResolvedValue({ ok: false, missing: true }) })
+    await withClaude(/Claude app/)
+    expect(await screen.findByRole('button', { name: 'Get Claude' })).toBeTruthy()
+    await withClaude(/Claude Code/)
+    await screen.findByText(/Open it once, send it a message/)
+  })
+
+  it('is not offered on the Live Version', async () => {
+    open()
+    await onVersion('Live Version')
+    expect(screen.queryByRole('button', { name: /Work with Claude/ })).toBeNull()
+  })
+})

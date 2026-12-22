@@ -8,6 +8,7 @@ import { useSignIn } from '../hooks/useSignIn'
 import Pill from '../ui/Pill'
 import { setNewLook } from '../utils/newLook'
 import { PersonShape } from '../ui/Shapes'
+import ConnectClaude from './ConnectClaude'
 import './Welcome.css'
 
 interface FrameProps {
@@ -173,6 +174,7 @@ export function GetSystems({ membership, progress, onRetry, onOpen }: GetSystems
         <CopyRow name={`${membership.company} company settings`} note="People, roles and rules" copy={settings} />
         {systems.map(s => <CopyRow key={s.id} name={s.name} note={s.subSystems === 1 ? '1 sub-system' : `${s.subSystems} sub-systems`} copy={s} />)}
       </ul>
+      <ConnectClaude company={membership.company} />
       <section className="welcome-card welcome-company">
         <span><b>Where files are kept</b><small>Atlas’s own folder on this computer. You don’t need to open it.</small></span>
         <button className="welcome-link" onClick={() => void window.api.company.showFolder()}>Show folder</button>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import Button from './Button'
 import Badge, { reviewVariant, reviewLabel } from './Badge'
 import SplitButton from './SplitButton'
@@ -38,6 +38,8 @@ interface StatusBarProps {
   canUseGitHub?: boolean
   onNeedGit?: () => void
   onNeedGitHub?: () => void
+  /** More ways to work on a draft, shown before Save. */
+  draftTools?: ReactNode
 }
 
 export default function StatusBar({
@@ -46,7 +48,7 @@ export default function StatusBar({
   activeDrafts, lastSaved, lastRefreshedLabel,
   onSave, onDiscard, onPublish, onPublishLive, onRefresh, onSwitchBranch, onNewDraft, onArchiveBranch,
   onPullBackToDraft, onAddExistingWork, repoPath, prStatus,
-  canUseGit = true, canUseGitHub = true, onNeedGit, onNeedGitHub,
+  canUseGit = true, canUseGitHub = true, onNeedGit, onNeedGitHub, draftTools,
 }: StatusBarProps) {
   const [showDropdown, setShowDropdown] = useState(false)
   const [showAdopt, setShowAdopt] = useState(false)
@@ -189,7 +191,7 @@ export default function StatusBar({
             {adoptable.map(b => (
               <button key={b.name} className="status-dropdown-item" onClick={() => { onAddExistingWork?.(b.name); setShowAdopt(false) }}>
                 <span className="status-dot violet" />
-                {humanize(b.name)}{b.isRemoteOnly ? ' (on GitHub)' : ''}
+                {humanize(b.name)}{b.isRemoteOnly ? ' (not on this computer yet)' : ''}
               </button>
             ))}
           </div>
@@ -212,7 +214,8 @@ export default function StatusBar({
               {refreshState === 'refreshing' ? 'Refreshing…' : refreshState === 'done' ? 'Refreshed' : 'Refresh'}
             </Button>
           </div>
-        ) : (
+        ) : (<>
+          {draftTools}
           <SplitButton
             label="Save"
             kbd="⌘S"
@@ -233,7 +236,7 @@ export default function StatusBar({
               { label: 'Discard changes', danger: true, onClick: doDiscard },
             ]}
           />
-        )}
+        </>)}
       </div>
     </div>
   )

@@ -17,6 +17,7 @@ const casey: Membership = {
 }
 
 let status: CompanyStatus
+let claudeHere = true
 let report: (p: SyncProgress) => void
 const sync = vi.fn()
 const signOut = vi.fn(async () => ({ ok: true }))
@@ -28,6 +29,7 @@ beforeEach(() => {
   status = { state: 'found', memberships: [casey] }
   ;(window as unknown as { api: unknown }).api = {
     auth: { status: async () => ({ connected: true, everConnected: true }), signOut },
+    claude: { installed: async () => ({ desktop: claudeHere, terminal: false }) },
     company: {
       status: async () => status,
       join: async () => true,
@@ -61,6 +63,18 @@ describe('joining a company', () => {
 
     await user.click(await button('Open Atlas'))
     expect(screen.getByText('Atlas is open')).toBeTruthy()
+  })
+
+  it('helps with getting Claude, and notices when it is there', async () => {
+    claudeHere = false
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await button('Join Larkspur Bakery'))
+    expect(await button('Get Claude')).toBeTruthy()
+    claudeHere = true
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    expect(await screen.findByText('Claude is on this computer')).toBeTruthy()
+    expect(screen.getByText(/your Larkspur Bakery Claude account/)).toBeTruthy()
   })
 
   it('opens straight away for someone who joined before', async () => {

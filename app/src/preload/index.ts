@@ -68,6 +68,11 @@ const api = {
     clash: (folder: string) => ipcRenderer.invoke('drafts:clash', folder),
     settle: (folder: string, versions: { live: string; draft: string }, choices: ClashChoice[]) => ipcRenderer.invoke('drafts:settle', folder, versions, choices),
   },
+  claude: {
+    installed: () => ipcRenderer.invoke('claude:installed'),
+    open: (folder: string, which: 'desktop' | 'terminal', text: string) => ipcRenderer.invoke('claude:open', folder, which, text),
+    showFolder: (folder: string) => ipcRenderer.invoke('claude:showFolder', folder),
+  },
   system: {
     adoptFolders: (paths: string[]) => ipcRenderer.invoke('system:adoptFolders', paths),
     forgetFolder: (path: string) => ipcRenderer.invoke('system:forgetFolder', path),

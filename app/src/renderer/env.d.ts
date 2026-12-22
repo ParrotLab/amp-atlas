@@ -134,6 +134,11 @@ interface ElectronAPI {
     clash: (folder: string) => Promise<{ ok: boolean; error?: string; clash?: import('../shared/drafts/liveUpdate').Clash }>
     settle: (folder: string, versions: { live: string; draft: string }, choices: import('../shared/drafts/liveUpdate').ClashChoice[]) => Promise<{ ok: boolean; error?: string; changedAgain?: boolean }>
   }
+  claude: {
+    installed: () => Promise<{ desktop: boolean; terminal: boolean }>
+    open: (folder: string, which: 'desktop' | 'terminal', text: string) => Promise<{ ok: boolean; missing?: boolean; error?: string }>
+    showFolder: (folder: string) => Promise<{ ok: boolean; error?: string }>
+  }
   system: {
     adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>
     forgetFolder: (path: string) => Promise<{ ok: boolean }>

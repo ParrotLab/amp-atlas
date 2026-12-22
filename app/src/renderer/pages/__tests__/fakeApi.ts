@@ -248,6 +248,11 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     fs,
     git,
     drafts,
+    claude: {
+      installed: vi.fn(async () => ({ desktop: true, terminal: false })),
+      open: vi.fn(async (_folder: string, _which: string, _text: string): Promise<{ ok: boolean; missing?: boolean; error?: string }> => ({ ok: true })),
+      showFolder: vi.fn(async (_folder: string) => ({ ok: true })),
+    },
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
     system: { capabilities: vi.fn(async () => ({ ok: true, isGitRepo: true, connected: true })) },
     github: { collaborators: vi.fn(async () => ({ ok: true, collaborators: [{ login: 'riley', name: 'Riley' }] })) },

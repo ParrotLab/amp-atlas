@@ -25,6 +25,7 @@ import { useOpenVersion } from '../system/useOpenVersion'
 import { useReviewActions } from '../system/useReviewActions'
 import { useFocusMode, useShortcuts } from '../system/useShortcuts'
 import { useTabs } from '../system/useTabs'
+import WorkWithClaude from '../system/WorkWithClaude'
 import { githubActionsAvailable } from '../utils/capabilities'
 import { humanize } from '../utils/draftName'
 import { detectFileType, getSchema } from '../utils/frontmatterSchemas'
@@ -241,6 +242,9 @@ export default function SystemOverview() {
           canUseGitHub={githubActionsAvailable(caps, online)}
           onNeedGit={() => showToast('This folder isn’t connected to your company, so there is nothing to save to.')}
           onNeedGitHub={explainNoGitHub}
+          draftTools={version.ownFolders && (
+            <WorkWithClaude folder={rootPath} file={selectedFile?.slice(rootPath.length + 1)} flush={() => doc.flush()} />
+          )}
         />
       </div>
 

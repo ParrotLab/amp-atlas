@@ -1,0 +1,7 @@
+.with-claude { position: relative; }
+.with-claude-overlay { position: fixed; inset: 0; z-index: 40; }
+.with-claude-menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 41; display: flex; flex-direction: column; width: 280px; padding: 6px; background: #fff; border: 1px solid var(--at-line); border-radius: 12px; box-shadow: 0 8px 28px rgb(26 26 26 / 14%); }
+.with-claude-menu button { font: inherit; cursor: pointer; background: none; border: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; text-align: left; border-radius: 8px; }
+.with-claude-menu button:hover, .with-claude-menu button:focus-visible { background: var(--at-violet-soft); }
+.with-claude-menu b { font-size: 13px; font-weight: 600; color: var(--at-ink); }
+.with-claude-menu small { font-size: 12px; color: var(--at-ink-3); }

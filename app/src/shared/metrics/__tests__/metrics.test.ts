@@ -68,6 +68,12 @@ describe('health', () => {
     const now = new Date('2026-03-16T12:00:00Z')
     expect(state([value({ measuredAt: now.toISOString() })], {}, now)).toBe('on-target')
   })
+  it('expects a 4-week number every week when it has been coming every week', () => {
+    const four = [['2026-02-02', '2026-03-01'], ['2026-02-09', '2026-03-08']].map(([from, to]) => value({ window: { from, to } }))
+    const on = (day: string) => four.map((v) => ({ ...v, measuredAt: `${day}T12:00:00Z` }))
+    expect(state(on('2026-03-16'), {}, new Date('2026-03-16T12:00:00Z'))).toBe('on-target')
+    expect(state(on('2026-03-20'), {}, new Date('2026-03-20T12:00:00Z'))).toBe('old')
+  })
   it('keeps the last good number and says why the newest reading failed', () => {
     const failed = value({ value: null, error: 'Timed out', measuredAt: '2026-03-09T12:30:00Z' })
     expect(summarize(kpi, [value(), failed], options)).toMatchObject({ value: 96, error: 'Timed out', state: 'on-target' })

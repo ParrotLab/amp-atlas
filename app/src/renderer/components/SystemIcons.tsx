@@ -64,6 +64,8 @@ export const ListOrderedIcon = ({ size = 18 }: { size?: number }) => <I size={si
 export const QuoteIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M4 5v10"/><path d="M8 6.5h8M8 10h8M8 13.5h5"/></I>
 export const DividerIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M3 10h14"/></I>
 export const TableIcon = ({ size = 18 }: { size?: number }) => <I size={size}><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M3 12.5h14M8.5 4v12"/></I>
+export const NetworkIcon = ({ size = 18 }: { size?: number }) => <I size={size}><circle cx="10" cy="10" r="2.5"/><circle cx="4" cy="4" r="1.75"/><circle cx="16" cy="4" r="1.75"/><circle cx="4" cy="16" r="1.75"/><circle cx="16" cy="16" r="1.75"/><path d="M5.3 5.3l2.9 2.9M14.7 5.3l-2.9 2.9M5.3 14.7l2.9-2.9M14.7 14.7l-2.9-2.9"/></I>
+export const WorkIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M10 3l7 7-7 7-7-7z"/></I>
 export const DiagramIcon = ({ size = 18 }: { size?: number }) => <I size={size}><rect x="7" y="2.5" width="6" height="4" rx="1"/><rect x="2" y="13.5" width="6" height="4" rx="1"/><rect x="12" y="13.5" width="6" height="4" rx="1"/><path d="M10 6.5v3M5 13.5v-3h10v3"/></I>
 export const CheckSquareIcon = ({ size = 18 }: { size?: number }) => <I size={size}><rect x="3.5" y="3.5" width="13" height="13" rx="2.5"/><path d="M7 10l2 2 4-4.5"/></I>
 export const TextIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M4 5.5h12M4 10h12M4 14.5h8"/></I>
@@ -74,6 +76,7 @@ export const ExpandIcon = ({ size = 18 }: { size?: number }) => <I size={size}><
 export const CompressIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M3 8h5V3M17 8h-5V3M3 12h5v5M17 12h-5v5"/></I>
 export const PanelIcon = ({ size = 18 }: { size?: number }) => <I size={size}><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12 4v12"/></I>
 export const EyeIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.5"/></I>
+export const ArrangeIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></I>
 export const PlusIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M10 4v12M4 10h12"/></I>
 export const CloseIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M5 5l10 10M15 5L5 15"/></I>
 
@@ -152,3 +155,5 @@ export const iconList = [
   { value: 'anchor', label: 'Anchor' },
   { value: 'crown', label: 'Crown' },
 ]
+export const InfoIcon = ({ size = 18 }: { size?: number }) => <I size={size}><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></I>
+export const PulseIcon = ({ size = 18 }: { size?: number }) => <I size={size}><path d="M2 10h4l2.5-6 3.5 12 2.5-6H18"/></I>

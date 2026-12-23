@@ -12,9 +12,7 @@ work. Skim it now, come back whenever a word isn't clear.
 A home for one part of your team's knowledge — like a **Learning System**, a **Delivery
 System**, or a **Marketing System**. Each System owns exactly one area of your business
 and is the single source of truth for it. When you open AMP Atlas, your Systems are what
-you see. _(Think of it as the equivalent of a "vault" or "workspace" if you've used tools
-like Obsidian.)_ In this version, Systems are folders your team has already set up — you
-connect to them rather than creating them in the app.
+you see in the sidebar. Admins add them for the whole company.
 
 ### Sub-system
 A smaller area **inside** a System — a way to divide a big System into its parts. For
@@ -25,12 +23,26 @@ documents.
 ### Project
 A specific, scoped piece of work inside a System — something with a beginning and an end,
 like "redesign the onboarding email sequence." Projects hold the messy in-progress work:
-the early thinking, the plan, the drafts, and the finished result.
+the early thinking, the plan, the drafts, and the finished result. See
+[Drafts and projects](./04-drafts-and-projects.md) for how the two fit together.
 
 ### Playbook
 A repeatable process, written down so it can be run the same way every time — by you or
 by Claude. A playbook captures "here's exactly how we do this" for recurring work, like
 grading a session or drafting a support answer.
+
+### SOP
+A process that a **person** follows, step by step. Agents don't run SOPs.
+
+### Agent
+An AI helper with its own instructions and a list of playbooks it can run.
+
+### Job
+Planned work for an agent: which playbooks it runs, when it starts, and who owns it.
+
+### Run
+One time that AI did some work. A job that starts every day has a run every day. See
+[Agents, jobs and runs](../03-everyday-workflows/07-agents-jobs-and-runs.md).
 
 ---
 
@@ -56,7 +68,7 @@ Sending your Draft to one or more teammates to look over. This is how a Draft mo
 "I'm working on it" to "please check this." It doesn't make anything official yet.
 
 ### Review
-The step where a teammate reads your Draft and either **approves** it or **requests
+The step where a teammate reads your Draft and either **approves** it or **asks for
 changes**. Reviews are how your team keeps quality high and catches things before they
 become official. See
 [Submitting your work for review](../03-everyday-workflows/03-submit-for-review.md) and
@@ -64,19 +76,16 @@ become official. See
 
 ### Approve
 A reviewer's sign-off that a Draft is good to become official. **Approving is not the same
-as publishing** — it clears the Draft to be published, but someone still has to take that
-final step.
+as publishing.** Managers and admins can often do both at once, with **Approve and publish**.
 
-### Request changes
+### Ask for changes
 A reviewer's signal that something needs to be fixed before the Draft can move forward. It
 comes with a note explaining what. The author then makes the fixes in the same Draft and
 submits again.
 
 ### Publish
-The final step, done by the **author** once a Draft has been approved: it makes the Draft
-the new **Live Version** for everyone. You'll find your approved Drafts ready to publish in
-your **Inbox**. (So the full path is: work in a Draft → submit for review → a teammate
-approves → you publish.)
+The final step. It makes an approved Draft the new **Live Version** for everyone. The author does it, or the
+reviewer who approves it.
 
 ---
 
@@ -98,17 +107,34 @@ mistaken for the real thing. Think of it as "the workbench."
 
 ---
 
+## People
+
+| Role | In short |
+|------|----------|
+| **User** | Reads their Systems, runs playbooks and makes Drafts. |
+| **Manager** | Also looks after one or more Systems: approves Drafts and agent actions, and sees runs and jobs. |
+| **Admin** | Can do everything in Atlas, such as adding people, setting limits and seeing costs. |
+
+---
+
 ## A few more you'll bump into
 
 | Word | What it means |
 |------|----------------|
-| **Dashboard** | Your home screen in AMP Atlas — shows all your Systems and the work you can jump back into. |
-| **Inbox** | Your action list, in tabs: reviews waiting on you, Drafts ready to publish, and your Drafts in progress. |
-| **Properties** | The small labeled details attached to some documents (mainly playbooks) — like a playbook's status grade. |
-| **Status** _(on a playbook)_ | A quality grade on a playbook showing how proven it is — e.g. _Not Yet Graded_, _A_, _B_, _C_, _F_, or _Future_. |
-| **Refresh** | On the Live Version, a button to pull in the latest published changes. |
+| **Home** | The first page you see: what needs you, and where you left off. |
+| **Inbox** | Everything that's waiting on you, from people and from agents. |
+| **Company map** | A picture of every System and how the parts fit together. |
+| **Scorecard** | The company's weekly numbers. Admins only. |
+| **Hours saved** | How much of people's time jobs saved, from an estimate for each run. |
+| **Action log** | Everything agents changed or sent outside Atlas. Nobody can edit it. |
+| **Guardrails** | The limits on what agents may spend, send and change. |
+| **Run mode** | Whether a person is there while a playbook runs (interactive) or not (autonomous). |
+| **Health check** | A list of things to fix in a System, such as a link that leads nowhere. |
+| **Properties** | The labeled facts at the top of some documents, such as a playbook's status. |
+| **Status** _(on a playbook)_ | A grade that says how much to trust it, such as _A_, _B_ or _Not yet graded_. |
+| **Stalled** | A Draft or project that hasn't changed for a while. |
+| **Atlas server** | What your company runs so that jobs, the scorecard and Ask Claude work. |
 
 ---
 
-**You should now recognize** every word you'll meet in the rest of these guides. When
-one still feels fuzzy, the guide it links to explains it in context.
+**You should now recognize** the words in the rest of these guides.

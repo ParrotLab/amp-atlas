@@ -1,10 +1,17 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AskServer } from '../shared/api/calls'
+import type { NewSystem } from '../shared/company/newSystem'
+import type { Guardrails, Person } from '../shared/company/schema'
+import type { SyncProgress } from '../shared/company/membership'
+import type { LiveEvent } from '../shared/api/types'
+import type { CloudWork } from '../shared/drafts/cloud'
+import type { ClashChoice } from '../shared/drafts/liveUpdate'
 
 const api = {
   fs: {
     readDirectory: (path: string) => ipcRenderer.invoke('fs:readDirectory', path),
     readFile: (path: string) => ipcRenderer.invoke('fs:readFile', path),
-    writeFile: (path: string, content: string) => ipcRenderer.invoke('fs:writeFile', path, content),
+    writeFile: (path: string, content: string, expected?: string) => ipcRenderer.invoke('fs:writeFile', path, content, expected),
     stat: (path: string) => ipcRenderer.invoke('fs:stat', path),
     watch: (path: string) => ipcRenderer.invoke('fs:watch', path),
     unwatch: () => ipcRenderer.invoke('fs:unwatch'),
@@ -25,9 +32,7 @@ const api = {
   },
   git: {
     status: (repoPath: string) => ipcRenderer.invoke('git:status', repoPath),
-    branches: (repoPath: string) => ipcRenderer.invoke('git:branches', repoPath),
     log: (repoPath: string, maxCount?: number) => ipcRenderer.invoke('git:log', repoPath, maxCount),
-    draftChanges: (repoPath: string) => ipcRenderer.invoke('git:draftChanges', repoPath),
     save: (repoPath: string, message: string) => ipcRenderer.invoke('git:save', repoPath, message),
     publish: (repoPath: string) => ipcRenderer.invoke('git:publish', repoPath),
     mergePR: (repoPath: string, prNumber: number) => ipcRenderer.invoke('git:mergePR', repoPath, prNumber),
@@ -38,10 +43,7 @@ const api = {
     createPR: (repoPath: string, title: string, body: string, reviewers: string[]) => ipcRenderer.invoke('git:createPR', repoPath, title, body, reviewers),
     convertPrToDraft: (repoPath: string, num: number) => ipcRenderer.invoke('git:convertPrToDraft', repoPath, num),
     markPrReady: (repoPath: string, num: number) => ipcRenderer.invoke('git:markPrReady', repoPath, num),
-    createDraft: (repoPath: string, draftName: string) => ipcRenderer.invoke('git:createDraft', repoPath, draftName),
-    createDraftFromChanges: (repoPath: string, draftName: string) => ipcRenderer.invoke('git:createDraftFromChanges', repoPath, draftName),
     listAdoptableBranches: (repoPath: string) => ipcRenderer.invoke('git:listAdoptableBranches', repoPath),
-    switchBranch: (repoPath: string, branch: string) => ipcRenderer.invoke('git:switchBranch', repoPath, branch),
     deleteBranch: (repoPath: string, branch: string) => ipcRenderer.invoke('git:deleteBranch', repoPath, branch),
     discard: (repoPath: string) => ipcRenderer.invoke('git:discard', repoPath),
     prStatus: (repoPath: string) => ipcRenderer.invoke('git:prStatus', repoPath),
@@ -56,7 +58,33 @@ const api = {
     hasUnpublishedWork: (repoPath: string) => ipcRenderer.invoke('git:hasUnpublishedWork', repoPath),
     resyncFromLive: (repoPath: string) => ipcRenderer.invoke('git:resyncFromLive', repoPath),
   },
+  drafts: {
+    list: (system: string) => ipcRenderer.invoke('drafts:list', system),
+    open: (system: string, branch: string) => ipcRenderer.invoke('drafts:open', system, branch),
+    create: (system: string, name: string) => ipcRenderer.invoke('drafts:create', system, name),
+    moveChanges: (system: string, name: string) => ipcRenderer.invoke('drafts:moveChanges', system, name),
+    putAway: (system: string, branch: string) => ipcRenderer.invoke('drafts:putAway', system, branch),
+    findCloudWork: (system: string, work: CloudWork[]) => ipcRenderer.invoke('drafts:findCloudWork', system, work),
+    bringIn: (folder: string, apply: boolean) => ipcRenderer.invoke('drafts:bringIn', folder, apply),
+    clash: (folder: string) => ipcRenderer.invoke('drafts:clash', folder),
+    settle: (folder: string, versions: { live: string; draft: string }, choices: ClashChoice[]) => ipcRenderer.invoke('drafts:settle', folder, versions, choices),
+  },
+  claude: {
+    installed: () => ipcRenderer.invoke('claude:installed'),
+    open: (folder: string, which: 'desktop' | 'terminal', text: string) => ipcRenderer.invoke('claude:open', folder, which, text),
+    startInCloud: (folder: string, request: string, path?: string) => ipcRenderer.invoke('claude:startInCloud', folder, request, path),
+    showFolder: (folder: string) => ipcRenderer.invoke('claude:showFolder', folder),
+  },
   system: {
+    adoptFolders: (paths: string[]) => ipcRenderer.invoke('system:adoptFolders', paths),
+    forgetFolder: (path: string) => ipcRenderer.invoke('system:forgetFolder', path),
+    read: (folder: string) => ipcRenderer.invoke('system:read', folder),
+    search: (folder: string, query: string) => ipcRenderer.invoke('system:search', folder, query),
+    work: (folder: string) => ipcRenderer.invoke('system:work', folder),
+    draftChanges: (folder: string) => ipcRenderer.invoke('system:draftChanges', folder),
+    reviewCheck: (folder: string, number: number) => ipcRenderer.invoke('system:reviewCheck', folder, number),
+    submitCheck: (folder: string) => ipcRenderer.invoke('system:submitCheck', folder),
+    standards: (folder: string) => ipcRenderer.invoke('system:standards', folder),
     capabilities: (repoPath: string) => ipcRenderer.invoke('system:capabilities', repoPath),
   },
   diagnostics: {
@@ -71,11 +99,47 @@ const api = {
     status: () => ipcRenderer.invoke('auth:status'),
     signOut: () => ipcRenderer.invoke('auth:signOut'),
   },
+  server: {
+    ask: ((call, ...args) => ipcRenderer.invoke('server:ask', call, ...args)) as AskServer,
+    listen: () => ipcRenderer.invoke('server:listen'),
+    onLive: (cb: (event: LiveEvent['event'], what?: string) => void) => {
+      const heard = (_: unknown, event: LiveEvent['event'], what?: string) => cb(event, what)
+      ipcRenderer.on('server:live', heard)
+      return () => { ipcRenderer.removeListener('server:live', heard) }
+    },
+  },
+  company: {
+    status: () => ipcRenderer.invoke('company:status'),
+    team: () => ipcRenderer.invoke('company:team'),
+    join: (repo: string) => ipcRenderer.invoke('company:join', repo),
+    sync: (addedFolders: string[]) => ipcRenderer.invoke('company:sync', addedFolders),
+    showFolder: () => ipcRenderer.invoke('company:showFolder'),
+    repos: () => ipcRenderer.invoke('company:repos'),
+    look: (repo: string) => ipcRenderer.invoke('company:look', repo),
+    addSystem: (system: NewSystem) => ipcRenderer.invoke('company:addSystem', system),
+    settings: () => ipcRenderer.invoke('company:settings'),
+    changeGuardrails: (wanted: Guardrails) => ipcRenderer.invoke('company:changeGuardrails', wanted),
+    addPerson: (person: Person) => ipcRenderer.invoke('company:addPerson', person),
+    changePerson: (person: Person) => ipcRenderer.invoke('company:changePerson', person),
+    removePerson: (login: string) => ipcRenderer.invoke('company:removePerson', login),
+    onProgress: (cb: (progress: SyncProgress) => void) => {
+      const handler = (_e: unknown, progress: SyncProgress) => cb(progress)
+      ipcRenderer.on('company:progress', handler)
+      return () => ipcRenderer.removeListener('company:progress', handler)
+    },
+  },
   github: {
     collaborators: (repoPath: string) => ipcRenderer.invoke('github:collaborators', repoPath),
   },
   app: {
     version: () => ipcRenderer.invoke('app:version'),
+    /** The page a link asked for, if there's one waiting. */
+    waitingPage: () => ipcRenderer.invoke('app:waitingPage'),
+    onPageWaiting: (cb: () => void) => {
+      const handler = () => cb()
+      ipcRenderer.on('app:pageWaiting', handler)
+      return () => ipcRenderer.removeListener('app:pageWaiting', handler)
+    },
   }
 }
 

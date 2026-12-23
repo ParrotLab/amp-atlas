@@ -1,7 +1,8 @@
 // Remembers which files were open in each system *per branch*, so switching Drafts (or reopening
 // a system) restores the tabs you had open the last time that branch was active.
 export interface StoredTab { path: string; name: string }
-interface StoredTabs { tabs: StoredTab[]; active?: string }
+/** `root` is the folder the paths are in, so tabs can follow a draft into another folder. */
+interface StoredTabs { tabs: StoredTab[]; active?: string; root?: string }
 
 const KEY = (systemId: string, branch: string) => `amp.tabs.${systemId}.${branch}`
 

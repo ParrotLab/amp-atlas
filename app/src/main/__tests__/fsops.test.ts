@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mkdtempSync, existsSync, writeFileSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { ensureDir, createFile, move, del, listFolders, listFiles } from '../fsops'
+import { ensureDir, createFile, move, del, listFolders, listFiles, replaceFile } from '../fsops'
 
 function tmp(): string { return mkdtempSync(join(tmpdir(), 'amp-fs-')) }
 
@@ -50,6 +50,17 @@ describe('fsops', () => {
     expect(folders.some(f => f.startsWith('.git'))).toBe(false)
   })
 
+  it('replaceFile writes only over the text it was told to expect', async () => {
+    const d = tmp()
+    const f = join(d, 'plan.md')
+    writeFileSync(f, 'one')
+    expect(replaceFile(f, 'two', 'one')).toEqual({ ok: true })
+    expect(replaceFile(f, 'three', 'one')).toEqual({ ok: false, changed: 'two' })
+    expect(readFileSync(f, 'utf-8')).toBe('two')
+    expect(replaceFile(join(d, 'gone.md'), 'x', 'y')).toEqual({ ok: false, gone: true })
+    expect(existsSync(join(d, 'gone.md'))).toBe(false)
+  })
+
   it('listFiles returns nested files (relative), excluding hidden dirs + node_modules', async () => {
     const d = tmp()
     await createFile(join(d, 'README.md'), '1')
@@ -57,10 +68,13 @@ describe('fsops', () => {
     await createFile(join(d, 'work/x/pitch.md'), '3')
     await createFile(join(d, '.git/config'), 'x')
     await createFile(join(d, 'node_modules/pkg/index.js'), 'x')
+    await createFile(join(d, '.claude/skills/a/SKILL.md'), 'x')
+    await createFile(join(d, '.claude/worktrees/b/README.md'), 'x')
     const files = await listFiles(d)
     expect(files).toContain('README.md')
     expect(files).toContain('reference/foo.md')
     expect(files).toContain('work/x/pitch.md')
+    expect(files.filter(f => f.startsWith('.claude'))).toEqual(['.claude/skills/a/SKILL.md'])
     expect(files.some(f => f.startsWith('.git'))).toBe(false)
     expect(files.some(f => f.startsWith('node_modules'))).toBe(false)
   })

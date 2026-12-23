@@ -72,41 +72,46 @@ export default function NewSystemModal({ isOpen, system, onClose, onCreated }: N
             className="newsystem-input"
             autoFocus
             value={name}
+            disabled={!!system?.company}
             placeholder="System name (e.g. Marketing System)"
             onChange={e => setName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') save() }}
           />
         </div>
 
-        <div className="newsystem-label">Color</div>
-        <div className="newsystem-swatches">
-          {GRADIENTS.map(g => (
-            <button
-              key={g.value}
-              className={`newsystem-swatch ${gradient === g.value ? 'active' : ''}`}
-              style={{ background: softTint(primaryColor(g.value)) }}
-              onClick={() => setGradient(g.value)}
-              aria-label="Choose color"
-            />
-          ))}
-        </div>
+        {system?.company ? <p className="newsystem-note">Your company chooses this system’s name, color and icon, so they’re the same for everyone.</p> : (
+          <>
+            <div className="newsystem-label">Color</div>
+            <div className="newsystem-swatches">
+              {GRADIENTS.map(g => (
+                <button
+                  key={g.value}
+                  className={`newsystem-swatch ${gradient === g.value ? 'active' : ''}`}
+                  style={{ background: softTint(primaryColor(g.value)) }}
+                  onClick={() => setGradient(g.value)}
+                  aria-label="Choose color"
+                />
+              ))}
+            </div>
 
-        <div className="newsystem-label">Icon</div>
-        <div className="newsystem-icons">
-          {iconList.map(opt => {
-            const Ic = iconMap[opt.value]
-            return (
-              <button
-                key={opt.value}
-                className={`newsystem-icon ${icon === opt.value ? 'active' : ''}`}
-                onClick={() => setIcon(opt.value)}
-                title={opt.label}
-              >
-                {Ic && <Ic size={16} />}
-              </button>
-            )
-          })}
-        </div>
+            <div className="newsystem-label">Icon</div>
+            <div className="newsystem-icons">
+              {iconList.map(opt => {
+                const Ic = iconMap[opt.value]
+                return (
+                  <button
+                    key={opt.value}
+                    className={`newsystem-icon ${icon === opt.value ? 'active' : ''}`}
+                    onClick={() => setIcon(opt.value)}
+                    title={opt.label}
+                  >
+                    {Ic && <Ic size={16} />}
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
 
         <div className="newsystem-label">Folder</div>
         <div className="newsystem-folder">

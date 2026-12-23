@@ -1,14 +1,18 @@
 import type { SimpleGit } from 'simple-git'
 import { buildAuthHeader } from './authHeader'
+import { SIGN_IN_SETTING } from './git'
 import { toHttpsRemoteUrl } from './githubUrl'
 
 /**
- * Git `-c` args that authenticate HTTPS GitHub operations with the OAuth token.
- * Prepend these to any remote git command (fetch/pull/push) so auth is applied
- * uniformly and never depends on an ambient credential helper or ssh key.
+ * Sign Git in to GitHub as the token's owner, for everything this instance does from now on, so it
+ * never depends on a saved password or an ssh key. The token goes in Git's environment, because
+ * other people and programs on the computer can read a running command's arguments.
  */
-export function authConfigArgs(token: string): string[] {
-  return ['-c', `http.https://github.com/.extraheader=${buildAuthHeader(token)}`]
+export function signIn(git: SimpleGit, token: string): SimpleGit {
+  return git
+    .env('GIT_CONFIG_COUNT', '1')
+    .env('GIT_CONFIG_KEY_0', SIGN_IN_SETTING)
+    .env('GIT_CONFIG_VALUE_0', buildAuthHeader(token))
 }
 
 /**
@@ -28,14 +32,12 @@ export async function ensureHttpsRemote(
 }
 
 /**
- * Prepare a repo for an authenticated remote operation: normalize origin to
- * https (so token auth applies even to ssh-cloned repos) and return the git
- * `-c` auth args to prepend to the command. Returns `[]` when no token is
- * available, leaving origin untouched — callers then behave as before.
+ * Get a repo ready to talk to GitHub: point origin at https, so the sign-in applies even to repos
+ * downloaded over ssh, and sign in. Without a token nothing changes.
  */
-export async function prepareRemoteAuth(git: SimpleGit, token?: string): Promise<string[]> {
-  if (!token) return []
+export async function prepareRemoteAuth(git: SimpleGit, token?: string): Promise<void> {
+  if (!token) return
   const current = (await git.remote(['get-url', 'origin']))?.trim() || ''
   await ensureHttpsRemote(current, async (url) => { await git.remote(['set-url', 'origin', url]) })
-  return authConfigArgs(token)
+  signIn(git, token)
 }

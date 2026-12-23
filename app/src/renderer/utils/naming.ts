@@ -1,4 +1,1 @@
-/** Human-facing file name: hide the `.md` extension (it stays on disk + in paths/breadcrumbs). */
-export function displayName(fileName: string): string {
-  return fileName.replace(/\.md$/i, '')
-}
+export { displayName, friendlyFileName } from '../../shared/system/fileName'

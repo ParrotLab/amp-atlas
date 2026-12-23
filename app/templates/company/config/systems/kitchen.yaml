@@ -1,0 +1,13 @@
+version: 1
+name: Kitchen
+repo: larkspur-bakery/kitchen_system
+color: "#E2572B"
+summary: Plans each bake, keeps the shelves stocked, and wastes as little as possible.
+manager: larkspur-riley
+
+sub-systems:
+  - id: baking
+    name: Baking
+  - id: stock
+    name: Stock
+    manager: larkspur-morgan

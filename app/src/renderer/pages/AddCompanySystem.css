@@ -1,0 +1,28 @@
+.add-steps { display: flex; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.modal-body .add-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--at-ink-3); }
+.modal-body .add-error { margin: 12px 0 0; padding: 10px 12px; font-size: 13px; color: #9A3412; background: #FFF1E6; border-radius: 10px; }
+.add-repos { display: flex; flex-direction: column; max-height: 300px; margin-top: 10px; overflow-y: auto; }
+.add-repos label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 14px; color: var(--at-ink); border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+.add-repos label:hover { background: var(--at-canvas); }
+.add-repos label.chosen { background: #F8F0FF; border-color: #D9B8FF; }
+.add-repos label > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.add-repos input { accent-color: var(--at-violet); }
+.add-repos small { font-size: 12px; color: var(--at-ink-3); }
+.modal-body .add-repo { margin: 0 0 8px; padding: 10px 12px; font-size: 14px; color: var(--at-ink); background: var(--at-canvas); border-radius: 10px; }
+.add-found { margin: 0; padding: 0; list-style: none; }
+.add-found li { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; font-size: 14px; color: var(--at-ink); border-top: 1px solid var(--at-line-soft); }
+.add-found li:first-child { border-top: 0; }
+.add-found li::before { content: ''; flex: none; align-self: center; width: 10px; height: 10px; box-sizing: border-box; border: 2px dashed #8A8A8A; border-radius: 99px; }
+.add-found li.good::before { background: #16A34A; border: 0; }
+.add-found li > span { flex: 1; }
+.add-found small { max-width: 62%; font-size: 13px; text-align: right; color: var(--at-ink-3); }
+.add-problems { margin-top: 6px; font-size: 13px; color: var(--at-ink-2); }
+.add-problems summary { color: var(--at-violet); cursor: pointer; }
+.add-problems ul { max-height: 160px; margin: 8px 0 0; padding-left: 18px; overflow-y: auto; }
+.add-problems li { padding: 3px 0; line-height: 1.4; }
+.add-details { display: flex; flex-direction: column; gap: 14px; }
+.add-details .modal-field-label { display: block; }
+.add-details .input { width: 100%; box-sizing: border-box; }
+.add-colors { display: flex; flex-wrap: wrap; gap: 8px; }
+.add-colors button { width: 26px; height: 26px; padding: 0; border: 2px solid #fff; border-radius: 99px; box-shadow: 0 0 0 1px var(--at-line); cursor: pointer; }
+.add-colors button[aria-checked='true'] { box-shadow: 0 0 0 2px var(--at-violet); }

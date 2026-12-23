@@ -1,18 +1,22 @@
 import { useState, useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
-import Sidebar from '../components/Sidebar'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import AskClaude from '../ask/AskClaude'
+import NewSidebar from './NewSidebar'
+import SearchEverything from './SearchEverything'
 import NamePromptModal from '../components/NamePromptModal'
+import { useLive } from '../hooks/useLive'
 import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
+import { useFindCloudWork } from '../start/useFindCloudWork'
 import { getSystem } from '../utils/systemStore'
 import { logCrumb } from '../utils/breadcrumb'
 import './AppLayout.css'
 
 /** Human label for the current route, for the activity log. */
 function routeLabel(pathname: string): string {
-  if (pathname === '/') return 'opened Dashboard'
+  if (pathname === '/') return 'opened Home'
   if (pathname === '/inbox') return 'opened Inbox'
-  if (pathname === '/settings') return 'opened Settings'
+  if (pathname.startsWith('/settings')) return 'opened Settings'
   const sys = pathname.match(/^\/system\/([^/]+)/)
   if (sys) return `opened system "${getSystem(sys[1])?.name ?? sys[1]}"`
   const rev = pathname.match(/^\/review\/([^/]+)\/([^/]+)/)
@@ -26,11 +30,33 @@ export default function AppLayout() {
   const [nameDismissed, setNameDismissed] = useState(false)
   const location = useLocation()
 
+  // ⌘K searches everything. Inside a system, ⌘P still searches only its files.
+  const [searching, setSearching] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return
+      e.preventDefault()
+      setSearching(v => !v)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const navigate = useNavigate()
+  useEffect(() => {
+    const open = () => void window.api.app.waitingPage().then(page => { if (page) void navigate(page) }, () => {})
+    open()
+    return window.api.app.onPageWaiting(open)
+  }, [navigate])
+
+  useFindCloudWork()
+  useLive()
+
   useEffect(() => { logCrumb(routeLabel(location.pathname)) }, [location.pathname])
 
   return (
     <div className="app-layout">
-      <Sidebar />
+      <NewSidebar onSearch={() => setSearching(true)} />
       <main className="app-main">
         {!online && (
           <div className="offline-pill" role="status">
@@ -39,6 +65,8 @@ export default function AppLayout() {
         )}
         <Outlet />
       </main>
+      <AskClaude />
+      {searching && <SearchEverything onClose={() => setSearching(false)} />}
       <NamePromptModal
         isOpen={profile.needsName && !nameDismissed}
         onSave={(n) => profile.saveName(n)}

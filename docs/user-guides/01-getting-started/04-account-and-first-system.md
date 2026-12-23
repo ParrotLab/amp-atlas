@@ -1,118 +1,85 @@
-# Set up your account & your first System
+# Sign in and join your company
 
-This guide gets you from "just installed AMP Atlas" to "looking at my first System." It
-takes about five minutes, and there's nothing technical to configure.
+The first time you open Atlas, it walks you through three short steps. There's nothing to
+configure, and you don't need to know GitHub.
 
----
+**Before you start,** you need:
 
-## Before you start: a System is a GitHub repo on your computer
-
-One thing to know up front: in this version of AMP Atlas, you **connect** to a System that's
-already a folder on your computer — you don't build one from scratch inside the app. A System
-is simply a **GitHub repository**, cloned to your Mac.
-
-So "adding a System" here means *"point AMP Atlas at a repo folder that's already on my
-computer,"* not *"create a brand-new System from scratch."* (Creating a fresh System from
-inside the app is planned for later.)
-
-If you don't yet have a System folder on your computer, put one there by following
-[Get your first System onto your computer](./03-getting-your-system-folder.md) — it walks you
-through cloning a GitHub repo. Once the folder's on your Mac, come back here and connect to it.
+- **Atlas** on your computer. See [Get Atlas on your computer](./02-l3-early-access.md).
+- **A GitHub account**, and an admin who has [added you](./06-onboard-a-teammate.md). Use the
+  account your company invited.
+- **To have accepted the GitHub invitation.** GitHub sends it by email. If you were invited to
+  more than one thing, accept each one.
 
 ---
 
-## 1. Get AMP Atlas running
+## Step 1: Sign in with GitHub
 
-Atlas is open source, so you run it from the source rather than downloading an app. See
-**[Atlas for L3 Mastery — early access](./02-l3-early-access.md)** for the quick setup — it takes
-a few commands and works on macOS, Windows, and Linux.
+Your company keeps its Systems on GitHub, so that's how Atlas knows who you are.
 
-The first time you open it, AMP Atlas asks you to connect your account before you can do
-anything else. That's the next step.
-
----
-
-## 2. Connect to GitHub
-
-AMP Atlas keeps your team's work safe and reviewable using GitHub behind the scenes — but
-you'll never have to *use* GitHub directly. You just need to connect your account once so
-AMP Atlas can act on your behalf.
-
-1. Click **Connect to GitHub**.
-2. AMP Atlas shows you a short code (it's **copied to your clipboard automatically**) and
-   opens your web browser to a GitHub page.
-3. Paste the code and approve the connection in the browser. **If you're part of a team, be
-   sure to select the organization your Systems live in** when GitHub asks — that's what lets
-   AMP Atlas reach your team's repositories.
-4. Come back to AMP Atlas — you're connected.
-
-
-That's it. You won't have to do this again on this computer. (If your connection ever drops
-later, AMP Atlas won't kick you out — your local work keeps running, and you just click
-**Connect to GitHub** again in **Settings** to reconnect. There's also a **Sign out** button
-in Settings if you ever need it.)
-
-> **Why GitHub?** It's the trusted engine that gives AMP Atlas its version history and
-> review powers. Connecting is a one-time click, and from then on it's invisible.
+1. Press **Sign in with GitHub**. Atlas shows a code, copies it for you, and opens GitHub in your
+   browser.
+2. Paste the code and approve.
+3. If GitHub lists your company under organization access, press **Grant** next to it. If it says
+   **Request**, press that and tell your admin, because an owner has to allow Atlas once for the
+   whole company.
+4. Go back to Atlas. It moves on by itself.
 
 ---
 
-## 3. Add your first System
+## Step 2: Join your company
 
-Now connect AMP Atlas to a System that's already on your computer. You can start this from:
+Atlas finds your company and shows you what it knows:
 
-- the **Add system** tile on your dashboard, or
-- **Settings → + Add System**.
+- **Your role:** User, Manager or Admin.
+- **Your systems:** the ones you'll be able to open.
+- **Who approves your drafts**, if you're a User.
 
-![The Add-system modal with fields for name, color, icon, and folder](../images/add-system-modal.png)
-*Adding a System: give it a name, color, icon, and point it at its folder.*
+If that looks right, press **Join**. If your name is on more than one company's list, pick the one
+you want.
 
-You'll be asked for a few things:
-
-- **A name** — what this System is called, like "Delivery System."
-- **A color and icon** — so you can spot it at a glance on your dashboard.
-- **A folder** — the folder on your computer where this System's files already live.
-
-Pick the folder your System lives in, and AMP Atlas connects to it. Everything already in
-it shows up right away, ready to work with.
-
-> **The folder needs to be a GitHub repo already.** It must be a folder that's a clone of a
-> GitHub repository. Also make sure you pick the **top folder of the System**, not a folder
-> *inside* it — pointing AMP Atlas at a sub-folder won't work either. If the folder isn't a
-> connected repo, AMP Atlas will let you know with a clear message rather than adding it. Not
-> sure? See [Get your first System onto your computer](./03-getting-your-system-folder.md).
-
-> **Already use Obsidian?** A System folder works just like an Obsidian vault — in fact, you
-> can point AMP Atlas at the same folder and use both.
+**If it says "You're signed in, but not on a team yet",** nobody has added you, or you haven't
+accepted the GitHub invitation. Look for GitHub's email first. If you can't find one, press **Copy
+message** and send it to your admin. Atlas checks
+again every minute and lets you in as soon as you're added.
 
 ---
 
-## 4. You're in
+## Step 3: Get your systems
 
-Once you've added a System, it appears on your **dashboard** as a card, showing its status
-and how many playbooks it has. Click it to open it up and look around.
+Atlas downloads your Systems. Each one says **Ready** when it's done.
 
-![A System card on the dashboard showing its status and playbook count](../images/dashboard-card.png)
-*Your connected System, ready to open.*
+This screen also checks for **Claude**. If you don't have the Claude app yet, press **Get Claude**,
+then sign in to it with your company's Claude account. You can do that later too.
 
-From here, a good next move is the [tour of the app](./05-app-tour.md) so you know where
-everything is — or dive straight into [editing basics](../03-everyday-workflows/01-editing-basics.md)
-if you'd rather learn by doing.
+When your Systems are ready, press **Open Atlas**. If one of them isn't ready, you can still open
+Atlas. It keeps trying by itself.
 
 ---
 
-**You should now have:** AMP Atlas installed, your account connected, and at least one
-System showing on your dashboard. If your System card is there, you're set.
+## You're in
+
+You land on **Home**. From now on:
+
+- Atlas keeps your Systems up to date while it's open.
+- You stay signed in on this computer. To sign out, go to **Settings → Account**.
+- Your role and your Systems are up to your admins. If they change something, it reaches you the
+  next time Atlas updates, which is about every ten minutes. **Update now** in **Settings →
+  Account** gets it right away.
+
+A good next step is [the tour of the app](./05-app-tour.md).
 
 ---
 
-### Trouble connecting?
+### Trouble signing in?
 
-- **The browser didn't open, or the code expired.** Just click **Connect to GitHub** again
-  to get a fresh code.
-- **You approved in the browser but AMP Atlas still says "not connected."** Return to the
-  AMP Atlas window and give it a moment; if it doesn't update, try connecting once more.
-- **AMP Atlas won't add my folder.** That usually means the folder isn't a git repository
-  connected to GitHub yet. Make sure you picked a folder that's a clone of a GitHub repo.
-- **Still stuck?** See [Troubleshooting & FAQ](../04-reference/02-troubleshooting-faq.md) or open a
-  [GitHub issue](https://github.com/ParrotLab/amp-atlas/issues).
+- **The browser didn't open.** Press **Open GitHub again**.
+- **The code ran out.** Press **Try again** for a new one.
+- **You used your personal account by mistake.** Press **Use a different GitHub account**.
+- **"Your company's settings need a fix".** Send the message on the screen to your admin. It says
+  what to fix.
+- **"Atlas can't connect".** Check your internet connection. Nothing is lost.
+- **A System says "Not ready".** Your GitHub account probably can't open it yet. Ask your admin to
+  check your access on GitHub, then press **Try again**.
+
+More answers are in [Troubleshooting & FAQ](../04-reference/02-troubleshooting-faq.md).

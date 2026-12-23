@@ -1,99 +1,80 @@
 # Templates guide
 
-When you create certain things in AMP Atlas, you don't have to start from a blank page — you
-can start from a **template** that lays out the right structure with helpful prompts to fill
-in. This guide explains the three templates you'll use and when to reach for each.
+When you add something new, Atlas starts you off with the right headings and prompts. Replace the parts in
+[square brackets], and delete what you don't need.
 
-> **Templates are optional.** They're a convenience, not a requirement — a way to work in the
-> AMP methodology without having to remember all the pieces yourself. If you'd rather build
-> something your own way, you can; the templates are just there to make the common cases easy.
-
-Templates exist because good structure makes work easier — for you *and* for anyone (or any
-Claude) who picks it up later. Each template has **purple guidance notes** inside it; fill in
-the sections in plain language and delete the notes as you go.
+To add one, open a System and press **Add something new** above the file list, or use the **+** next to a section's
+name.
 
 ---
 
-## The three templates
+## Which one do I need?
 
-AMP Atlas has templates for the three kinds of things you'll add inside a System: a
-**Project**, a **Playbook**, and a **Sub-system**. (A plain new file, by contrast, starts
-blank.)
-
-### Project — start with a braindump and a pitch
-**Use it:** when you're kicking off a scoped piece of work with a beginning and an end.
-
-Creating a Project starts you with two files:
-
-- **Braindump** — an unstructured scratchpad. Dump raw thoughts, links, notes, and half-formed
-  ideas as they come, with no need to organize. It's the safe place to get everything out of
-  your head before you shape it. There's no wrong way to fill it in.
-- **Pitch** — a short, plain-language case for *doing* this project, enough that someone new
-  could understand what you're proposing and why. It walks through: **the problem**, **the
-  proposed approach**, **why now**, **what success looks like**, **scope & boundaries**, and
-  **open questions**.
-
-The pitch is the agreement *before* the work starts — it's what a reviewer or teammate checks
-the finished work against. As the project grows, you add your own working files and finished
-results alongside these two.
-
-### Playbook — a repeatable process
-**Use it:** when you find yourself doing the same kind of work more than once and want to
-capture *how* so it's reliable and shareable.
-
-A **Playbook** captures a repeatable process so it can be run the same way every time, by a
-person or by Claude. The template walks you through: **Purpose** (the messy "before" and clean
-"after"), **Trigger** (what starts it), **Inputs** (what changes each run), **Workflow** (the
-named steps, each producing one output), **Outputs** (the deliverables), and **Behavior
-notes** (how it should run, any always/never rules).
-
-A good playbook is specific enough that someone who's never done the task could follow it and
-get a good result.
-
-### Sub-system — a new area within a System
-**Use it:** when a System is getting large and you're carving out a distinct area within it
-that deserves its own clear description.
-
-Creating a Sub-system gives you a **README** — an overview explaining what this area is, what
-it owns, and the processes inside it. It covers the sub-system's **mission**, **where it fits**
-in the broader System, **what it owns**, its **roles**, and its **core processes**.
+| You want to | Use |
+|---|---|
+| Write down a process that an agent runs, or a person runs with Claude | **Playbook** |
+| Write down a process that a person follows by hand | **SOP** |
+| Start a longer piece of work, with a goal and an end | **Project** |
+| Carve out a new area in a System | **Sub-system** |
+| Anything else | **Blank file** |
 
 ---
 
-## A note on a playbook's status
+## Playbook
 
-Playbooks carry a **Status** — a **quality grade** that signals how proven the playbook is. In
-plain terms:
+It has the **trigger** (what starts it), the **inputs** (what it needs), the **steps**, the **outputs** (what it
+makes) and the **rules** (what it must always or never do).
 
-- **Not Yet Graded** — hasn't been formally reviewed for quality yet.
-- **A** — great; trusted and proven.
-- **B** — useful.
-- **C** — not especially useful.
-- **F** — not usable as-is.
-- **Future** — a placeholder for something planned but not built yet.
+Atlas also asks for its **run mode**. Choose Interactive if a person is there while it runs, or Autonomous if it runs
+by itself and a person looks at the result. If the System has agents, you can choose which one runs it.
 
-Keeping this accurate is a small habit with a big payoff: it's how everyone — and Claude —
-knows how much to trust a given playbook. You'll find and set it in the **properties** panel
-when a playbook is open.
+A good playbook is clear enough that someone who has never done the task gets a good result.
 
----
+## SOP
 
-## Starting from a template in the app
+It has the **goal**, **what you need**, the **steps**, and how you know it's **done**. Write it for a person, with
+nothing technical in it. Jobs can't run SOPs.
 
-You create these from the **file tree**, using the **+** button on the matching area of a
-System:
+## Project
 
-- The **+** in the Playbooks area → **New playbook**.
-- The **+** in the Work area → **New project** (braindump + pitch).
-- The **+** in the Reference area → **New sub-system** (README).
+You get two files:
 
-AMP Atlas drops in the right template automatically, prompts and all. Replace the purple
-guidance notes with your own content, and you're off. (Right-clicking to make a plain **New
-file** gives you a blank document instead.)
+- **Braindump:** rough thoughts, links and notes, in any order.
+- **Pitch:** the case for doing it. It covers the problem, what you'd do, why now, what success looks like, what's in
+  and out, and open questions.
 
+See [Drafts and projects](../02-core-concepts/04-drafts-and-projects.md) for how a project moves along.
+
+## Sub-system
+
+You get a README that says why the area exists, what it owns and doesn't own, who it works with, and its main
+processes. Use the **+** next to **Reference** in the file list.
 
 ---
 
-**You should now know** which template to reach for — braindump + pitch for starting a
-Project, the playbook template for a repeatable process, and the sub-system README for
-defining an area — plus what a playbook's **status grade** is telling you.
+## A playbook's status
+
+The status is a grade that tells people and Claude how much to trust it:
+
+| Status | What it means |
+|---|---|
+| **Not yet graded** | Nobody has judged it yet |
+| **A (great)** | Proven |
+| **B (useful)** | Works, with room to improve |
+| **C (not useful)** | Doesn't help much |
+| **F (not usable)** | Don't run it |
+| **Future** | Planned, not built |
+
+Change it under **All properties** at the top of the playbook.
+
+---
+
+## Use your company's own templates
+
+An admin can replace any of these for the whole company. They're four files in the settings repo, in `config/standards`:
+`playbook.md`, `sop.md`, `project-pitch.md` and `project-braindump.md`. Atlas uses its own version for any that are
+missing.
+
+---
+
+**You should now know** which template to pick, and what a playbook's status tells you.

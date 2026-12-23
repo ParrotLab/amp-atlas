@@ -1,0 +1,21 @@
+version: 1
+
+# goes-to is one of:
+#   user      whoever made the draft or started the run
+#   manager   whoever manages that sub-system, or the system if the sub-system has no manager of its own
+#   admin     every admin
+types:
+  approve:
+    goes-to: manager
+    due-in-days: 1
+    slack: true
+  take-action:
+    goes-to: manager
+    due-in-days: 2
+  question:
+    goes-to: manager
+    due-in-days: 1
+  agent-issue:
+    goes-to: manager
+    due-in-days: 1
+    slack: true

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { classifyInboxPR } from '../inboxClassify'
 
-const me = 'kristi'
+const me = 'casey'
 const pr = (over: Partial<Parameters<typeof classifyInboxPR>[0]>) =>
   ({ author: { login: 'other' }, requestedReviewers: [], reviewState: 'in_review' as const, ...over })
 
@@ -17,6 +17,14 @@ describe('classifyInboxPR', () => {
   it('my in-review PR is a draft with View', () => {
     expect(classifyInboxPR(pr({ author: { login: me } }), me))
       .toEqual({ tab: 'drafts', action: 'view', badge: 'inreview' })
+  })
+  it('my in-review PR is Ready to publish when I can publish without an approval', () => {
+    const mine = { author: { login: me }, canSkipApproval: true }
+    expect(classifyInboxPR(pr(mine), me)).toEqual({ tab: 'publish', action: 'publish', badge: 'inreview' })
+    // Someone asked for changes: that still comes first.
+    expect(classifyInboxPR(pr({ ...mine, reviewState: 'changes_requested' }), me).action).toBe('make-edits')
+    // Being an admin doesn't put other people's drafts in my list.
+    expect(classifyInboxPR(pr({ canSkipApproval: true }), me).tab).toBeNull()
   })
   it("someone else's PR requesting my review is Needs your review", () => {
     expect(classifyInboxPR(pr({ requestedReviewers: [me] }), me))

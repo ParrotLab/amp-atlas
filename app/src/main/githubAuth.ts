@@ -1,3 +1,4 @@
+import { setAuthor } from './git'
 import { CLIENT_ID, SCOPES } from './oauthConfig'
 import { tokenStore } from './tokenStore'
 
@@ -37,7 +38,12 @@ export async function pollForToken(deviceCode: string, interval: number): Promis
     const r = interpretPoll(await res.json())
     if (r.slowDown) wait += 5000
     if (!r.done) continue
-    if (r.token) { tokenStore().saveToken(r.token); return { ok: true } }
+    if (r.token) {
+      tokenStore().saveToken(r.token)
+      setAuthor(null)
+      await getIdentity().catch(() => null) // so the first save already has their name
+      return { ok: true }
+    }
     return { ok: false, error: r.error }
   }
 }
@@ -45,9 +51,12 @@ export async function pollForToken(deviceCode: string, interval: number): Promis
 export async function getIdentity(): Promise<{ login: string; name: string | null; avatarUrl: string } | null> {
   const token = tokenStore().getToken()
   if (!token) return null
-  const res = await fetch('https://api.github.com/user', { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } })
+  const res = await fetch('https://api.github.com/user', { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30_000) })
   if (!res.ok) return null
   const j = await res.json()
+  const author = { id: j.id, login: j.login, name: j.name || null }
+  tokenStore().saveAuthor(author)
+  setAuthor(author)
   // name is null when the user hasn't set a display name on GitHub — surface that so the app can ask.
   return { login: j.login, name: j.name || null, avatarUrl: j.avatar_url }
 }

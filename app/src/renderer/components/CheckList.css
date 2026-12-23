@@ -1,0 +1,16 @@
+.check-list { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; font-size: 13px; list-style: none; }
+.check-line { display: flex; gap: 8px; line-height: 1.4; }
+.check-line > span { display: flex; flex: none; align-items: center; justify-content: center; width: 16px; height: 16px; margin-top: 1px; font-size: 10px; font-weight: 700; color: #fff; background: #16A34A; border-radius: 50%; }
+.check-line.warn > span { background: #C47A0A; }
+.check-line.stop > span { background: #C5281C; }
+.check-line.reading > span { background: var(--at-violet-soft); }
+.check-line > div { min-width: 0; overflow-wrap: anywhere; }
+.check-line small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--at-ink-3); }
+.check-line button { padding: 0; font: inherit; color: var(--at-violet-ink); text-align: left; background: none; border: 0; cursor: pointer; }
+.claude-notes { padding: 12px 14px; line-height: 1.5; background: var(--at-violet-soft); border-radius: 12px; }
+.claude-notes h3 { font-size: 13px; font-weight: 700; }
+.claude-notes > p { font-size: 12px; color: var(--at-ink-3); }
+.claude-notes h4 { margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--at-violet-ink); }
+.claude-notes ul { padding-left: 16px; margin: 0; list-style: disc; }
+.claude-notes ul li { padding-top: 4px; overflow-wrap: anywhere; }
+.claude-notes button { padding: 0; font: inherit; color: var(--at-violet-ink); text-align: left; cursor: pointer; background: none; border: 0; }

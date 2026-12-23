@@ -1,4 +1,4 @@
-# Intro to the AMP folder structure
+# How a System is organized
 
 Every System in AMP Atlas is organized the same way. That's on purpose — and once you
 know the shape, you'll always know where to find things, and where new things should go.
@@ -48,9 +48,11 @@ Here's what you'll find inside a System, and what each part is for:
 
 | Part | What lives here |
 |------|------------------|
-| **Overview** | A plain-language description of what this System is and who looks after it. The front door. |
+| **README** | A plain-language description of what this System is and who looks after it. The front door. |
 | **Long-form context** | Background docs that are too big for the overview — company context, how this System relates to others. |
-| **Playbooks** | The repeatable processes this System can run (for a person or for Claude). |
+| **Playbooks and SOPs** | The repeatable processes. Playbooks are run by an agent, or by a person with Claude. SOPs are followed by a person. |
+| **Agents** | The AI helpers that work in this System, each with its own instructions. |
+| **Jobs** | Planned work for agents: what runs, and when. |
 | **Reference** | The canonical, approved material — the trusted source of truth. |
 | **Work → Projects** | Active and past project work: the in-progress stuff. |
 | **Sub-systems** | The smaller areas a large System is divided into. |
@@ -68,11 +70,13 @@ feel for the shape:
 
 ```
 Delivery System
-├── Overview                      ← what this System is, who owns it
+├── README                        ← what this System is, who owns it
 ├── Long-form context             ← company + system background
 ├── Playbooks                     ← repeatable processes
 │   ├── Triaging the support inbox
 │   └── Grading a session
+├── Agents                        ← the AI helpers
+├── Jobs                          ← what runs by itself, and when
 ├── Reference                     ← ✅ canonical, approved material
 │   ├── Rubrics
 │   ├── Templates
@@ -85,13 +89,17 @@ Delivery System
             └── (your working files and results)
 ```
 
-![A real System's file tree in AMP Atlas, matching the shape above](../images/file-tree.png)
-*The same shape as it appears in AMP Atlas's file tree. (Optional screenshot.)*
-
 Notice how a **Project** starts you off with a **Braindump** (raw thinking) and a
 **Pitch** (the case for the work), and then you add your working files and finished
 results alongside them as the project grows. That progression is covered in the
 [Templates guide](../04-reference/01-templates-guide.md).
+
+---
+
+## See it in Atlas
+
+Open a System and choose its **Map** tab to see how the parts fit together, or **Overview** for its
+sub-systems, projects and agents. **Company map** in the sidebar shows every System at once.
 
 ---
 
@@ -102,8 +110,8 @@ A few reassurances:
 - **You won't break anything by looking around.** Opening and reading files is always
   safe.
 - **The overall System shape is already set up for you.** Systems come pre-built with the
-  right top-level shape (Reference, Work, Playbooks, and so on) — you connect to them, you
-  don't have to build them. And when you add a new **Playbook**, **Project**, or
+  right top-level shape (Reference, Work, Playbooks, and so on), and an admin adds them to
+  Atlas. When you add a new **Playbook**, **Project**, or
   **Sub-system** *inside* a System, AMP Atlas lays out the right starter pieces for you from
   a template (see the [Templates guide](../04-reference/01-templates-guide.md)).
 - **Not every System looks identical inside Reference.** The outer shape is always the

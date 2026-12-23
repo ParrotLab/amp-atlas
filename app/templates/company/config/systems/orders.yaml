@@ -1,0 +1,28 @@
+version: 1
+name: Orders
+repo: larkspur-bakery/orders_system
+color: "#8B2BFF"
+summary: Takes orders, answers customers, and gets every box to the right door.
+manager: larkspur-morgan
+
+sub-systems:
+  - id: order-desk
+    name: Order desk
+    manager: larkspur-morgan
+  - id: customer-care
+    name: Customer care
+    # Other names playbooks use for this sub-system
+    also-called: [support]
+
+kpis:
+  - metric: on-time-orders
+    name: Orders delivered on time
+    sub-system: order-desk
+    target: 95
+    unit: percent
+  - metric: reply-time
+    name: Hours to answer a customer
+    sub-system: customer-care
+    target: 4
+    unit: hours
+    better: lower

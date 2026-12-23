@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import Button from './Button'
 import Badge, { reviewVariant, reviewLabel } from './Badge'
 import SplitButton from './SplitButton'
+import { humanize } from '../utils/draftName'
 import { RefreshIcon, CheckIcon, ChevronDownIcon, ArchiveIcon } from './SystemIcons'
 import './StatusBar.css'
 
@@ -32,18 +33,13 @@ interface StatusBarProps {
   onPullBackToDraft?: () => void
   onAddExistingWork?: (branch: string) => void
   repoPath?: string
-  prStatus?: { hasPR: boolean; state?: string; draft?: boolean; reviewState?: 'in_review' | 'changes_requested' | 'approved' }
+  prStatus?: { hasPR: boolean; state?: string; draft?: boolean; canSkipApproval?: boolean; reviewState?: 'in_review' | 'changes_requested' | 'approved' }
   canUseGit?: boolean
   canUseGitHub?: boolean
   onNeedGit?: () => void
   onNeedGitHub?: () => void
-}
-
-function humanize(branch: string): string {
-  return branch
-    .replace(/^(draft|feature|fix|hotfix)\//i, '')
-    .replace(/[-_]/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
+  /** More ways to work on a draft, shown before Save. */
+  draftTools?: ReactNode
 }
 
 export default function StatusBar({
@@ -52,7 +48,7 @@ export default function StatusBar({
   activeDrafts, lastSaved, lastRefreshedLabel,
   onSave, onDiscard, onPublish, onPublishLive, onRefresh, onSwitchBranch, onNewDraft, onArchiveBranch,
   onPullBackToDraft, onAddExistingWork, repoPath, prStatus,
-  canUseGit = true, canUseGitHub = true, onNeedGit, onNeedGitHub,
+  canUseGit = true, canUseGitHub = true, onNeedGit, onNeedGitHub, draftTools,
 }: StatusBarProps) {
   const [showDropdown, setShowDropdown] = useState(false)
   const [showAdopt, setShowAdopt] = useState(false)
@@ -94,7 +90,9 @@ export default function StatusBar({
       : <Badge variant={reviewVariant(prStatus?.reviewState)}>{reviewLabel(prStatus?.reviewState)}</Badge>
   )
 
-  const doPublish = () => { canUseGitHub ? onPublish() : onNeedGitHub?.() }
+  const canPublishLive = prStatus?.reviewState === 'approved' || (prOpen && prStatus?.reviewState === 'in_review' && prStatus.canSkipApproval)
+
+  const doPublish = () => { if (canUseGitHub) onPublish(); else onNeedGitHub?.() }
   const doDiscard = () => {
     if (!canUseGit) { onNeedGit?.(); return }
     onDiscard() // confirmation handled by the in-app ConfirmModal in SystemOverview
@@ -193,7 +191,7 @@ export default function StatusBar({
             {adoptable.map(b => (
               <button key={b.name} className="status-dropdown-item" onClick={() => { onAddExistingWork?.(b.name); setShowAdopt(false) }}>
                 <span className="status-dot violet" />
-                {humanize(b.name)}{b.isRemoteOnly ? ' (on GitHub)' : ''}
+                {humanize(b.name)}{b.isRemoteOnly ? ' (not on this computer yet)' : ''}
               </button>
             ))}
           </div>
@@ -211,12 +209,13 @@ export default function StatusBar({
               disabled={refreshState === 'refreshing'}
               className={refreshState === 'done' ? 'btn-refreshed' : ''}
               onClick={runRefresh}
-              title="Pull the latest Live Version from GitHub"
+              title="Get the latest Live Version"
             >
               {refreshState === 'refreshing' ? 'Refreshing…' : refreshState === 'done' ? 'Refreshed' : 'Refresh'}
             </Button>
           </div>
-        ) : (
+        ) : (<>
+          {draftTools}
           <SplitButton
             label="Save"
             kbd="⌘S"
@@ -225,8 +224,8 @@ export default function StatusBar({
             menuDisabled={canUseGit && !isDirty && !hasUnpublishedWork}
             onClick={() => canUseGit ? onSave() : onNeedGit?.()}
             items={[
-              // Once approved, publishing to the Live Version is the primary next step.
-              ...(prStatus?.reviewState === 'approved' && onPublishLive
+              // Once approved (or for an admin, who doesn't need it), publishing is the primary next step.
+              ...(canPublishLive && onPublishLive
                 ? [{ label: 'Publish', onClick: onPublishLive }]
                 : []),
               { label: publishLabel, kbd: '⌘↵', onClick: doPublish },
@@ -237,7 +236,7 @@ export default function StatusBar({
               { label: 'Discard changes', danger: true, onClick: doDiscard },
             ]}
           />
-        )}
+        </>)}
       </div>
     </div>
   )

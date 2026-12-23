@@ -1,0 +1,18 @@
+version: 1
+
+# In dollars
+spending:
+  monthly-limit: 200
+  one-run-limit: 2
+  alert-at-percent: [50, 80]
+
+# Messages to people outside the company
+sending:
+  most-people: 20
+  most-per-hour: 10
+  always-ask-when-sensitive: true
+
+agents:
+  can-delete: false
+  can-pay: false
+  jobs-need-approved-project: true

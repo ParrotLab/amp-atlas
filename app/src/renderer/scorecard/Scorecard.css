@@ -1,0 +1,77 @@
+
+
+.score-star { font-size: 13px; font-weight: 500; color: var(--at-violet-ink); }
+.score-scroll { overflow-x: auto; }
+
+.score-progress { position: relative; display: block; height: 8px; background: #E4DDD2; border-radius: 99px; }
+.score-progress > span { position: absolute; inset: 0 auto 0 0; background: var(--at-violet); border-radius: 99px; }
+.score-progress > i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--at-ink); }
+
+.score-north { padding: 24px; }
+.score-north-top { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 32px; }
+.score-north h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.score-north strong { display: block; margin-top: 10px; font-size: 52px; line-height: 1.05; letter-spacing: -.03em; }
+.score-north strong + p { font-size: 14px; color: var(--at-ink-2); }
+.score-so-far { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 18px; }
+.score-north .score-progress { margin: 6px 0 10px; }
+.score-north .metric-note b, .score-how b { color: var(--at-ink); }
+.score-how { padding-top: 14px; margin-top: 18px; font-size: 13px; line-height: 1.5; color: var(--at-ink-2); border-top: 1px solid var(--at-line-soft); }
+@media (max-width: 1080px) { .score-north-top { grid-template-columns: minmax(0, 1fr); } }
+
+.score-chart { min-width: 0; }
+.score-bars { position: relative; display: flex; gap: 2px; border-bottom: 1px solid var(--at-line); }
+.score-bars > span:not(.score-goal) { display: flex; flex: 1; flex-direction: column; gap: 3px; align-items: center; justify-content: flex-end; min-width: 0; }
+.score-bars small { z-index: 1; padding: 0 2px; font-size: 12px; background: var(--score-behind, #fff); color: var(--at-ink-3); white-space: nowrap; }
+.score-bars i { flex: none; width: 60%; max-width: 28px; background: #CDA8FF; border-radius: 4px 4px 0 0; }
+.score-bars .now i { background: var(--at-violet); }
+.score-bars .now small { font-weight: 700; color: var(--at-ink); }
+.score-goal { position: absolute; right: 0; left: 0; pointer-events: none; border-top: 1px dashed var(--at-ink-3); }
+.score-goal-key { display: flex; gap: 6px; align-items: center; justify-content: flex-end; margin-bottom: 6px; font-size: 12px; color: var(--at-ink-3); }
+.score-goal-key::before { width: 18px; content: ''; border-top: 1px dashed var(--at-ink-3); }
+.score-days { display: flex; gap: 2px; padding-top: 6px; }
+.score-days small { flex: 1; min-width: 0; font-size: 11px; color: var(--at-ink-3); text-align: center; white-space: nowrap; }
+
+.score-rows { min-width: 930px; }
+.score-heads, .score-row { display: grid; grid-template-columns: minmax(190px, 1.25fr) 110px 110px minmax(150px, 1fr) minmax(210px, 1.25fr) 20px; gap: 24px; align-items: center; width: 100%; padding: 15px 18px; border-top: 1px solid var(--at-line-soft); }
+.score-heads { padding-block: 8px; font-size: 12px; color: var(--at-ink-3); background: #FAF8F4; }
+.score-heads span:is(:nth-child(2), :nth-child(3)), .score-row > strong, .score-before { text-align: right; }
+.score-row { font: inherit; color: inherit; text-align: left; cursor: pointer; background: #fff; border-width: 1px 0 0; }
+.score-row:hover { background: #FCFBF9; }
+.score-row:focus-visible { outline: 2px solid var(--at-violet); outline-offset: -2px; }
+.score-row > strong { font-size: 22px; letter-spacing: -.02em; }
+.score-row > svg { color: var(--at-ink-2); }
+.score-row[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.score-name b { display: block; font-size: 15px; }
+.score-name .metric-state { margin: 4px 0 0; }
+.score-before { font-size: 15px; color: var(--at-ink-2); }
+.score-spark { display: flex; gap: 3px; align-items: flex-end; height: 36px; border-bottom: 1px solid var(--at-line); }
+.score-spark i { flex: 1; background: #CDA8FF; border-radius: 2px 2px 0 0; }
+.score-spark i:last-child { background: var(--at-violet); }
+.score-total { display: flex; flex-direction: column; gap: 9px; font-size: 13px; color: var(--at-ink-2); }
+.score-total b { color: var(--at-ink); }
+.score-total .score-progress { height: 6px; }
+.score-failed { color: #991B1B; }
+.score-open { --score-behind: #FCFBF9; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 36px; padding: 10px 18px 22px; background: #FCFBF9; border-top: 1px solid var(--at-line-soft); }
+.score-open .facts > div:first-child { border-top: 0; }
+.score-open .score-chart { padding-top: 10px; }
+
+.score-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+.score-table :is(th, td) { padding: 10px 8px; font-weight: 400; text-align: right; white-space: nowrap; border-top: 1px solid var(--at-line-soft); }
+.score-table thead th { color: var(--at-ink-3); background: #FAF8F4; }
+.score-table :is(th, td):first-child { padding-left: 18px; text-align: left; }
+.score-table :is(th, td):last-child { padding-right: 18px; }
+.score-table tbody th { font-weight: 500; }
+.score-table .north th, .score-table td:last-child { font-weight: 700; }
+
+.score-home { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.5fr); gap: 20px 36px; padding-top: 14px; border-top: 1px solid var(--at-line-soft); }
+.score-home > div { display: flex; flex-direction: column; gap: 3px; }
+.score-home > div > b { font-size: 15px; }
+.score-home strong { font-size: 38px; line-height: 1.1; letter-spacing: -.03em; }
+.score-home .score-progress { margin: 12px 0 6px; }
+.score-home-goal { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--at-ink-2); }
+.score-home ul { padding: 0; margin: 0; list-style: none; }
+.score-home li { display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px; gap: 16px; align-items: center; padding: 5px 0; font-size: 14px; border-top: 1px solid var(--at-line-soft); }
+.score-home li:first-child { border-top: 0; }
+.score-home li b { font-size: 17px; text-align: right; }
+.score-home .metric-state { margin: 0; }
+@media (max-width: 1080px) { .score-home { grid-template-columns: minmax(0, 1fr); } }

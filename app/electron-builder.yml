@@ -6,6 +6,22 @@ directories:
 files:
   - out/**/*
   - package.json
+  # Atlas signs in to GitHub itself, so leave out Git's own sign-in helper. It's most of Git's size.
+  - "!node_modules/dugite/git/libexec/git-core/*.{dll,dylib,so}"
+  - "!node_modules/dugite/git/libexec/git-core/git-credential-manager*"
+  - "!node_modules/dugite/git/libexec/git-core/createdump"
+  - "!node_modules/dugite/git/libexec/git-core/{cs,de,es,fr,it,ja,ko,pl,pt-BR,ru,tr,zh-Hans,zh-Hant}"
+# Other programs on the computer can't use Atlas to run their own code, where they could ask for the
+# saved GitHub sign-in as if they were Atlas.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+# Programs can't start from inside the app's archive.
+asarUnpack:
+  - node_modules/dugite/git/**
 mac:
   target:
     - dmg
@@ -17,6 +33,10 @@ mac:
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
   notarize: true
+# Links in messages, such as atlas://inbox/abc123, open Atlas.
+protocols:
+  - name: AMP Atlas
+    schemes: [atlas]
 publish:
   provider: github
   owner: ParrotLab

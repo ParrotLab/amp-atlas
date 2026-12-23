@@ -13,8 +13,8 @@
 
 .file-viewer-content {
   width: 100%;
-  max-width: 720px;
-  padding: 48px 40px 0;
+  max-width: 880px;
+  padding: 24px 40px 0;
   overflow-wrap: break-word;
   word-break: break-word;
   /* Fill the column so the editor (below) can grow and stay clickable to the bottom */
@@ -47,25 +47,11 @@
   .file-viewer-content { transition: none; }
 }
 
-.file-viewer-header-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-
 .file-viewer-breadcrumb {
   font-size: 12px;
   color: #B5B1AC;
   font-family: var(--font-mono);
   line-height: 1.5;
-}
-
-.file-viewer-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
 }
 
 .file-viewer-icon-btn {
@@ -98,58 +84,10 @@
   color: #8B2BFF;
 }
 
-.file-viewer-meta {
-  font-size: 13px;
-  color: #B5B1AC;
-  margin-bottom: 24px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #EDE8E2;
-  display: flex;
-  gap: 8px;
-}
-
 .file-viewer-unsaved {
   color: #C47A0A;
   font-weight: 500;
 }
-
-.file-viewer-readonly {
-  color: #B5B1AC;
-  font-weight: 500;
-  font-style: italic;
-}
-
-.file-viewer-saving {
-  color: #8E8B87;
-  font-weight: 500;
-}
-
-.file-viewer-saved {
-  color: #16A34A;
-  font-weight: 500;
-}
-
-.file-viewer-title {
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  margin-bottom: 8px;
-  color: #1a1a2e;
-  margin-bottom: 24px;
-}
-
-/* Editable title (drafts) — looks identical to the static title, edits inline */
-.file-viewer-title-input {
-  width: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: inherit;
-  padding: 0;
-  display: block;
-}
-.file-viewer-title-input::placeholder { color: #C4BFB9; }
 
 .file-viewer-empty {
   display: flex;
@@ -163,7 +101,7 @@
 /* TipTap rendered content styles */
 .file-viewer-body .tiptap {
   outline: none;
-  font-size: 15px;
+  font-size: calc(15px * var(--doc-scale, 1));
   line-height: 1.75;
   color: #5C5955;
   cursor: text;
@@ -189,7 +127,7 @@
 }
 
 .file-viewer-body .tiptap h1 {
-  font-size: 28px;
+  font-size: calc(28px * var(--doc-scale, 1));
   font-weight: 700;
   color: #1a1a2e;
   margin-top: 36px;
@@ -199,7 +137,7 @@
 }
 
 .file-viewer-body .tiptap h2 {
-  font-size: 22px;
+  font-size: calc(22px * var(--doc-scale, 1));
   font-weight: 700;
   color: #1a1a2e;
   margin-top: 32px;
@@ -208,7 +146,7 @@
 }
 
 .file-viewer-body .tiptap h3 {
-  font-size: 17px;
+  font-size: calc(17px * var(--doc-scale, 1));
   font-weight: 600;
   color: #1a1a2e;
   margin-top: 24px;
@@ -216,7 +154,7 @@
 }
 
 .file-viewer-body .tiptap h4 {
-  font-size: 15px;
+  font-size: calc(15px * var(--doc-scale, 1));
   font-weight: 600;
   color: #3D3832;
   margin-top: 20px;
@@ -287,7 +225,7 @@
   margin: 16px 0;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--doc-scale, 1));
   line-height: 1.6;
 }
 
@@ -315,7 +253,7 @@
   border: 1px solid #EDE8E2;
   padding: 8px 12px;
   text-align: left;
-  font-size: 13px;
+  font-size: calc(13px * var(--doc-scale, 1));
 }
 
 .file-viewer-body .tiptap th {
@@ -378,7 +316,7 @@
   background: #F3ECFF; border: 1px solid #E0CCFF; border-radius: 10px;
   font-size: 12px; color: #4A2E7A;
 }
-.file-updated-actions { display: flex; gap: 6px; }
+.file-updated-actions { display: flex; flex: none; gap: 6px; }
 .file-updated-actions button {
   padding: 4px 12px; font-size: 12px; font-weight: 500; border-radius: 6px;
   border: none; cursor: pointer; font-family: inherit; background: #8B2BFF; color: #fff;
@@ -394,6 +332,6 @@
 .file-watchers-banner .ghost { margin-left: auto; }
 .file-watchers-banner strong { color: #8a5a12; font-weight: 600; }
 .file-watchers-banner .ghost {
-  background: none; border: none; color: #9a7433; cursor: pointer; font-size: 13px; white-space: nowrap;
+  background: none; border: none; color: #9a7433; cursor: pointer; font-size: calc(13px * var(--doc-scale, 1)); white-space: nowrap;
 }
 .file-watchers-banner .ghost:hover { color: #7a5a1e; text-decoration: underline; }

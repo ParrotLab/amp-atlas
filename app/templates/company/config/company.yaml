@@ -1,0 +1,6 @@
+version: 1
+name: Larkspur Bakery
+time-zone: America/Chicago
+stalled-after-days: 7
+# Add this once you run the Atlas server:
+# server: https://atlas.example.com

@@ -1,0 +1,16 @@
+version: 1
+
+# Who can approve a draft when no gate below covers it: manager or admin
+default: manager
+
+# * matches any part of a name, and ** also matches folders
+gates:
+  - name: Money
+    why: Prices and refunds change what customers pay.
+    systems: [orders]
+    files: ["**/*refund*", "**/*refund*/**", "reference/prices/**"]
+    approvers: admin
+  - name: Allergies
+    why: A mistake here can hurt someone.
+    files: ["reference/allergies/**"]
+    approvers: [larkspur-riley]

@@ -1,0 +1,22 @@
+version: 1
+
+# role is one of:
+#   user      makes drafts, and publishes them once they're approved
+#   manager   also approves other people's drafts, and sees metrics and runs
+#   admin     also changes these settings, and sees costs
+# systems is "all", or a list of file names from config/systems
+people:
+  - github: larkspur-riley
+    name: Riley Ash
+    role: admin
+    systems: all
+
+  - github: larkspur-morgan
+    name: Morgan Vale
+    role: manager
+    systems: [orders, kitchen]
+
+  - github: larkspur-casey
+    name: Casey Lin
+    role: user
+    systems: [kitchen]

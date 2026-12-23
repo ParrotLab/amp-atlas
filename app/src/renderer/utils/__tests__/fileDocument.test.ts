@@ -32,3 +32,20 @@ describe('composeDocument', () => {
     expect(out).toContain('# Title')
   })
 })
+
+describe('keeping what’s in the file', () => {
+  it.each([
+    ['properties that can’t be read', '---\ndescription: Use when: busy\n---\n# Title\n'],
+    ['properties with only a comment', '---\n# later\n---\n# Title\n'],
+    ['a rule, text and another rule', '---\nJust some text\n---\n# Title\n'],
+    ['a plain date', '---\nlast-updated: 2026-10-28\n---\n# Title\n'],
+  ])('%s', (_what, raw) => {
+    const doc = parseDocument(raw)
+    expect(composeDocument(doc.data, doc.body, doc.head)).toBe(raw)
+  })
+  it('reads dates as they’re written', () => {
+    const doc = parseDocument('---\nlast-updated: 2026-10-28\n---\n')
+    expect(doc.data).toEqual({ 'last-updated': '2026-10-28' })
+    expect(composeDocument(doc.data, '')).toContain('last-updated: 2026-10-28\n')
+  })
+})

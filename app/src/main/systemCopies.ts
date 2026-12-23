@@ -1,0 +1,83 @@
+import { existsSync, mkdirSync, renameSync, rmSync } from 'fs'
+import { basename, dirname, join } from 'path'
+import { openRepo } from './git'
+import { signIn } from './gitAuth'
+import { clearStaleIndexLock } from './gitLock'
+import { parseOwnerRepo } from './githubUrl'
+import { refreshMain } from './draftOps'
+import { plainError } from './plainError'
+
+export interface CopyOptions {
+  /** Atlas's own folder on this computer. */
+  home: string
+  token: string
+  /** Where a repo is downloaded from. Tests point it at a folder. */
+  urlOf?: (repo: string) => string
+  onPercent?: (percent: number) => void
+}
+
+const githubUrl = (repo: string): string => `https://github.com/${repo}.git`
+
+/** `repo` is owner/name, already checked by the settings reader, so it can't lead out of `home`. */
+export const folderFor = (home: string, repo: string): string => join(home, ...repo.split('/'))
+
+/** True when a folder was downloaded from this repo. Drafts in folders of their own count too. */
+export async function isFrom(folder: string, repo: string, urlOf = githubUrl): Promise<boolean> {
+  try {
+    if (!existsSync(join(folder, '.git'))) return false
+    const origin = (await openRepo(folder).remote(['get-url', 'origin']))?.trim() ?? ''
+    const parsed = parseOwnerRepo(origin)
+    return parsed ? `${parsed.owner}/${parsed.repo}`.toLowerCase() === repo.toLowerCase() : origin === urlOf(repo)
+  } catch { return false }
+}
+
+/** True when a folder is a working copy of this repo. */
+export async function isCopyOf(folder: string, repo: string, urlOf = githubUrl): Promise<boolean> {
+  try {
+    if (!await isFrom(folder, repo, urlOf)) return false
+    const git = openRepo(folder)
+    await git.revparse(['--verify', 'HEAD^{tree}'])
+    await git.status()
+    return true
+  } catch { return false }
+}
+
+/**
+ * Make sure this computer has a working, up-to-date copy of a repo, and return its folder. A copy
+ * that no longer works is replaced. The old one is moved aside and never deleted, because it can
+ * hold changes that were never published.
+ */
+export async function keepCopy(repo: string, { home, token, urlOf = githubUrl, onPercent }: CopyOptions): Promise<string> {
+  const folder = folderFor(home, repo)
+  await clearStaleIndexLock(folder)
+  if (await isCopyOf(folder, repo, urlOf)) {
+    await refreshMain(folder, token)
+    return folder
+  }
+
+  // Download beside the final place, so a half-finished download never looks like a system.
+  const partial = `${folder}.downloading`
+  rmSync(partial, { recursive: true, force: true })
+  mkdirSync(dirname(folder), { recursive: true })
+  try {
+    await signIn(openRepo(dirname(folder), {
+      // Give up on a connection that has gone quiet.
+      timeout: { block: 60_000 },
+      progress: ({ stage, progress }) => { if (stage === 'receiving') onPercent?.(progress) },
+    }), token).clone(urlOf(repo), partial)
+    if (existsSync(folder)) {
+      const aside = join(home, 'Replaced copies')
+      mkdirSync(aside, { recursive: true })
+      renameSync(folder, join(aside, `${basename(folder)} ${new Date().toISOString().replace(/[:.]/g, '-')}`))
+    }
+    renameSync(partial, folder)
+  } catch (error) {
+    rmSync(partial, { recursive: true, force: true })
+    throw error
+  }
+  return folder
+}
+
+/** What a failed download means for the person, in words they can act on. */
+export const explainFailure = (error: unknown): string =>
+  plainError(error, 'The download didn’t finish. Try again, and tell your admin if it keeps happening.')

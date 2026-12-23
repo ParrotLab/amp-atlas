@@ -25,7 +25,7 @@ export default function ResyncModal({ isOpen, systemName, onPublishFirst, onDisc
       }
     >
       <p>
-        Re-syncing replaces this system with the Live Version from GitHub. What would you like to do with your unpublished work?
+        Re-syncing replaces this system with the Live Version. What would you like to do with your unpublished work?
       </p>
     </Modal>
   )

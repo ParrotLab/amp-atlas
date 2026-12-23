@@ -1,4 +1,4 @@
-import { PlainError } from './plainError'
+import { PlainError, settingsRefused } from './plainError'
 import { ALWAYS_ASK_AT, COMPANY_FILES, editGuardrails, editPeople, GUARDRAILS_FILE, PEOPLE_FILE, runsNow, type CompanySettings } from '../shared/company/settingsEditor'
 import { findPerson, readCompany, type Files } from '../shared/company/readCompany'
 import type { Company, Guardrails, Person } from '../shared/company/schema'
@@ -76,6 +76,9 @@ export function makeCompanySettings(deps: CompanySettingsDeps) {
         ...file && { sha: file.sha },
       })
     } catch (error) {
+      // Checked first, because GitHub can answer a broken rule with the same number as a newer file.
+      const refused = settingsRefused(error, repo)
+      if (refused) throw refused
       if (/GitHub (409|422)/.test(String(error))) throw new PlainError('Someone else changed these settings just now. Try again.')
       throw error
     }

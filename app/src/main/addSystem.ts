@@ -1,5 +1,5 @@
 import { listFiles } from './fsops'
-import { PlainError } from './plainError'
+import { PlainError, settingsRefused } from './plainError'
 import { folderFor, isCopyOf, keepCopy, type CopyOptions } from './systemCopies'
 import { idForRepo, systemFile, type NewSystem, type RepoChoice, type RepoLook } from '../shared/company/newSystem'
 import { readCompany, type Files } from '../shared/company/readCompany'
@@ -84,7 +84,7 @@ export function makeAddSystem(deps: AddSystemDeps) {
     await deps.put(`/repos/${settings}/contents/${path}`, {
       message: `feat: add ${wanted.name.trim()}`,
       content: Buffer.from(content, 'utf-8').toString('base64'),
-    })
+    }).catch((error: unknown) => { throw settingsRefused(error, settings) ?? error })
     return { id }
   }
 

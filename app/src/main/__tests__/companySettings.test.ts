@@ -117,4 +117,20 @@ describe('the company’s settings', () => {
     put.mockRejectedValue(new Error('GitHub 409 for people.yaml'))
     await expect(editing.changePerson({ ...casey, role: 'manager' })).rejects.toThrow(/Someone else changed/)
   })
+
+  it.each([
+    'GitHub 409 for people.yaml: {"message":"Repository rule violations found\\n\\nChanges must be made through a pull request."}',
+    'GitHub 422 for people.yaml: {"message":"Repository rule violations found"}',
+    'GitHub 404 for people.yaml: {"message":"Not Found"}',
+  ])('says what an Atlas admin needs on GitHub when it refuses: %s', async (answer) => {
+    const editing = service()
+    put.mockRejectedValue(new Error(answer))
+    await expect(editing.changePerson({ ...casey, role: 'manager' })).rejects.toThrow(`needs the Admin role on ${REPO}`)
+  })
+
+  it('doesn’t blame access when GitHub is only busy', async () => {
+    const editing = service()
+    put.mockRejectedValue(new Error('GitHub 403 for people.yaml: {"message":"API rate limit exceeded"}'))
+    await expect(editing.changePerson({ ...casey, role: 'manager' })).rejects.toThrow(/rate limit/)
+  })
 })

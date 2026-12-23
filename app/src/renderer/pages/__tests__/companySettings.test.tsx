@@ -119,7 +119,7 @@ describe('settings for admins', () => {
   it('show what each person’s role allows', async () => {
     show('people')
     const row = within(await screen.findByRole('table', { name: 'What they can do' })).getByRole('row', { name: /Publish/ })
-    expect(row.textContent).toBe('PublishAfter approvalYesYes')
+    expect(row.textContent).toBe('Publish their own draftsAfter approvalAfter approvalYes')
   })
 
   it('change a limit, and refuse ones that don’t make sense', async () => {

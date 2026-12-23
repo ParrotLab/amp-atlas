@@ -46,7 +46,7 @@ describe('joining a company', () => {
     const user = userEvent.setup()
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'We found your company' })).toBeTruthy()
-    expect(screen.getByText(/A manager publishes them/)).toBeTruthy()
+    expect(screen.getByText(/Once someone approves one, you publish it/)).toBeTruthy()
     expect(screen.getByText('Morgan Vale')).toBeTruthy()
 
     await user.click(await button('Join Larkspur Bakery'))

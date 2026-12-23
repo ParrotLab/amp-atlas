@@ -16,6 +16,9 @@ Atlas from its code. That's free, and it's what **L3 Mastery** students do.
 
 Atlas looks for a new version each time it opens. When one is ready, it asks you to restart.
 
+> The installer for this version comes with the Atlas v2 release. Earlier installers are for v1, which
+> looks different from these guides. Until the new one is out, run Atlas from the code.
+
 ---
 
 ## If you run it from the code

@@ -15,8 +15,8 @@ GitHub.
 | | User | Manager | Admin |
 |---|---|---|---|
 | Read their Systems, run playbooks, make Drafts | Yes | Yes | Yes |
-| Publish | After approval | Yes | Yes |
-| Approve other people's Drafts, and what agents ask to do | No | Yes | Yes |
+| Publish their own Drafts | After approval | After approval | Yes |
+| Approve and publish other people's Drafts, and approve what agents ask to do | No | Yes | Yes |
 | See metrics, runs and the action log | No | Yes | Yes |
 | See what AI costs, and the scorecard | No | No | Yes |
 | Start or pause a job | No | No | Yes |
@@ -64,7 +64,7 @@ If your company has a Claude plan, invite them to that too. They need it for **W
 
 > Hi Casey! You're set up in Atlas, where we keep how Larkspur Bakery works.
 >
-> 1. Accept the GitHub invitations in your email, with your work account.
+> 1. Accept the GitHub invitations in your email, with your work account. Do this first.
 > 2. Install Atlas: *(your installer, or a link to "Get Atlas on your computer")*
 > 3. Open it and sign in with GitHub. It finds us by itself.
 >
@@ -116,10 +116,14 @@ You can't change your own role. Another admin has to do that.
 
 1. **If they manage a System or a sub-system**, choose a new manager first. That's in your company's
    settings files, in `config/systems`. Atlas won't take them out until it's done.
-2. In **People & roles**, press **Change** next to their name, then **Take out of Atlas**.
-3. **Take away their access on GitHub.** Do this the same day. Until you do, they can still open the
+2. **If they own a job**, give it a new owner: open it in **Operations → Jobs**, press **Change it**, and
+   publish the change. A job stops running if its owner isn't on the team.
+3. In **People & roles**, press **Change** next to their name, then **Take out of Atlas**.
+4. **Take away their access on GitHub.** Do this the same day. Until you do, they can still open the
    files there.
-4. Take them off your company's Claude plan.
+5. Take them off your company's Claude plan.
+
+Questions and approvals that were waiting for them move to the manager or the admins by themselves.
 
 Taking someone out doesn't delete the copies already on their computer.
 

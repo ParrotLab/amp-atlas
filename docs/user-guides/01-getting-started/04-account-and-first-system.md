@@ -39,7 +39,8 @@ If that looks right, press **Join**. If your name is on more than one company's 
 you want.
 
 **If it says "You're signed in, but not on a team yet",** nobody has added you, or you haven't
-accepted the GitHub invitation. Press **Copy message** and send it to your admin. Atlas checks
+accepted the GitHub invitation. Look for GitHub's email first. If you can't find one, press **Copy
+message** and send it to your admin. Atlas checks
 again every minute and lets you in as soon as you're added.
 
 ---

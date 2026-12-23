@@ -59,7 +59,8 @@ in the menu next to Save. Some reviewers can approve and publish in one step, so
 ## Who can publish what
 
 - **Users** can publish their own Drafts once everyone who had to approve has.
-- **Managers** can approve and publish changes in their own Systems.
+- **Managers** can approve and publish other people's changes in their own Systems. Someone else approves
+  theirs.
 - **Admins** can approve and publish any change.
 
 Some changes always need an admin, such as files that make something run by itself. GitHub has the last word: if your

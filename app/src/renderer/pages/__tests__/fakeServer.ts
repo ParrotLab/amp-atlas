@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import type { Answer, AskServer, InboxQuery, NoAnswer, RunQuery, ServerCalls, ToolCallQuery } from '../../../shared/api/calls'
 import type { StopState } from '../../../shared/api/ask'
 import type {
-  Agent, Costs, DecideRequest, InboxDetails, InboxItemDetail, InboxType, Job, Page, PersonRef, Role, Run, RunEvent, RunSummary, Savings, ToolCall, Usage,
+  Agent, Costs, DecideRequest, InboxDetails, InboxItemDetail, InboxType, Job, Page, PersonRef, Role, Run, RunEvent, RunSummary, Savings, Scorecard, ScorecardMetric, ToolCall, Usage,
 } from '../../../shared/api/types'
 
 /** A made-up company server for Larkspur Bakery. It keeps what's decided, paused and started, like the real one. */
@@ -33,6 +33,31 @@ const call = (id: string, tool: string, summary: string, minutes: number, more: 
   id, at: minutesAgo(minutes), tool, effect: 'change', outcome: 'worked', by: { kind: 'agent', id: 'care-agent', name: 'care-agent' }, system: 'orders', run: 'run-reply',
   peopleReached: 0, sensitive: false, summary, error: null, inboxItem: null, approvedBy: null, ...more,
 })
+
+const WEEKS = Array.from({ length: 13 }, (_, i) => {
+  const day = (n: number) => new Date(Date.UTC(2026, 0, 5 + n)).toISOString().slice(0, 10)
+  return { from: day(i * 7), to: day(i * 7 + 6) }
+})
+const metric = (id: string, name: string, finished: (number | null)[], more: Partial<ScorecardMetric> = {}): ScorecardMetric => {
+  const known = finished.filter(v => v !== null)
+  const total = known.length ? known.reduce((a, b) => a + b, 0) : null
+  const goal = more.goal ?? null
+  return {
+    id, name, unit: 'dollars', better: 'higher', northStar: false, how: 'Everything that was sold.', source: 'the till', goal, total, state: null,
+    values: WEEKS.map((_, i) => finished[i] ?? null), notes: WEEKS.map(() => null), pace: goal && goal * known.length / WEEKS.length, lastRead: { at: minutesAgo(20), error: null }, ...more,
+  }
+}
+/** Four weeks into the bakery's first quarter. */
+export const SCORECARD: Scorecard = {
+  quarter: { name: 'Q1 2026', from: WEEKS[0].from, to: WEEKS[12].to }, quarters: ['Q1 2026', 'Q4 2025'], weeks: WEEKS, finishedWeeks: 4,
+  metrics: [
+    metric('classes', 'Baking classes sold', [2100, 1800, 2600, 3200], { northStar: true, goal: 52_000, state: 'off', how: 'Each class at its full price, on the day it’s booked.' }),
+    metric('students', 'New students', [9, 7, 11, 14], { unit: 'number' }),
+    metric('refunds', 'Refunds', [0, 150, 0, 75], { better: 'lower' }),
+    metric('flyers', 'Flyers and ads', [400, 380, 410, 0], { better: 'lower', goal: 5200, state: 'on-target' }),
+    metric('ai', 'AI cost', [40, 38.4, null, null], { better: 'lower', goal: 520, state: 'on-target', lastRead: { at: minutesAgo(20), error: 'The till didn’t answer.' } }),
+  ],
+}
 
 const CLOSED: Partial<Record<DecideRequest['action'], InboxItemDetail['status']>> = { reject: 'cancelled', approve: 'decided', answer: 'decided', cannot: 'failed' }
 
@@ -135,6 +160,7 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
         { system: 'orders', job: 'count', name: 'Daily count', runs: 30, minutesPerRun: null, hourlyUsd: null, hours: null, humanUsd: null, aiUsd: 24.3, runsWithoutCost: 0 },
       ],
     }),
+    scorecard: ({ quarter }) => ({ ...SCORECARD, quarter: { ...SCORECARD.quarter, name: quarter ?? SCORECARD.quarter.name } }),
     costs: ({ by, from, to }): Costs => ({
       from, to, totalUsd: 86.4, runsWithoutCost: 12, monthToDateUsd: 61.25, monthlyLimitUsd: 250,
       rows: ({

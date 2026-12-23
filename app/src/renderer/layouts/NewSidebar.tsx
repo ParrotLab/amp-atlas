@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import mark from '../assets/logos/amp-mark-color.png'
-import { GearIcon, HomeIcon, MailIcon, NetworkIcon, PulseIcon, SearchIcon, UsersIcon, WorkIcon } from '../components/SystemIcons'
+import { ChartIcon, GearIcon, HomeIcon, MailIcon, NetworkIcon, PulseIcon, SearchIcon, UsersIcon, WorkIcon } from '../components/SystemIcons'
 import { useCompanyNow } from '../hooks/useCompany'
 import { useInboxCount } from '../hooks/useInboxCount'
 import { useSystems } from '../hooks/useNavigationData'
@@ -21,7 +21,7 @@ function Item({ to, icon, count, children }: { to: string; icon: ReactNode; coun
   )
 }
 
-/** The v2 sidebar. Only managers and admins see Operations. */
+/** The v2 sidebar. Only managers and admins see Operations, and only admins see the scorecard. */
 export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
   const systems = useSystems()
   const profile = useProfile()
@@ -36,6 +36,7 @@ export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
 
       <nav className="rail-nav" aria-label="Main">
         <Item to="/" icon={<HomeIcon size={18} />}>Home</Item>
+        {role === 'admin' && <Item to="/scorecard" icon={<ChartIcon size={18} />}>Scorecard</Item>}
         <Item to="/map" icon={<NetworkIcon size={18} />}>Company map</Item>
         <Item to="/inbox" icon={<MailIcon size={18} />} count={waiting}>Inbox</Item>
         {role !== 'user' && <Item to="/operations" icon={<PulseIcon size={18} />}>Operations</Item>}

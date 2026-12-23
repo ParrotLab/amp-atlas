@@ -11,6 +11,7 @@ import Operations from './pages/Operations'
 import RunPage from './operations/RunPage'
 import Review from './pages/Review'
 import { FindCompany, GetSystems, SignIn } from './pages/Welcome'
+import ScorecardPage from './scorecard/ScorecardPage'
 import Work from './pages/Work'
 import SubSystem from './pages/SubSystem'
 import CompanyMap from './pages/CompanyMap'
@@ -58,6 +59,7 @@ export default function App() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/scorecard" element={<ScorecardPage />} />
             <Route path="/inbox/:itemId?" element={<Inbox />} />
             <Route path="/review/:systemId/:prNumber" element={<OpenSystem><Review /></OpenSystem>} />
             <Route path="/system/:systemId" element={<OpenSystem><SystemRoute /></OpenSystem>} />

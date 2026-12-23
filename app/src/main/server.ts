@@ -27,6 +27,7 @@ const REQUESTS: { [K in keyof ServerCalls]: (...args: Parameters<ServerCalls[K]>
   savings: (query) => ({ path: '/v1/savings', query }),
   costs: (query) => ({ path: '/v1/costs', query }),
   metrics: (system, query) => ({ path: `/v1/metrics/${part(system)}`, query }),
+  scorecard: (query) => ({ path: '/v1/scorecard', query }),
   stop: () => ({ path: '/v1/stop' }),
   stopAll: (stopped) => ({ method: 'POST', path: stopped ? '/v1/stop' : '/v1/start-again' }),
   chats: () => ({ path: '/v1/chats' }),

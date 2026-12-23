@@ -411,6 +411,42 @@ export interface SystemMetrics {
   values: MetricValue[]
 }
 
+// Scorecard ----------------------------------------------------------------------------------
+
+/** Admins only. GET /v1/scorecard?quarter= The newest quarter with a finished week, unless one is named. */
+export interface Scorecard {
+  quarter: { name: string; from: string; to: string }
+  /** Every quarter that can be asked for, newest first. */
+  quarters: string[]
+  /** All of the quarter's weeks, Monday to Sunday, also the ones that haven't happened. */
+  weeks: { from: string; to: string }[]
+  finishedWeeks: number
+  /** The north star first. */
+  metrics: ScorecardMetric[]
+}
+export interface ScorecardMetric {
+  id: string
+  name: string
+  unit: 'number' | 'dollars'
+  better: 'higher' | 'lower'
+  northStar: boolean
+  how: string
+  source: string
+  /** One for each week. Null when it isn't over or has no number yet. */
+  values: (number | null)[]
+  /** What a week's number leaves out, if anything. */
+  notes: (string | null)[]
+  /** The finished weeks added up. */
+  total: number | null
+  goal: number | null
+  /** Where the total should be by now to reach the goal. */
+  pace: number | null
+  /** Null without a goal. */
+  state: 'on-target' | 'near' | 'off' | null
+  /** The newest reading, even when it failed. */
+  lastRead: { at: string; error: string | null } | null
+}
+
 // Live updates -------------------------------------------------------------------------------
 
 /**
@@ -464,6 +500,51 @@ export interface RunReport {
   error?: string
 }
 
+/**
+ * POST /v1/report/sessions, with a key that can report runs. For a session of a Claude agent that
+ * something else started in the same workspace. Answers { id }. Atlas reads its steps, tokens and cost
+ * by itself, but not what was said. Send it again each time the conversation goes on, in case a notice gets lost.
+ */
+export interface SessionReport {
+  /** What started it, such as "slack". */
+  source: string
+  /** Claude's own id for the session. */
+  session: string
+  title: string
+  system?: string
+  job?: string
+  agent?: string
+  playbooks?: string[]
+}
+
+/**
+ * POST /v1/report/usage, with a key that can report usage. For agents whose work stays out of Atlas. Answers { saved }.
+ * The app never shows it. Send a row again whenever its numbers change. It replaces the one before it.
+ */
+export interface UsageReport {
+  /** What reports it. Keep it the same when its key is replaced, or the numbers count twice. */
+  source: string
+  rows: UsageRow[]
+}
+/** What one session used on one day in the company's time zone. */
+export interface UsageRow {
+  session: string
+  /** Like 2026-12-22. */
+  day: string
+  kind: 'dm' | 'channel' | 'job' | 'worker'
+  /** The conversation it belongs to. A worker has the one that started it. */
+  thread: string
+  /** Who started the conversation. Null when a schedule did. */
+  person: string | null
+  /** Their GitHub login, when they have one. */
+  login: string | null
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  costUsd: number
+}
+
 /** POST /v1/start/:system/:job. For Slack, ClickUp and other triggers. Answers { id }. */
 export interface StartRequest {
   /** What set it off, such as "slack". */
@@ -472,4 +553,19 @@ export interface StartRequest {
   externalId: string
   /** What the agent should know about this one, in words. */
   request?: string
+}
+
+/** GET /v1/started/:run, with the key that started it. How it's going, or how it went. */
+export interface StartedRun {
+  id: string
+  /** The run that's doing the work now. It's another one after a new try, or when an answer came after the session had ended. */
+  now: string
+  /** waiting: a person has to answer something in the inbox first. */
+  status: RunStatus
+  startedAt: string | null
+  endedAt: string | null
+  /** What the agent said it got done. */
+  summary: string | null
+  outputUrl: string | null
+  error: string | null
 }

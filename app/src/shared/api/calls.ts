@@ -1,7 +1,7 @@
 import type { Chat, ChatRequest, ChatSummary, DraftRead, DraftReadRequest, StopState } from './ask'
 import type {
   Agent, CostGroup, Costs, DecideRequest, ErrorCode, InboxItem, InboxItemDetail, InboxType, Job, LogEntry, Me, Page, Run, RunEvent,
-  RunStatus, RunSummary, RunType, Scorecard, SystemMetrics, ToolCall,
+  RunStatus, RunSummary, RunType, Savings, Scorecard, SystemMetrics, ToolCall,
 } from './types'
 
 export interface PageQuery { limit?: number; cursor?: string }
@@ -32,6 +32,7 @@ export interface ServerCalls {
   cancelRun: (id: string) => Run
   toolCalls: (query: ToolCallQuery) => Page<ToolCall>
   log: (query: PageQuery & { system?: string; since?: string }) => Page<LogEntry>
+  savings: (query: { from: string; to: string; system?: string }) => Savings
   costs: (query: { by: CostGroup; from: string; to: string; system?: string }) => Costs
   metrics: (system: string, query: { since?: string; metric?: string }) => SystemMetrics
   /** The newest quarter, unless one is named. */

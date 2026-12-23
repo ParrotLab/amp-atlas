@@ -9,6 +9,7 @@ import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { asDay, daysAgo } from '../utils/clock'
 import { inWords, modelName, money } from '../utils/runWords'
 import { count } from '../utils/when'
+import TimeSaved from './TimeSaved'
 import Frame, { Pick, PickSystem, Stat } from './Frame'
 import { PERIODS } from './Runs'
 
@@ -73,6 +74,7 @@ export default function CostPage() {
             <Stat name="Spent this month" value={money(costs.monthToDateUsd)} note={limit === null ? 'whole company, no limit set' : `of ${money(limit)}, whole company`} />
             <Stat name="Runs with no cost reported" value={costs.runsWithoutCost} note={costs.runsWithoutCost > 0 && 'not in the totals'} />
           </div>
+          <TimeSaved from={asDay(daysAgo(Number(period)))} to={asDay(new Date())} system={system} />
           <div className="page-columns">
             <Card title="Cost by" action={<Filters label="Cost by" value={by} options={BY} onChange={setBy} />}>
               <Bars key={by} rows={costs.rows} nameOf={nameOf} />

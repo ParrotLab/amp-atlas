@@ -43,7 +43,7 @@ const metric = (id: string, name: string, finished: (number | null)[], more: Par
   const total = known.length ? known.reduce((a, b) => a + b, 0) : null
   const goal = more.goal ?? null
   return {
-    id, name, unit: 'dollars', better: 'higher', northStar: false, how: 'Everything that was sold.', source: 'the till', goal, total, state: null,
+    id, name, unit: 'dollars', better: 'higher', northStar: false, how: 'Everything that was sold.', source: 'the till', goal, weeklyGoal: null, total, state: null,
     values: WEEKS.map((_, i) => finished[i] ?? null), notes: WEEKS.map(() => null), pace: goal && goal * known.length / WEEKS.length, lastRead: { at: minutesAgo(20), error: null }, ...more,
   }
 }
@@ -53,7 +53,7 @@ export const SCORECARD: Scorecard = {
   checking: false,
   metrics: [
     metric('classes', 'Baking classes sold', [2100, 1800, 2600, 3200], { northStar: true, goal: 52_000, state: 'off', how: 'Each class at its full price, on the day it’s booked.' }),
-    metric('students', 'New students', [9, 7, 11, 14], { unit: 'number' }),
+    metric('students', 'New students', [9, 7, 11, 14], { unit: 'number', weeklyGoal: 14, state: 'on-target' }),
     metric('refunds', 'Refunds', [0, 150, 0, 75], { better: 'lower' }),
     metric('flyers', 'Flyers and ads', [400, 380, 410, 0], { better: 'lower', goal: 5200, state: 'on-target' }),
     metric('ai', 'AI cost', [40, 38.4, null, null], { better: 'lower', goal: 520, state: 'on-target', lastRead: { at: minutesAgo(20), error: 'The till didn’t answer.' } }),

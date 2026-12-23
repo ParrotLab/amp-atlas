@@ -452,8 +452,22 @@ describe('the scorecard', () => {
     const about = await detail('About AI cost')
     expect(about.getByText('$520 or less for Q1 2026')).toBeTruthy()
     expect(about.getByText(/last reading didn’t work: The till didn’t answer/)).toBeTruthy()
-    await userEvent.click(screen.getByRole('button', { name: 'New students, 14' }))
-    expect((await detail('About New students')).getByText('None yet. Atlas only tracks it.')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Refunds, $75' }))
+    expect((await detail('About Refunds')).getByText('None yet. Atlas only tracks it.')).toBeTruthy()
+  })
+
+  it('compares the newest week with a weekly goal, not the total', async () => {
+    const weekly = { goal: null, pace: null, weeklyGoal: 3000, state: 'on-target' as const }
+    open('/scorecard')
+    const students = within(await screen.findByRole('button', { name: 'New students, 14' }))
+    expect(students.getByText('On target')).toBeTruthy()
+    expect(students.getByText(/1 of 4 weeks reached the goal/).textContent).toBe('41, and 1 of 4 weeks reached the goal')
+    const card = server.does.scorecard!({})
+    server.does.scorecard = () => ({ ...card, metrics: card.metrics.map(m => m.northStar ? { ...m, ...weekly } : m) })
+    serverChanged()
+    const star = await detail('Baking classes sold')
+    expect(await star.findByText('Goal: $3,000 a week', { selector: 'b' })).toBeTruthy()
+    expect(star.getByRole('img', { name: '107% of the goal' })).toBeTruthy()
   })
 
   it('checks the numbers again, and shows them once the server is done', async () => {

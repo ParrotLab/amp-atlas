@@ -12,6 +12,7 @@ import { AgentShape, PersonShape } from '../ui/Shapes'
 import { ago, clockDay, daysAgo, took } from '../utils/clock'
 import { agentState, startedBy, STATUS, TYPE } from '../utils/runWords'
 import Frame, { Pick, PickSystem, Stat } from './Frame'
+import { AgentLink, PlaceLinks } from './PlaceLinks'
 
 const SOON = 15_000
 const MOST = 200 // the most the server gives at once
@@ -37,8 +38,8 @@ export function RunTable({ runs, places, empty, short }: { runs: RunSummary[]; p
       columns={[
         { key: 'work', header: 'Work', cell: r => <><b>{r.title}</b>{r.step && r.status === 'running' && <small>{r.step.number && r.step.total ? `Step ${r.step.number} of ${r.step.total}: ` : ''}{r.step.name}</small>}</> },
         ...short ? [] : [
-          { key: 'agent', header: 'Agent', cell: (r: RunSummary) => r.agent ? <span className="name-cell"><AgentShape state={agentState(r.status)} size={13} />{places.agent(r.system, r.agent).name}</span> : <span className="ops-quiet">{NO_AGENT[r.type]}</span> },
-          { key: 'system', header: 'System', cell: (r: RunSummary) => places.name(r.system, r.subSystem) },
+          { key: 'agent', header: 'Agent', cell: (r: RunSummary) => r.agent ? <span className="name-cell"><AgentShape state={agentState(r.status)} size={13} /><AgentLink places={places} system={r.system} id={r.agent} /></span> : <span className="ops-quiet">{NO_AGENT[r.type]}</span> },
+          { key: 'system', header: 'System', cell: (r: RunSummary) => <PlaceLinks places={places} system={r.system} subSystem={r.subSystem} /> },
           { key: 'type', header: 'Type', cell: (r: RunSummary) => <span className="ops-quiet no-wrap">{TYPE[r.type]}</span> },
         ],
         { key: 'by', header: 'Started by', cell: r => <StartedBy by={r.startedBy} /> },

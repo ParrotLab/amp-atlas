@@ -274,6 +274,30 @@ describe('operations', () => {
     expect((await screen.findByRole('note')).textContent).toBe('The shop’s till didn’t answer.')
   })
 
+  it('links runs and jobs to their system, sub-system, agent and playbooks', async () => {
+    open('/operations')
+    const row = async (name: RegExp) => within(await screen.findByRole('row', { name }))
+    const link = async (row: ReturnType<typeof within>, name: string) => (await row.findByRole('link', { name })).getAttribute('href')
+    const run = await row(/Daily count/)
+    expect(await link(run, 'Orders')).toBe('/system/demo')
+    expect(await link(run, 'Order desk')).toBe('/system/demo/sub/order-desk')
+    // It goes to the sub-system's page, not the run's.
+    await userEvent.click(run.getByRole('link', { name: 'Order desk' }))
+    expect(where()).toBe('/system/demo/sub/order-desk')
+    cleanup(); forgetServer()
+
+    open('/operations/runs/run-reply')
+    const details = await detail('Details')
+    expect(await link(details, 'Orders')).toBe('/system/demo')
+    expect(await link(details, 'Customer care')).toBe('/system/demo/sub/customer-care')
+    cleanup(); forgetServer()
+
+    open('/operations/jobs')
+    const job = await row(/Answer customers/)
+    expect(await link(job, 'Customer care')).toBe('/system/demo/sub/customer-care')
+    expect(await link(job, 'Care agent')).toBe('/agent/demo/care-agent')
+  })
+
   it('shows a run’s steps, actions, cost and the Claude Console link to admins', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null)
     open('/operations/runs/run-reply')

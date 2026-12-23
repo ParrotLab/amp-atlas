@@ -16,6 +16,7 @@ import { ago, clockDay } from '../utils/clock'
 import { agentState, money, startsWhen } from '../utils/runWords'
 import Frame, { Pick, PickSystem } from './Frame'
 import NewJobButton from './NewJobButton'
+import { AgentLink, PlaceLinks, PlaybookLinks } from './PlaceLinks'
 import { StatusPill } from './Runs'
 
 /** Planned work: who does it, when it starts, and whether it's on. */
@@ -63,9 +64,9 @@ export default function Jobs() {
             <DataTable
               label="Jobs" rows={jobs} rowKey={keyOf} empty={all.length ? 'No jobs with these filters.' : 'No jobs yet. A new one starts as a draft.'}
               columns={[
-                { key: 'job', header: 'Job', cell: j => <><Link className="job-name" to={`/operations?system=${encodeURIComponent(j.system)}&job=${encodeURIComponent(j.id)}`} title="See its runs">{j.name}</Link>{j.description && <small>{j.description}</small>}{j.problem && <small className="job-problem">Can’t run: {j.problem}</small>}</> },
-                { key: 'agent', header: 'Agent', cell: j => <span className="name-cell"><AgentShape state={agentState(j.lastRun?.status)} size={13} />{places.agent(j.system, j.agent).name}</span> },
-                { key: 'playbooks', header: 'Playbooks', cell: j => <span className="ops-quiet">{j.playbooks.map(p => places.playbook(j.system, p).name).join(', ')}</span> },
+                { key: 'job', header: 'Job', cell: j => <><Link className="job-name" to={`/operations?system=${encodeURIComponent(j.system)}&job=${encodeURIComponent(j.id)}`} title="See its runs">{j.name}</Link><small><PlaceLinks places={places} system={j.system} subSystem={places.subSystemOf(j.system, j.playbooks)} /></small>{j.description && <small>{j.description}</small>}{j.problem && <small className="job-problem">Can’t run: {j.problem}</small>}</> },
+                { key: 'agent', header: 'Agent', cell: j => <span className="name-cell"><AgentShape state={agentState(j.lastRun?.status)} size={13} /><AgentLink places={places} system={j.system} id={j.agent} /></span> },
+                { key: 'playbooks', header: 'Playbooks', cell: j => <span className="ops-quiet"><PlaybookLinks places={places} system={j.system} ids={j.playbooks} /></span> },
                 { key: 'starts', header: 'Starts', cell: j => <>{startsWhen(j.trigger)}{j.nextAt && <small>Next {clockDay(j.nextAt)}</small>}</> },
                 { key: 'owner', header: 'Owner', cell: j => <span className="name-cell"><PersonShape name={j.owner.name} size={20} />{j.owner.name}</span> },
                 ...admin ? [{ key: 'budget', header: 'Budget', cell: (j: Job) => <span className="no-wrap">{j.budgetUsd ? `${money(j.budgetUsd)} a run` : 'Usual'}</span> }] : [],

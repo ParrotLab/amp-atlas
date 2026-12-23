@@ -60,6 +60,11 @@
 .run-summary { margin-bottom: 12px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
 .bars-all, .bars-note { margin-top: 14px; }
 
+/* Links that look like the words around them until someone points at them */
+.place-links a { color: inherit; text-decoration: underline; text-decoration-color: #CFC8BC; text-underline-offset: 3px; }
+.place-links a:hover { color: var(--at-violet-ink); text-decoration-color: currentColor; }
+.place-links a:focus-visible { outline: 2px solid var(--at-violet); outline-offset: 2px; border-radius: 4px; }
+
 .job-name { font-weight: 700; color: var(--at-ink); text-decoration: none; }
 .job-name:hover { color: var(--at-violet-ink); }
 .ops-table .at-table .job-problem { color: #B42318; }

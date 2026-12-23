@@ -13,16 +13,16 @@ import { ago, dayClock } from '../utils/clock'
 import { jobLink } from '../utils/links'
 import { startsWhen } from '../utils/runWords'
 import { count } from '../utils/when'
-import Frame, { Pick, PickSystem } from './Frame'
-import { groupJobs, type GroupBy, type JobGroup, type JobSection } from './jobGroups'
+import Frame, { GroupBy, Pick, PickSystem } from './Frame'
+import { groupJobs, type JobsBy, type JobGroup, type JobSection } from './jobGroups'
 import NewJobButton from './NewJobButton'
 import { PlaceLinks } from './PlaceLinks'
-import { StatusPill } from './Runs'
+import { StatusPill } from './RunTable'
 import { JobSwitch, useJobActions } from './useJobActions'
 
-const GROUPS: [GroupBy, string][] = [['system', 'System'], ['next', 'Next run'], ['agent', 'Agent']]
+const GROUPS: [JobsBy, string][] = [['system', 'System'], ['next', 'Next run'], ['agent', 'Agent']]
 
-interface GroupProps { group: JobGroup; by: GroupBy; places: Places; admin: boolean; actions: ReturnType<typeof useJobActions> }
+interface GroupProps { group: JobGroup; by: JobsBy; places: Places; admin: boolean; actions: ReturnType<typeof useJobActions> }
 
 function Group({ group, by, places, admin, actions }: GroupProps) {
   const navigate = useNavigate()
@@ -77,7 +77,7 @@ export default function Jobs() {
   const [system, setSystem] = useState('')
   const [owner, setOwner] = useState('')
   const [state, setState] = useState('')
-  const [by, setBy] = useState<GroupBy>('system')
+  const [by, setBy] = useState<JobsBy>('system')
   const loaded = useServer('jobs', [system ? { system } : {}], 30_000)
   const all = loaded.value ?? []
   const owners = [...new Map(all.map(j => [j.owner.login, j.owner.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
@@ -93,12 +93,7 @@ export default function Jobs() {
             <PickSystem places={places} value={system} onChange={setSystem} />
             <Pick label="Owner" all="All owners" value={owner} options={owners} onChange={setOwner} />
             <Pick label="On or paused" all="On and paused" value={state} options={[['on', 'On'], ['paused', 'Paused']]} onChange={setState} />
-            <div className="group-by">
-              Group by
-              <div className="segments" role="group" aria-label="Group by">
-                {GROUPS.map(([value, name]) => <button key={value} type="button" aria-pressed={by === value} onClick={() => setBy(value)}>{name}</button>)}
-              </div>
-            </div>
+            <GroupBy options={GROUPS} value={by} onChange={setBy} />
           </div>
           {jobs.length === 0 && <p className="card-empty">{all.length ? 'No jobs with these filters.' : 'No jobs yet. A new one starts as a draft.'}</p>}
           {groupJobs(jobs, by, places).map(section => (

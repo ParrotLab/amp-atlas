@@ -15,7 +15,7 @@ import { fileLink, jobRunsLink, personLink } from '../utils/links'
 import { agentState, money, startsWhen, STATUS } from '../utils/runWords'
 import { count } from '../utils/when'
 import { Stat } from './Frame'
-import { RunTable } from './Runs'
+import RunTable from './RunTable'
 import { JobSwitch, useJobActions } from './useJobActions'
 import './Operations.css'
 

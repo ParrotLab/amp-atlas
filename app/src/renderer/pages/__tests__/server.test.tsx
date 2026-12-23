@@ -264,16 +264,56 @@ describe('home and agents', () => {
 })
 
 describe('operations', () => {
+  // Midday, so what ran an hour ago was always today.
+  beforeEach(() => { vi.setSystemTime(new Date().setHours(12, 0, 0, 0)) })
+  afterEach(() => { vi.useRealTimers() })
+
   it('lists runs, filters them, and opens one', async () => {
     open('/operations')
-    expect(await rows('Runs')).toHaveLength(5)
-    expect((await rows('Runs'))[3]).toContain('None (one prompt)')
+    // What isn't over is at the top, not in the list of finished runs.
+    expect(await rows('Today runs')).toHaveLength(3)
+    expect((await rows('Today runs'))[1]).toContain('Prompt step')
     await userEvent.click(screen.getByRole('button', { name: /^Status/ }))
     await userEvent.click(await screen.findByRole('option', { name: 'Failed' }))
-    await waitFor(async () => expect(await rows('Runs')).toEqual([expect.stringContaining('Refund order 1038')]))
+    await waitFor(async () => expect(await rows('Today runs')).toEqual([expect.stringContaining('Refund order 1038')]))
+    expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
     await userEvent.click(screen.getByText('Refund order 1038'))
     expect(where()).toBe('/operations/runs/run-refund')
     expect((await screen.findByRole('note')).textContent).toBe('The shop’s till didn’t answer.')
+  })
+
+  it('starts with what needs this person, then what’s in progress', async () => {
+    open('/operations')
+    server.items.splice(server.items.findIndex(i => i.id === 'question'), 1)
+    serverChanged()
+    const needs = await detail('Needs you')
+    expect(await needs.findByRole('link', { name: 'Answer the question about order 1042' })).toBeTruthy()
+    const going = await detail('In progress')
+    expect(going.getByText('Plan next week’s bakes')).toBeTruthy()
+    expect(going.getByText('Step 2 of 5: Count the standing orders')).toBeTruthy()
+    // It needs a person, so it isn't in both.
+    expect(going.queryByText('Answer the question about order 1042')).toBeNull()
+
+    await userEvent.click(await needs.findByRole('button', { name: 'Run it again' }))
+    expect(asked('decide')).toEqual([['issue', { action: 'run_again' }]])
+    await userEvent.click(needs.getByRole('button', { name: 'Look at it' }))
+    expect(where()).toBe('/inbox/approve')
+  })
+
+  it('groups runs by day, system or job', async () => {
+    open('/operations')
+    const day = 86_400_000
+    const at = new Date(Date.now() - day).toISOString()
+    server.runs.push({ ...server.runs.find(r => r.id === 'run-count')!, id: 'run-before', createdAt: at, startedAt: at, endedAt: at })
+    serverChanged()
+    const groups = () => screen.getAllByRole('table').map(t => t.getAttribute('aria-label'))
+    await waitFor(() => expect(groups()).toEqual(['Today runs', 'Yesterday runs']))
+    await userEvent.click(screen.getByRole('button', { name: 'System' }))
+    expect(groups()).toEqual(['Orders › Order desk runs', 'Orders › Customer care runs'])
+    await userEvent.click(screen.getByRole('button', { name: 'Job' }))
+    await waitFor(() => expect(groups()).toEqual(['Daily count runs', 'Not part of a job runs', 'Answer customers runs']))
+    expect(await rows('Daily count runs')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Answer customers' }).getAttribute('href')).toBe('/operations/jobs/orders/answer')
   })
 
   it('links runs and jobs to their system, sub-system, agent and playbooks', async () => {
@@ -289,9 +329,11 @@ describe('operations', () => {
     cleanup(); forgetServer()
 
     open('/operations/runs/run-reply')
-    const details = await detail('Details')
+    const details = await detail('Where it belongs')
     expect(await link(details, 'Orders')).toBe('/system/demo')
     expect(await link(details, 'Customer care')).toBe('/system/demo/sub/customer-care')
+    expect(await link(details, 'Answer customers')).toBe('/operations/jobs/orders/answer')
+    expect(await link(details, 'Reply to a customer')).toContain('/system/demo?open=')
     cleanup(); forgetServer()
 
     open('/operations/jobs')
@@ -312,18 +354,18 @@ describe('operations', () => {
   it('shows a run’s steps, actions, cost and the Claude Console link to admins', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null)
     open('/operations/runs/run-reply')
-    const steps = await detail('What the agent did')
+    const steps = await detail('Step by step')
     expect(await steps.findByText('Asked for approval')).toBeTruthy()
     expect(steps.getByText('A tool didn’t work')).toBeTruthy()
-    const actions = await detail('Actions outside Atlas')
+    const actions = await detail('What it changed outside Atlas')
     expect(actions.getByText(/Sent a reply to order 1042/)).toBeTruthy()
     expect(actions.queryByText('Read order 1042')).toBeNull()
-    expect((await detail('Cost')).getByText('$0.42')).toBeTruthy()
+    expect(screen.getByText('$0.42', { selector: '.stat b' })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Open in Claude Console' }))
     expect(opened).toHaveBeenCalledWith('https://platform.claude.com/sessions/run-reply')
     await userEvent.click(screen.getByRole('button', { name: 'Stop this run' }))
     await userEvent.click(screen.getByRole('button', { name: 'Stop it' }))
-    expect(await screen.findByText('Cancelled')).toBeTruthy()
+    expect(await screen.findByText('Cancelled', { selector: '.stat b' })).toBeTruthy()
   })
 
   it('says who has each inbox item of a run, and who decided', async () => {
@@ -336,12 +378,12 @@ describe('operations', () => {
 
   it('keeps cost, stopping and the Console from managers, and everything from users', async () => {
     open('/operations/runs/run-reply', 'manager')
-    await detail('What the agent did')
-    expect(screen.queryByRole('region', { name: 'Cost' })).toBeNull()
+    await detail('Step by step')
+    expect(screen.queryByText(/^Cost|budget$|^Model$/)).toBeNull()
     expect(screen.queryByRole('button', { name: /Console|Stop/ })).toBeNull()
     cleanup(); forgetServer()
     open('/operations/cost', 'manager')
-    expect(await screen.findByRole('table', { name: 'Runs' })).toBeTruthy()
+    expect(await screen.findByRole('table', { name: 'Today runs' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Cost and usage' })).toBeNull()
     expect(asked('costs')).toEqual([])
     cleanup(); forgetServer()
@@ -352,7 +394,9 @@ describe('operations', () => {
 
   it('never shows a cost nobody reported as zero', async () => {
     open('/operations/runs/run-label')
-    expect((await detail('Cost')).getAllByText('Not reported')).toHaveLength(3)
+    // The cost, the model and the tokens.
+    expect(await screen.findAllByText('Not reported')).toHaveLength(3)
+    expect(screen.queryByText('$0')).toBeNull()
   })
 
   it('groups jobs by their sub-system, their next run or their agent', async () => {
@@ -489,11 +533,11 @@ describe('operations', () => {
 
   it('keeps what loaded when the server goes away, and says so', async () => {
     open('/operations')
-    await rows('Runs')
+    await rows('Today runs')
     server.fail('offline')
     window.dispatchEvent(new Event('online'))
     expect((await screen.findByText(/can’t reach your company’s server/)).textContent).toContain('may be out of date')
-    expect(await rows('Runs')).toHaveLength(5)
+    expect(await rows('Today runs')).toHaveLength(3)
   })
 })
 

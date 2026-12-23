@@ -11,7 +11,7 @@ import Card from '../ui/Card'
 import Pill from '../ui/Pill'
 import { ago, clockDay } from '../utils/clock'
 import { isOver, startsWhen } from '../utils/runWords'
-import { RunTable } from './Runs'
+import RunTable from './RunTable'
 import './Operations.css'
 
 const SOON = 15_000

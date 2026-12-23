@@ -30,7 +30,7 @@ export function inWords(id: string): string {
 }
 
 export const startedBy = ({ kind, id, name }: RunSummary['startedBy']): string =>
-  kind === 'system' ? inWords(id ?? 'atlas') : name ?? (kind === 'person' ? 'Someone' : 'An agent')
+  kind === 'system' ? (id === 'schedule' ? 'A schedule' : inWords(id ?? 'atlas')) : name ?? (kind === 'person' ? 'Someone' : 'An agent')
 
 /** “claude-opus-5-6” becomes “Claude Opus 5.6”. */
 export function modelName(id: string): string {

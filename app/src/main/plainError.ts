@@ -3,6 +3,13 @@ export class PlainError extends Error {}
 
 const NO_ACCESS = 'You don’t have access to do this. Ask your admin to give you access.'
 
+/** GitHub's refusal of a change to the settings repo, in words an admin of Atlas can act on. Null when it's about something else. */
+export function settingsRefused(error: unknown, repo: string): PlainError | null {
+  const text = String(error)
+  if (/rate limit/i.test(text) || !/rule violations|protected branch|GH0(06|13)|GitHub (403|404)/i.test(text)) return null
+  return new PlainError(`GitHub didn’t let you change the company’s settings. Your GitHub account needs the Admin role on ${repo}. Someone who has it can give it to you on GitHub.`)
+}
+
 /** What Git, GitHub and the computer say, and what it means for the person. The first match wins. */
 const MEANINGS: [RegExp, string][] = [
   // Codes from the computer come first, because the rest of the text is a file name that could say anything.

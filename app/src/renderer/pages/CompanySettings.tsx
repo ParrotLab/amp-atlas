@@ -81,10 +81,10 @@ export function CompanyPage() {
 
 const CAN: [string, string, string, string][] = [
   ['Read their systems, run playbooks, make drafts', 'Yes', 'Yes', 'Yes'],
-  ['Publish', 'After approval', 'Yes', 'Yes'],
+  ['Publish their own drafts', 'After approval', 'After approval', 'Yes'],
   ['Approve other people’s drafts and agent actions', 'No', 'Yes', 'Yes'],
   ['See metrics, runs and the action log', 'No', 'Yes', 'Yes'],
-  ['See cost, tokens and models', 'No', 'No', 'Yes'],
+  ['See the scorecard, cost, tokens and models', 'No', 'No', 'Yes'],
   ['Start, pause or change a job', 'No', 'As a draft', 'Yes'],
   ['Delete, disconnect, change roles or limits', 'No', 'No', 'Yes'],
 ]
@@ -163,7 +163,7 @@ function PersonDialog({ settings, person, isMe, onClose, onSaved }: PersonDialog
             <label key={s.id}><input type="checkbox" checked={picked.includes(s.id)} onChange={e => setPicked(e.target.checked ? [...picked, s.id] : picked.filter(id => id !== s.id))} /> {s.name}</label>
           ))}
         </fieldset>
-        <p className="add-note">They also need access to these systems and to {settings.repo.split('/')[1]} on GitHub. Atlas doesn’t change that for you.</p>
+        <p className="add-note">On GitHub, they also need {role === 'admin' ? 'Admin' : 'Read'} on {settings.repo.split('/')[1]} and Write on each of these systems. Atlas doesn’t change that for you. If GitHub sends them an invitation, they accept it before they open Atlas.</p>
       </div>
       {error && <p className="add-error" role="alert">{error}</p>}
     </Modal>

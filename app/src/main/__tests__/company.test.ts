@@ -241,6 +241,15 @@ describe('adding a system', () => {
     expect(result.ok && result.membership.systems.find((s) => s.id === 'shop')).toMatchObject({ name: 'Shop: front', repo: SHOP, subSystems: 1, manager: 'Morgan Vale' })
   })
 
+  it('says what the admin needs when GitHub refuses the change', async () => {
+    await makeShop()
+    const { adding, put } = await asAdmin()
+    await adding.repos()
+    await adding.look(SHOP)
+    put.mockRejectedValue(new Error('GitHub 409 for x: {"message":"Repository rule violations found"}'))
+    await expect(adding.add(wanted)).rejects.toThrow(/needs the Admin role on/)
+  })
+
   it('is only for admins', async () => {
     const { adding } = await asAdmin('larkspur-morgan')
     await expect(adding.repos()).rejects.toThrow('Only an admin can do this.')

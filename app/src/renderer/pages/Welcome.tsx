@@ -89,8 +89,8 @@ export function SignIn({ onConnected }: { onConnected: () => void }) {
 
 const ROLE_NAMES = { user: 'User', manager: 'Manager', admin: 'Admin' }
 const ROLE_NOTES = {
-  user: 'You can read, run playbooks, and suggest changes. A manager publishes them.',
-  manager: 'You can publish your own changes and approve other people’s.',
+  user: 'You can read, run playbooks, and suggest changes. Once someone approves one, you publish it.',
+  manager: 'You can approve and publish other people’s changes. Someone else approves yours.',
   admin: 'You can publish, approve, and change your company’s settings.',
 }
 
@@ -189,7 +189,7 @@ export function GetSystems({ membership, progress, onRetry, onOpen }: GetSystems
 function NoCompany({ login, onCheck }: { login: string; onCheck: () => Promise<void> }) {
   const [copied, setCopied] = useState(false)
   const [checking, setChecking] = useState(false)
-  const message = `Hi! Please add me to Atlas. My GitHub username is ${login}.`
+  const message = `Hi! Please add me to Atlas, and give me access to our company settings and my systems on GitHub. My GitHub username is ${login}.`
   const copy = async () => { await navigator.clipboard.writeText(message); setCopied(true) }
   const check = async () => { setChecking(true); await onCheck(); setChecking(false) }
   return (
@@ -197,9 +197,13 @@ function NoCompany({ login, onCheck }: { login: string; onCheck: () => Promise<v
       <section className="welcome-card">
         <div className="welcome-company">
           <span className="welcome-company-mark quiet" aria-hidden="true"><ShieldIcon size={22} /></span>
-          <span><b>Send this to your admin</b><small>They add your username to the company’s settings. It takes one step.</small></span>
+          <span><b>Send this to your admin</b><small>They add you in Atlas, and give your account access on GitHub.</small></span>
         </div>
         <div className="welcome-message"><span>{message}</span><Button variant="outline" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy message'}</Button></div>
+      </section>
+      <section className="welcome-card">
+        <b>Already added?</b>
+        <p>Look for an email from GitHub that invites you, and accept it. Atlas can’t find your company until you do.</p>
       </section>
       <section className="welcome-card">
         <b>Signed in with the wrong account?</b>

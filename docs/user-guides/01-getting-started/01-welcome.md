@@ -25,7 +25,7 @@ Everything in AMP Atlas is safe by default, because of one simple cycle.
   copy. You can edit freely, save as you go, and try things out. The Live Version is
   never touched while you work.
 - When your Draft is ready, you **submit it for review**. A teammate reads your changes
-  and either approves them or asks for tweaks.
+  and either approves them or asks for changes.
 - Once approved, you **Publish** — and your Draft becomes the new Live Version for
   everyone.
 
@@ -63,11 +63,13 @@ machinery. AMP Atlas handles all of that quietly underneath.
 
 - **Organize your team's knowledge** into Systems — one per part of your business
   (Learning, Delivery, Marketing, and so on).
+- **See how it all fits together** on the Company map.
 - **Write and edit documents** in a clean, friendly editor.
-- **Cowork with Claude** on new projects, then review and refine the results.
+- **Ask Claude** how something works, or have it write a first version for you to refine.
 - **Submit your work for review** and **review your teammates' work** — the way your
   team keeps quality high.
 - **Run several pieces of work at once** without them colliding.
+- **Follow what AI agents do**, and say yes or no before they do something that matters.
 
 ---
 
@@ -84,6 +86,8 @@ knowing on day one:
 | **Draft** | Your private working copy where you make changes safely. |
 | **Publish** | Sending an approved Draft to become the new Live Version. |
 | **Review** | A teammate checking your Draft before it's published. |
+| **Agent** | An AI helper that runs some of your playbooks. |
+| **Inbox** | Everything that's waiting on you, from people and agents. |
 
 There's a fuller [glossary](../02-core-concepts/03-glossary.md) when you want it — but these
 will carry you a long way.
@@ -92,16 +96,16 @@ will carry you a long way.
 
 ## Where to go next
 
-You're ready to start. Here's the path we'd recommend:
+1. **[Get Atlas on your computer](./02-l3-early-access.md)**
+2. **[Sign in and join your company](./04-account-and-first-system.md)**
+3. **[A tour of the app](./05-app-tour.md)**
 
-1. **[Set up your account & first System](./04-account-and-first-system.md)** — get into the
-   app and open your first System.
-2. **[A tour of the app](./05-app-tour.md)** — get your bearings.
-3. **[Why we work this way](../02-core-concepts/01-operating-model.md)** — the thinking
-   behind Systems, when you're curious about the *why*.
+Are you an admin?
+
+- **[Set up Atlas for your company](./07-set-up-your-company.md)** if nobody has yet.
+- **[Bring a new teammate into Atlas](./06-onboard-a-teammate.md)** when someone joins.
 
 ---
 
-**You should now understand:** what AMP Atlas is, the **Draft → Review → Publish** cycle
-at the heart of it, and why your team's knowledge stays safe and trustworthy here.
-Next up: getting set up.
+**You should now understand** what Atlas is, and how **Draft → Review → Publish** keeps your team's knowledge safe.
+Next: [Get Atlas on your computer](./02-l3-early-access.md).

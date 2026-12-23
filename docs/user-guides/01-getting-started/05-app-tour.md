@@ -1,127 +1,110 @@
 # A tour of the app
 
-Let's get you oriented. AMP Atlas has just a few main areas, and once you know them,
-you'll always know where you are.
+This page says what each part of Atlas is for. What you see depends on your role, so each part
+says who has it.
 
 ---
 
-## The dashboard — your home base
+## The sidebar
 
-When you open AMP Atlas, you land on the **dashboard**. This is your home screen, laid out
-in two columns:
-
-- **Your systems** (the main column) — one card per System, in the color and icon you
-  chose. Each card shows the System's **status** (like "Up to date," "Not connected," or a
-  count of unpublished changes) and **how many playbooks** it has. Click a card to open that
-  System. There's also an **Add system** tile here for connecting a new one.
-- **Jump back in** (the right rail) — the pieces of work you've got going, so you can pick
-  up where you left off. Each entry points to one of your **Drafts**, with its System and a
-  status badge.
-
-Whenever you want to get back to neutral ground, the dashboard is home.
-
-![The full dashboard: a "Your systems" grid on the left and a "Jump back in" rail on the right](../images/dashboard-full.png)
-*The dashboard: your Systems, plus what you can jump back into.*
+| | What it's for | Who sees it |
+|---|---|---|
+| **Search** (⌘K) | Jump to anything by name | Everyone |
+| **Home** | What needs you, and where you left off | Everyone |
+| **Scorecard** | The company's weekly numbers | Admins |
+| **Company map** | Every System, and how the parts fit together | Everyone |
+| **Inbox** | Everything waiting on you, with a count | Everyone |
+| **Operations** | What AI is doing: runs, jobs and the action log | Managers and admins |
+| **People & agents** | Who runs what, and the agents that help | Everyone |
+| **Work** | Drafts, reviews and projects | Everyone |
+| **Systems** | A link to each of your Systems | Everyone |
+| **Settings** | Your account, and the company's settings for admins | Everyone |
 
 ---
 
-## The sidebar — moving around
+## Home
 
-The **sidebar** runs down the side of the app and is always there. It contains:
+Home starts with **Needs you**, the first few things from your Inbox.
 
-- **Dashboard** — back to your home base.
-- **Inbox** — reviews and actions waiting on you (more below). It shows a count when there's
-  something for you.
-- **Each of your Systems**, listed individually — click one to jump straight into it.
-- **Settings** — manage your Systems and your account (and where you'd add a new System or
-  reconnect).
+- **Users** also see their Drafts, their playbooks and their Systems.
+- **Managers and admins** also see what they run, their Drafts, the company map and their agents.
+  Admins get the scorecard at the top.
 
-At the bottom, you'll see your own name and avatar.
-
-![The sidebar: Dashboard, Inbox, a link per System, and Settings](../images/sidebar.png)
-*The sidebar is always there for moving between areas.*
-
-> _Adding a System isn't a sidebar item — you do it from the **Add system** tile on the
-> dashboard, or from **Settings**. See [Set up your first System](./04-account-and-first-system.md)._
+**+ New draft** starts a change from here. **Ask Claude** answers questions about your company. See
+[Ask Claude](../03-everyday-workflows/09-ask-claude.md).
 
 ---
 
-## Inside a System — the file tree and editor
+## Inbox
 
-When you open a System, you'll see its contents laid out as a **file tree** — the folders
-and documents that make up that System, organized in the [standard shape](../02-core-concepts/02-folder-structure.md).
+The Inbox has everything waiting on you, from people and from agents. **Needs me** is your to-do
+list, **FYI** is only for reading, and **Done** is what's finished.
 
-- Click any document to open it in the **editor**, where you read and write.
-- Right-click in the tree to create new files and folders, or use the **+** on a folder to
-  start a new playbook, project, or sub-system from a template.
+| Type | What to do |
+|---|---|
+| **Review draft** | Read a teammate's Draft, or publish your own once it's approved |
+| **Approve action** | Say yes or no before an agent does something, such as sending an email |
+| **Question** | Answer something an agent can't decide by itself |
+| **Yours to do** | Do a step only a person can do, then mark it done |
+| **Agent issue** | See what went wrong, and run it again or close it |
+| **FYI** | Read it. Nothing else is needed |
 
-The editor is a clean, friendly writing space — no code, no clutter. There's more on it in
+Press **j** and **k** to move through the list. Press **e** to mark something done, if it doesn't
+need a decision.
+
+Reviewing is covered in [Reviewing someone else's work](../03-everyday-workflows/04-review-someones-work.md),
+and agents in [Agents, jobs and runs](../03-everyday-workflows/07-agents-jobs-and-runs.md).
+
+---
+
+## Inside a System
+
+Click a System in the sidebar to open it.
+
+- **The file list** is on the left, with sections such as Playbooks, Agents, Reference and Work.
+  The **Arrange files** button changes how it's grouped, only for you.
+- **The Map and Overview tabs** are always there. **Map** shows how the System fits together.
+  **Overview** shows its sub-systems, what's waiting on a person, Drafts and projects, agents, and a
+  health check. Managers and admins see its numbers too.
+- **The editor** opens when you click a file. See
+  [Editing basics](../03-everyday-workflows/01-editing-basics.md).
+
+### The status bar
+
+The bar at the bottom says which version you're looking at.
+
+- **Live Version** is what everyone shares. It's **Read only**. **Refresh** gets the latest.
+- **Draft: (name)** is your own private copy. Here you can **Save**, **Work with Claude**, and submit
+  it for review.
+
+Click the name of the version to switch, or to start a new Draft.
+
+---
+
+## Work
+
+**Work** is a board with every Draft and where it is: Draft, In review, Ready to publish, Stalled, or
+Published this week. Projects are listed below it. See
+[Drafts and projects](../02-core-concepts/04-drafts-and-projects.md).
+
+---
+
+## Settings
+
+Everyone has three pages:
+
+- **Account:** your sign-in, updates, and **Report a problem**.
+- **Systems:** the Systems on this computer.
+- **Editor:** text size and how files are listed.
+
+Admins have four more:
+
+- **Company:** what every person and agent should know, and where it's kept.
+- **People & roles:** who's in Atlas and what they can do.
+- **Agents & automations:** the agents, and the tools they can use.
+- **Guardrails:** what agents may spend, send and change, and the button that stops them all.
+
+---
+
+**You should now know** where to look for something, and what's waiting on you. Next:
 [Editing basics](../03-everyday-workflows/01-editing-basics.md).
-
-![A System open with the file tree on the left and the editor on the right](../images/system-tree-editor.png)
-*Inside a System: the file tree and the editor.*
-
-### Two handy shortcuts
-
-- **Quick file search (⌘K or ⌘P).** Press it anywhere in a System to pop open a search box
-  and jump to any file by name — faster than hunting through the tree.
-- **The "/" menu.** While editing, type **`/`** on a new line to insert things like
-  headings, lists, checklists, quotes, tables, and dividers, without any formatting know-how.
-
-![The ⌘K file-search palette listing files by name](../images/command-palette.png)
-*⌘K (or ⌘P) jumps you to any file by name.*
-
-![The "/" block menu open in the editor](../images/slash-menu.png)
-*Typing "/" inserts headings, lists, tables, and more.*
-
----
-
-## The Inbox — what needs your attention
-
-The **Inbox** is your action list, organized into a few tabs so you always know what's on
-you:
-
-- **Needs your review** — Drafts a teammate has asked *you* to look over.
-- **Ready to publish** — your own Drafts that have been approved and are ready for you to
-  make official.
-- **Your drafts** — your Drafts that are in review or waiting on your changes.
-
-Each item has a clear next action. Reviewing is covered in
-[Reviewing someone else's work](../03-everyday-workflows/04-review-someones-work.md); publishing
-in [Submitting your work for review](../03-everyday-workflows/03-submit-for-review.md).
-
-![The Inbox with its three tabs: Needs your review, Ready to publish, Your drafts](../images/inbox-tabs.png)
-*The Inbox groups your actions into three tabs.*
-
----
-
-## The status bar — where you are right now
-
-At the bottom of a System's editor, a **status bar** keeps you oriented while you work. It
-shows:
-
-- **Which version you're in** — a switcher reading either **Live Version** (with a green dot
-  and a **Read only** pill) or **Draft: {name}** (with a violet dot). Click it to switch
-  between Drafts, create a new Draft, or bring in existing work.
-- **On a Draft:** whether you have unsaved edits ("N unsaved edits" vs "all changes saved"),
-  plus a **Save** button (which can also **Submit for review** or **Discard**).
-- **On the Live Version:** when it was last updated, plus a **Refresh** button to pull in the
-  latest.
-
-![The version switcher in the status bar showing "Live Version · Read only" and a Draft](../images/status-bar-switcher.png)
-*The status bar's version switcher tells you where you are.*
-
-It's a quick glance to answer "where am I, and is everything current?" — no need to go
-digging.
-
-> **A note on the Live Version:** when you're viewing a System's Live Version, the editor is
-> **read-only** — you can look but not change it (you'll see the "Read only" pill). That's by
-> design: the Live Version is official, so edits always happen in a Draft. To make changes,
-> switch to or create a Draft from the status bar (see
-> [Editing basics](../03-everyday-workflows/01-editing-basics.md)).
-
----
-
-**You should now recognize** the dashboard, the sidebar, a System's file tree and editor,
-the quick-search and "/" shortcuts, the Inbox tabs, and the status bar — enough to find your
-way around without getting lost. Next: [Editing basics](../03-everyday-workflows/01-editing-basics.md).

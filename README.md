@@ -42,15 +42,19 @@ npm install
 npm run dev      # launches Atlas
 ```
 
-To update later, `git pull` and run `npm run dev` again. For a step-by-step walkthrough plus first-System setup, see the [getting-started guide](docs/user-guides/01-getting-started/02-l3-early-access.md).
+To update later, `git pull` and run `npm run dev` again. For a step-by-step walkthrough, see [Get Atlas on your computer](docs/user-guides/01-getting-started/02-l3-early-access.md).
+
+Atlas opens a company, which is a private GitHub repo with its settings. If you don't have one yet, follow [Set up Atlas for your company](docs/user-guides/01-getting-started/07-set-up-your-company.md).
 
 ## How it works
 
 Atlas is a thin, friendly layer over real git:
 
-- Each **System** is one of your GitHub repos, on your machine.
+- Your company's people, roles and settings live in a private GitHub repo named `company_system`.
+- Each **System** is one of your GitHub repos, copied to your machine.
 - You write in a clean Markdown editor with a frontmatter properties drawer.
-- **Save** commits, **Publish** opens a pull request, **Review** shows the diffs and approvals.
+- **Save** commits, **Submit for review** opens a pull request, and **Publish** merges it.
+- Agents, jobs, the scorecard and Ask Claude need a server of your own. Its code isn't part of this repo.
 - Everything stays versioned and traceable in GitHub — Atlas just hides the plumbing.
 
 Sign-in is GitHub OAuth (device flow) — no `gh` CLI and no manual tokens.
@@ -60,6 +64,8 @@ Sign-in is GitHub OAuth (device flow) — no `gh` CLI and no manual tokens.
 User guides live in **[`docs/user-guides/`](docs/user-guides/README.md)**:
 
 - [Getting started](docs/user-guides/01-getting-started/01-welcome.md)
+- [Set up Atlas for your company](docs/user-guides/01-getting-started/07-set-up-your-company.md)
+- [Bring a new teammate into Atlas](docs/user-guides/01-getting-started/06-onboard-a-teammate.md)
 - [Core concepts](docs/user-guides/02-core-concepts/01-operating-model.md)
 - [Everyday workflows](docs/user-guides/03-everyday-workflows/01-editing-basics.md)
 - [Reference & troubleshooting](docs/user-guides/04-reference/02-troubleshooting-faq.md)

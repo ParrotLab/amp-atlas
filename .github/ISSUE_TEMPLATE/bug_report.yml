@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for reporting a bug. Before filing, it's worth a quick look at the
-        [Troubleshooting & FAQ](../blob/main/docs/user-guides/04-reference/troubleshooting-faq.md) —
+        [Troubleshooting & FAQ](../blob/main/docs/user-guides/04-reference/02-troubleshooting-faq.md) —
         some common hiccups (restart, stale locks, sign-in) have self-serve fixes there.
   - type: textarea
     id: what-happened

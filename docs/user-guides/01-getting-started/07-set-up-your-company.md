@@ -1,7 +1,10 @@
 # Set up Atlas for your company
 
-Do this once, if nobody at your company uses Atlas yet. It's also for you if you're working on your
-own, as many L3 students do. In that case your company has one person in it.
+Do this once, if nobody at your company uses Atlas yet. It also works if you're on your own. In
+that case your company has one person in it.
+
+**L3 Mastery students don't need this.** They use
+[Atlas v1](./02-l3-early-access.md#if-youre-an-l3-student) for now.
 
 **If your company already uses Atlas, you don't need this.**
 [Sign in and join your company](./04-account-and-first-system.md) instead.

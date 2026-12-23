@@ -46,6 +46,8 @@ To update later, `git pull` and run `npm run dev` again. For a step-by-step walk
 
 Atlas opens a company, which is a private GitHub repo with its settings. If you don't have one yet, follow [Set up Atlas for your company](docs/user-guides/01-getting-started/07-set-up-your-company.md).
 
+**L3 Mastery students** use Atlas v1. Follow [the steps for students](docs/user-guides/01-getting-started/02-l3-early-access.md#if-youre-an-l3-student) instead.
+
 ## How it works
 
 Atlas is a thin, friendly layer over real git:

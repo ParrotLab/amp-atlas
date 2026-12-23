@@ -5,6 +5,7 @@ How to use Atlas, for people who aren't engineers.
 | You are | Start here |
 |---|---|
 | New to a company that uses Atlas | [Get Atlas on your computer](./01-getting-started/02-l3-early-access.md), then [Sign in and join your company](./01-getting-started/04-account-and-first-system.md) |
+| An L3 Mastery student | [If you're an L3 student](./01-getting-started/02-l3-early-access.md#if-youre-an-l3-student). You use Atlas v1, which has its own guides. |
 | An admin adding a teammate | [Bring a new teammate into Atlas](./01-getting-started/06-onboard-a-teammate.md) |
 | Setting up Atlas for the first time | [Set up Atlas for your company](./01-getting-started/07-set-up-your-company.md) |
 | Stuck | [Troubleshooting and FAQ](./04-reference/02-troubleshooting-faq.md) |

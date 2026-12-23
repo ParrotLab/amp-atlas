@@ -31,8 +31,8 @@ function NewJobDialog({ systems, people, needsProject, onClose }: { needsProject
   const [projects, setProjects] = useState<Project[]>([])
   const [working, setWorking] = useState(false)
   const [typed, setJob] = useState<NewJob>({
-    name: '', agent: '', playbooks: [], starts: 'person', time: '09:00', weekday: '1', app: '',
-    owner: '', project: '', budget: '', retries: '1',
+    name: '', description: '', agent: '', playbooks: [], starts: 'person', time: '09:00', weekday: '1', app: '',
+    owner: '', project: '', budget: '', minutes: '', hourly: '', retries: '1',
   })
   // It's theirs until they choose someone else.
   const job = { ...typed, owner: typed.owner || (people.find(p => p.login.toLowerCase() === me)?.login ?? '') }
@@ -80,6 +80,7 @@ function NewJobDialog({ systems, people, needsProject, onClose }: { needsProject
     >
       <div className="new-item">
         <Field label="Name" wide><Input autoFocus aria-label="Name" maxLength={60} placeholder="For example: Answer order questions" value={job.name} onChange={e => set({ name: e.target.value })} /></Field>
+        <Field label="What it does" wide><Input aria-label="What it does" placeholder="For example: Answers questions about orders and drafts the replies." value={job.description} onChange={e => set({ description: e.target.value })} /></Field>
         {systems.length > 1 && (
           <Field label="System">
             <Select required label="System" value={systemId} options={systems.map(s => s.id)} labels={Object.fromEntries(systems.map(s => [s.id, s.name]))} onChange={id => { setSystemId(id); set({ agent: '', playbooks: [], project: '' }) }} />
@@ -114,6 +115,8 @@ function NewJobDialog({ systems, people, needsProject, onClose }: { needsProject
           <Select label="Project" placeholder={needsProject ? 'Choose one' : 'None'} value={job.project} options={projects.map(p => p.path)} labels={Object.fromEntries(projects.map(p => [p.path, p.name]))} onChange={project => set({ project })} />
         </Field>
         <Field label="Most it can spend a run, in dollars" hint="Left empty, it gets the company’s usual budget."><Input type="number" min="0" step="0.5" aria-label="Most it can spend a run" value={job.budget} onChange={e => set({ budget: e.target.value })} /></Field>
+        <Field label="Minutes a run saves" hint="How long a person would take to do the same work."><Input type="number" min="0" step="5" aria-label="Minutes a run saves" value={job.minutes} onChange={e => set({ minutes: e.target.value })} /></Field>
+        <Field label="Cost of that person an hour, in dollars" hint="Used to work out what the saved time is worth."><Input type="number" min="0" step="5" aria-label="Cost of that person an hour" value={job.hourly} onChange={e => set({ hourly: e.target.value })} /></Field>
         <Field label="If it fails"><Select required label="If it fails" value={job.retries} options={['0', '1', '2', '3', '4', '5']} labels={{ 0: 'Don’t try again', 1: 'Try once more', 2: 'Try 2 more times', 3: 'Try 3 more times', 4: 'Try 4 more times', 5: 'Try 5 more times' }} onChange={retries => set({ retries })} /></Field>
       </div>
     </Modal>

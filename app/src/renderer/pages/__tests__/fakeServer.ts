@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import type { Answer, AskServer, InboxQuery, NoAnswer, RunQuery, ServerCalls, ToolCallQuery } from '../../../shared/api/calls'
 import type { StopState } from '../../../shared/api/ask'
 import type {
-  Agent, Costs, DecideRequest, InboxDetails, InboxItemDetail, InboxType, Job, Page, PersonRef, Role, Run, RunEvent, RunSummary, ToolCall, Usage,
+  Agent, Costs, DecideRequest, InboxDetails, InboxItemDetail, InboxType, Job, Page, PersonRef, Role, Run, RunEvent, RunSummary, Savings, ToolCall, Usage,
 } from '../../../shared/api/types'
 
 /** A made-up company server for Larkspur Bakery. It keeps what's decided, paused and started, like the real one. */
@@ -78,10 +78,10 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
       { status: 'done', closedAt: minutesAgo(2800), decision: { action: 'approve', text: null, by: riley, at: minutesAgo(2850) }, result: 'Sent to 24 people.' }),
   ]
   const job = (id: string, name: string, more: Partial<Job>): Job => ({
-    system: 'orders', id, name, path: `jobs/${id}.yaml`, agent: 'care-agent', playbooks: ['customer-care__reply-playbook'], trigger: { manual: true }, owner: morgan, project: null, retries: 0, problem: null, paused: null, lastRun: null, nextAt: null, budgetUsd: 5, ...more,
+    system: 'orders', id, name, description: null, humanMinutesSaved: null, humanHourlyUsd: null, path: `jobs/${id}.yaml`, agent: 'care-agent', playbooks: ['customer-care__reply-playbook'], trigger: { manual: true }, owner: morgan, project: null, retries: 0, problem: null, paused: null, lastRun: null, nextAt: null, budgetUsd: 5, ...more,
   })
   const jobs: Job[] = [
-    job('answer', 'Answer customers', { trigger: { event: 'helpdesk' }, retries: 1, lastRun: runs[0] }),
+    job('answer', 'Answer customers', { description: 'Drafts a reply to each question.', humanMinutesSaved: 15, humanHourlyUsd: 40, trigger: { event: 'helpdesk' }, retries: 1, lastRun: runs[0] }),
     job('count', 'Daily count', { agent: 'desk-agent', playbooks: ['order-desk__daily-count-playbook'], trigger: { schedule: '0 7 * * 1-5', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }, owner: riley, budgetUsd: null, lastRun: runs[2] }),
     job('tidy', 'Tidy the order book', { agent: 'desk-agent', playbooks: ['order-desk__tidy-playbook'], problem: 'There’s no playbook called “order-desk__tidy-playbook”.' }),
   ]
@@ -128,6 +128,13 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
     runEvents: (id, after) => (events[id] ?? []).filter(e => e.position > after),
     cancelRun: id => Object.assign(find(runs.find(r => r.id === id)), { status: 'cancelled', endedAt: minutesAgo(0) }),
     toolCalls: (q: ToolCallQuery) => page(calls.filter(c => (!q.effect || (q.effect === 'not-read' ? c.effect !== 'read' : c.effect === q.effect)) && (!q.tool || c.tool === q.tool)), q),
+    savings: ({ from, to }): Savings => ({
+      from, to, runs: 148, hours: 29.5, humanUsd: 1180, aiUsd: 76.4, runsWithoutEstimate: 30, runsWithoutCost: 0,
+      rows: [
+        { system: 'orders', job: 'answer', name: 'Answer customers', runs: 118, minutesPerRun: 15, hourlyUsd: 40, hours: 29.5, humanUsd: 1180, aiUsd: 52.1, runsWithoutCost: 0 },
+        { system: 'orders', job: 'count', name: 'Daily count', runs: 30, minutesPerRun: null, hourlyUsd: null, hours: null, humanUsd: null, aiUsd: 24.3, runsWithoutCost: 0 },
+      ],
+    }),
     costs: ({ by, from, to }): Costs => ({
       from, to, totalUsd: 86.4, runsWithoutCost: 12, monthToDateUsd: 61.25, monthlyLimitUsd: 250,
       rows: ({

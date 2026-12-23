@@ -5,6 +5,7 @@ export type Starts = 'person' | 'daily' | 'weekdays' | 'weekly' | 'app'
 
 export interface NewJob {
   name: string
+  description: string
   /** Empty when Atlas runs the playbooks itself, without one of the system's agents. */
   agent: string
   playbooks: string[]
@@ -18,6 +19,10 @@ export interface NewJob {
   owner: string
   project: string
   budget: string
+  /** How long a person would take to do one run, in minutes. */
+  minutes: string
+  /** What an hour of that person costs, in dollars. */
+  hourly: string
   retries: string
 }
 
@@ -32,6 +37,8 @@ export function missingFrom(job: NewJob, needsProject = false): string | null {
   if (!job.owner) return 'Choose who owns it.'
   if (needsProject && !job.project) return 'Choose the project it’s for.'
   if (job.budget && !(Number(job.budget) > 0)) return 'The budget should be more than 0.'
+  if (job.minutes && !(Number(job.minutes) >= 0)) return 'The minutes can’t be less than 0.'
+  if (job.hourly && !(Number(job.hourly) >= 0)) return 'The cost of an hour can’t be less than 0.'
   return null
 }
 
@@ -47,12 +54,15 @@ function trigger(job: NewJob, timeZone: string): object {
 export function jobFile(job: NewJob, timeZone: string): string {
   return yaml.dump({
     name: job.name.trim(),
+    ...(job.description.trim() && { description: job.description.trim() }),
     ...(job.agent && { agent: job.agent }),
     playbooks: job.playbooks,
     trigger: trigger(job, timeZone),
     owner: job.owner,
     ...(job.project && { project: job.project }),
     ...(job.budget && { budget_usd: Number(job.budget) }),
+    ...(job.minutes && { human_minutes_saved: Number(job.minutes) }),
+    ...(job.hourly && { human_hourly_cost_usd: Number(job.hourly) }),
     ...(Number(job.retries) > 0 && { retries: Number(job.retries) }),
   }, { lineWidth: -1 })
 }

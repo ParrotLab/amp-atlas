@@ -117,6 +117,8 @@ export interface Job {
   system: string
   id: string
   name: string
+  /** What it does. Null when its file doesn't say. */
+  description: string | null
   path: string
   agent: string
   playbooks: string[]
@@ -124,6 +126,8 @@ export interface Job {
   owner: PersonRef
   project: string | null
   retries: number
+  /** How long a person would take to do what one run does. Null when its file doesn't say. */
+  humanMinutesSaved: number | null
   /** Why this job can't run as it's written. */
   problem: string | null
   /** When its schedule starts it next. Null without a schedule, and while it can't start. */
@@ -132,6 +136,8 @@ export interface Job {
   lastRun: RunSummary | null
   /** Admins only. */
   budgetUsd?: number | null
+  /** Admins only. What an hour of that person costs. */
+  humanHourlyUsd?: number | null
 }
 
 // Runs ---------------------------------------------------------------------------------------
@@ -355,6 +361,30 @@ export interface Costs {
    * With by=started-by the key starts with its kind, such as "person:riley".
    */
   rows: { key: string; name: string; runs: number; costUsd: number; inputTokens: number; outputTokens: number }[]
+}
+
+/**
+ * Admins only. GET /v1/savings?from=&to=&system= What jobs saved, worked out from their runs with what each job's
+ * file says now. Runs without a job aren't in it.
+ */
+export interface Savings {
+  from: string
+  to: string
+  /** Finished runs, the only ones that save time. */
+  runs: number
+  hours: number
+  /** What those hours would have cost. */
+  humanUsd: number
+  /** What the same jobs cost in AI, with the runs that didn't finish. */
+  aiUsd: number
+  /** Finished runs that aren't in `humanUsd`, because their job doesn't say the minutes, the hourly cost or both. */
+  runsWithoutEstimate: number
+  runsWithoutCost: number
+  /** Most hours first. The estimates and what follows from them are null when the job's file doesn't say. */
+  rows: {
+    system: string; job: string; name: string; runs: number; minutesPerRun: number | null; hourlyUsd: number | null
+    hours: number | null; humanUsd: number | null; aiUsd: number; runsWithoutCost: number
+  }[]
 }
 
 // Metrics ------------------------------------------------------------------------------------

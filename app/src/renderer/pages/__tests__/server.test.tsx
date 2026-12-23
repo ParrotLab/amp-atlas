@@ -341,6 +341,9 @@ describe('operations', () => {
     open('/operations/jobs', 'manager')
     await userEvent.click(await screen.findByRole('button', { name: '+ New job' }))
     await userEvent.type(screen.getByLabelText('Name'), 'Morning replies')
+    await userEvent.type(screen.getByLabelText('What it does'), 'Answers the night’s questions.')
+    await userEvent.type(screen.getByLabelText('Minutes a run saves'), '45')
+    await userEvent.type(screen.getByLabelText('Cost of that person an hour'), '30')
     const choose = async (what: RegExp, option: string) => { await userEvent.click(screen.getByRole('button', { name: what })); await userEvent.click(await screen.findByRole('option', { name: option })) }
     await choose(/^Agent/, 'Care agent')
     await userEvent.click(screen.getByRole('checkbox', { name: /Reply/ }))
@@ -349,7 +352,7 @@ describe('operations', () => {
     await waitFor(() => expect(where()).toBe('/system/demo'))
     const file = world.branches['draft/add-morning-replies']['jobs/morning-replies.yaml']
     expect(yaml.load(file)).toEqual({
-      name: 'Morning replies', agent: 'care-agent', playbooks: ['customer-care__reply-playbook'], owner: PEOPLE.morgan.login, retries: 1,
+      name: 'Morning replies', description: 'Answers the night’s questions.', human_minutes_saved: 45, human_hourly_cost_usd: 30, agent: 'care-agent', playbooks: ['customer-care__reply-playbook'], owner: PEOPLE.morgan.login, retries: 1,
       trigger: { schedule: '0 9 * * 1-5', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     })
     expect(world.branches.main['jobs/morning-replies.yaml']).toBeUndefined()
@@ -390,6 +393,22 @@ describe('operations', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Model' }))
     expect(await screen.findByText('Claude Opus 5.6')).toBeTruthy()
     expect((await detail('Started by')).getByText('Helpdesk')).toBeTruthy()
+  })
+
+  it('shows the time jobs saved, and which ones don’t say yet', async () => {
+    open('/operations/cost')
+    const table = within(await screen.findByRole('table', { name: 'Time saved by jobs' }))
+    const [, answer, count] = table.getAllByRole('row').map(r => r.textContent)
+    expect(answer).toMatch(/Answer customers.*118.*15 min.*29\.5.*\$1,180.*at \$40 an hour.*\$52\.10/)
+    expect(count).toMatch(/Daily count.*30.*Not set/)
+    expect(screen.getByText(/30 runs can’t be counted/)).toBeTruthy()
+  })
+
+  it('shows costs from a server that doesn’t know about time saved yet', async () => {
+    server.does.savings = () => { throw new Error('There’s nothing here.') }
+    open('/operations/cost')
+    expect(await screen.findByText('$86.40')).toBeTruthy()
+    expect(screen.queryByText('Time saved by jobs')).toBeNull()
   })
 
   it('keeps what loaded when the server goes away, and says so', async () => {

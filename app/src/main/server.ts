@@ -24,6 +24,7 @@ const REQUESTS: { [K in keyof ServerCalls]: (...args: Parameters<ServerCalls[K]>
   cancelRun: (id) => ({ method: 'POST', path: `/v1/runs/${part(id)}/cancel` }),
   toolCalls: (query) => ({ path: '/v1/tool-calls', query }),
   log: (query) => ({ path: '/v1/log', query }),
+  savings: (query) => ({ path: '/v1/savings', query }),
   costs: (query) => ({ path: '/v1/costs', query }),
   metrics: (system, query) => ({ path: `/v1/metrics/${part(system)}`, query }),
   stop: () => ({ path: '/v1/stop' }),

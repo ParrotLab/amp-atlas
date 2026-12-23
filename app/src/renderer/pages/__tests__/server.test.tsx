@@ -405,9 +405,11 @@ describe('operations', () => {
   })
 
   it('shows costs from a server that doesn’t know about time saved yet', async () => {
+    open('/operations')
     server.does.savings = () => { throw new Error('There’s nothing here.') }
-    open('/operations/cost')
+    await userEvent.click(await screen.findByRole('link', { name: 'Cost and usage' }))
     expect(await screen.findByText('$86.40')).toBeTruthy()
+    await waitFor(() => expect(asked('savings')).toHaveLength(1))
     expect(screen.queryByText('Time saved by jobs')).toBeNull()
   })
 

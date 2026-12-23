@@ -413,7 +413,8 @@ export interface SystemMetrics {
 
 // Scorecard ----------------------------------------------------------------------------------
 
-/** Admins only. GET /v1/scorecard?quarter= The newest quarter with a finished week, unless one is named. */
+/** Admins only. GET /v1/scorecard?quarter= The newest quarter with a finished week, unless one is named.
+ *  POST /v1/scorecard/check reads every number again in the background, and answers with the newest quarter. */
 export interface Scorecard {
   quarter: { name: string; from: string; to: string }
   /** Every quarter that can be asked for, newest first. */
@@ -421,6 +422,8 @@ export interface Scorecard {
   /** All of the quarter's weeks, Monday to Sunday, also the ones that haven't happened. */
   weeks: { from: string; to: string }[]
   finishedWeeks: number
+  /** The numbers are being read again because someone asked. */
+  checking: boolean
   /** The north star first. */
   metrics: ScorecardMetric[]
 }

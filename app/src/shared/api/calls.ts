@@ -37,6 +37,8 @@ export interface ServerCalls {
   metrics: (system: string, query: { since?: string; metric?: string }) => SystemMetrics
   /** The newest quarter, unless one is named. */
   scorecard: (query: { quarter?: string }) => Scorecard
+  /** Read every number on it again. The server does it in the background. */
+  checkScorecard: () => Scorecard
   stop: () => StopState
   /** Stop every agent, or let them work again. */
   stopAll: (stopped: boolean) => StopState

@@ -50,6 +50,7 @@ const metric = (id: string, name: string, finished: (number | null)[], more: Par
 /** Four weeks into the bakery's first quarter. */
 export const SCORECARD: Scorecard = {
   quarter: { name: 'Q1 2026', from: WEEKS[0].from, to: WEEKS[12].to }, quarters: ['Q1 2026', 'Q4 2025'], weeks: WEEKS, finishedWeeks: 4,
+  checking: false,
   metrics: [
     metric('classes', 'Baking classes sold', [2100, 1800, 2600, 3200], { northStar: true, goal: 52_000, state: 'off', how: 'Each class at its full price, on the day it’s booked.' }),
     metric('students', 'New students', [9, 7, 11, 14], { unit: 'number' }),
@@ -161,6 +162,7 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
       ],
     }),
     scorecard: ({ quarter }) => ({ ...SCORECARD, quarter: { ...SCORECARD.quarter, name: quarter ?? SCORECARD.quarter.name } }),
+    checkScorecard: () => ({ ...SCORECARD, checking: true }),
     costs: ({ by, from, to }): Costs => ({
       from, to, totalUsd: 86.4, runsWithoutCost: 12, monthToDateUsd: 61.25, monthlyLimitUsd: 250,
       rows: ({

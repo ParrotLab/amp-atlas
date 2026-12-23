@@ -6,18 +6,22 @@ import { useToast } from '../components/Toast'
 import type { OpenSystem } from '../hooks/useEverySystem'
 import Markdown from '../ui/Markdown'
 import { logCrumb } from '../utils/breadcrumb'
-import { fileLink, mapLink, subSystemLink } from '../utils/links'
+import { fileLink, mapLink, subSystemLink, systemLink } from '../utils/links'
 import { amount } from '../utils/metrics'
 import { count } from '../utils/when'
 import { makeDraft } from './makeDraft'
+
+const PAGES: Record<Extract<ChatSource, { kind: 'page' }>['page'], string> = { scorecard: '/scorecard', costs: '/operations/cost', 'action-log': '/operations/log' }
 
 /** Where a source opens, or null when it's in a system this person doesn't have on this computer. */
 function linkTo(source: ChatSource, systems: OpenSystem[]): string | null {
   if (source.kind === 'run') return `/operations/runs/${encodeURIComponent(source.run)}`
   if (source.kind === 'inbox') return `/inbox/${encodeURIComponent(source.item)}`
+  if (source.kind === 'page') return PAGES[source.page] ?? null
   const system = systems.find(s => s.companyId === source.system)
   if (!system) return null
   if (source.kind === 'file') return fileLink(system.id, source.path)
+  if (source.kind === 'system') return systemLink(system.id)
   const subSystem = system.metrics?.kpis.find(k => k.metric === source.metric)?.subSystem
   return subSystem ? subSystemLink(system.id, subSystem, 'metrics') : mapLink(system.id)
 }

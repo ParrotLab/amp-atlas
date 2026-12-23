@@ -25,6 +25,8 @@ export type ChatSource =
   | { kind: 'metric'; system: string; metric: string; name: string; measuredAt: string }
   | { kind: 'run'; run: string; name: string }
   | { kind: 'inbox'; item: string; name: string }
+  | { kind: 'system'; system: string; name: string }
+  | { kind: 'page'; page: 'scorecard' | 'costs' | 'action-log'; name: string }
 
 /** Numbers that are easier to compare as bars. */
 export interface ChatBars {

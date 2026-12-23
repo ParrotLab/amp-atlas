@@ -79,6 +79,18 @@ describe('Ask Claude', () => {
     expect(sources.getByText('3 · Another system')).toBeTruthy()
   })
 
+  it('links a source to the system or the page it came from', async () => {
+    server.does.askClaude = () => chat([question], { working: true })
+    server.does.chat = () => chat([question, said({ text: 'Two ovens.', sources: [
+      { kind: 'system', system: 'orders', name: 'Orders' }, { kind: 'page', page: 'scorecard', name: 'Scorecard' },
+      { kind: 'page', page: 'costs', name: 'Cost and usage' }, { kind: 'page', page: 'action-log', name: 'Action log' },
+    ] })])
+    open()
+    await ask()
+    const sources = within(await panel().findByRole('group', { name: 'Sources' }))
+    await waitFor(() => expect(sources.getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/system/demo', '/scorecard', '/operations/cost', '/operations/log']))
+  })
+
   it('keeps the question when it couldn’t be sent', async () => {
     open()
     await screen.findByRole('button', { name: 'Ask Claude' })

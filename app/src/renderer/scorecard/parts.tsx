@@ -45,6 +45,7 @@ export function WeekBars({ metric, card, height }: { metric: ScorecardMetric; ca
   const size = (value: number) => `${Math.max(0, value) / top * 100}%`
   return (
     <div className="score-chart" aria-hidden="true">
+      {goal !== null && <small className="score-goal-key">Goal: {amount(goal, metric.unit)} a week</small>}
       <div className="score-bars" style={{ height }}>
         {card.weeks.map((week, i) => {
           const value = metric.values[i]
@@ -54,7 +55,7 @@ export function WeekBars({ metric, card, height }: { metric: ScorecardMetric; ca
             </span>
           )
         })}
-        {goal !== null && <span className="score-goal" style={{ bottom: size(goal) }}><small>Goal {amount(goal, metric.unit)} a week</small></span>}
+        {goal !== null && <span className="score-goal" style={{ bottom: size(goal) }} />}
       </div>
       <div className="score-days">{card.weeks.map(week => <small key={week.from}>{day(week.from)}</small>)}</div>
     </div>

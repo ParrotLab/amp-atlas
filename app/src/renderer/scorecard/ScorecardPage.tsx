@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Scorecard, ScorecardMetric } from '../../shared/api/types'
 import AskClaudeButton from '../ask/AskClaudeButton'
-import { ChevronDownIcon } from '../components/SystemIcons'
+import Button from '../components/Button'
+import { ChevronDownIcon, RefreshIcon } from '../components/SystemIcons'
+import { useToast } from '../components/Toast'
 import { useCompanyNow } from '../hooks/useCompany'
-import { useServer } from '../hooks/useServer'
+import { serverChanged, useServer } from '../hooks/useServer'
 import { Pick } from '../operations/Frame'
 import Card, { Page } from '../ui/Card'
 import Facts from '../ui/Facts'
@@ -112,6 +114,26 @@ function WeekTable({ card }: { card: Scorecard }) {
   )
 }
 
+/** Asks the server to read every number again, and keeps asking for the card until it has. */
+function CheckAgain({ checking, reload }: { checking: boolean; reload: () => Promise<void> }) {
+  const { showToast } = useToast()
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    if (!checking) return
+    const timer = setInterval(() => void reload(), 3000)
+    return () => clearInterval(timer)
+  }, [checking, reload])
+  const check = async () => {
+    setAsking(true)
+    const r = await window.api.server.ask('checkScorecard')
+    setAsking(false)
+    if (!r.ok) showToast(r.error)
+    serverChanged()
+  }
+  const busy = checking || asking
+  return <Button icon={<RefreshIcon size={14} />} disabled={busy} onClick={() => void check()}>{busy ? 'Checking…' : 'Check again'}</Button>
+}
+
 /** The company's weekly numbers. The server refuses them to anyone who isn't an admin, and Atlas doesn't ask. */
 export default function ScorecardPage() {
   const admin = useCompanyNow()?.membership.person.role === 'admin'
@@ -126,7 +148,7 @@ export default function ScorecardPage() {
         title="Scorecard"
         subtitle={card ? `Week of ${dates(card.weeks[newest(card)])} · ${Math.round(card.finishedWeeks / card.weeks.length * 100)}% of the way through ${card.quarter.name}` : 'How the company is doing, week by week.'}
         status={<Pill>Admins only</Pill>}
-        actions={<>{card && card.quarters.length > 1 && <Pick label="Quarter" value={card.quarter.name} options={card.quarters.map(q => [q, q])} onChange={setQuarter} />}<AskClaudeButton /></>}
+        actions={<>{card && card.quarters.length > 1 && <Pick label="Quarter" value={card.quarter.name} options={card.quarters.map(q => [q, q])} onChange={setQuarter} />}{card && <CheckAgain checking={card.checking} reload={loaded.reload} />}<AskClaudeButton /></>}
       />
       {!card ? <NoAnswerYet of={loaded} /> : (
         <>

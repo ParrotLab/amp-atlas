@@ -456,6 +456,19 @@ describe('the scorecard', () => {
     expect((await detail('About New students')).getByText('None yet. Atlas only tracks it.')).toBeTruthy()
   })
 
+  it('checks the numbers again, and shows them once the server is done', async () => {
+    open('/scorecard')
+    const answer = server.does.scorecard!
+    let checking = false
+    server.does.scorecard = q => ({ ...answer(q), checking })
+    server.does.checkScorecard = () => { checking = true; return { ...answer({}), checking } }
+    await userEvent.click(await screen.findByRole('button', { name: 'Check again' }))
+    expect((await screen.findByRole('button', { name: 'Checking…' })).hasAttribute('disabled')).toBe(true)
+    checking = false
+    expect(await screen.findByRole('button', { name: 'Check again' }, { timeout: 5000 })).toBeTruthy()
+    expect(asked('checkScorecard')).toHaveLength(1)
+  })
+
   it('is on Home for an admin, and nobody else is shown or sent it', async () => {
     open('/')
     const card = await detail('Scorecard')

@@ -441,10 +441,13 @@ export interface ScorecardMetric {
   notes: (string | null)[]
   /** The finished weeks added up. */
   total: number | null
+  /** For the whole quarter. A metric has this or a weekly goal, or neither. */
   goal: number | null
-  /** Where the total should be by now to reach the goal. */
+  /** Where the total should be by now to reach the quarter's goal. */
   pace: number | null
-  /** Null without a goal. */
+  /** For each week by itself. */
+  weeklyGoal: number | null
+  /** How the newest week compares with the weekly goal, or the total with the pace. Null without a goal. */
   state: 'on-target' | 'near' | 'off' | null
   /** The newest reading, even when it failed. */
   lastRead: { at: string; error: string | null } | null

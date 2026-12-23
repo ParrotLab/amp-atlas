@@ -13,7 +13,9 @@ import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { clockDay, took } from '../utils/clock'
+import { jobLink } from '../utils/links'
 import { isOver, modelName, money, OUTCOME, startedBy, TYPE, whatHappened } from '../utils/runWords'
+import { AgentLink, PlaceLinks } from './PlaceLinks'
 import RunInboxItem from './RunInboxItem'
 import { StatusPill } from './Runs'
 import Steps from './Steps'
@@ -65,6 +67,7 @@ export default function RunPage() {
   }
   const steps = events ? stepsOf(events) : null
   const agent = places.agent(run.system, run.agent)
+  const links = places.parts(run.system, run.subSystem)
   const outside = run.toolCalls.filter(c => c.effect !== 'read')
   const runLink = (id: string | null, words: string) => id && <Link className="quiet-link" to={`/operations/runs/${id}`}>{words}</Link>
 
@@ -73,7 +76,11 @@ export default function RunPage() {
       <div>{back}</div>
       <PageHeader
         title={run.title}
-        subtitle={[agent.name, places.name(run.system, run.subSystem), `started by ${run.startedBy.id === 'schedule' ? 'a schedule' : startedBy(run.startedBy)}, ${clockDay(run.startedAt ?? run.createdAt)}`].filter(Boolean).join(' · ')}
+        subtitle={<>
+          {agent.name && <><AgentLink places={places} system={run.system} id={run.agent} /> · </>}
+          <PlaceLinks places={places} system={run.system} subSystem={run.subSystem} />
+          {` · started by ${run.startedBy.id === 'schedule' ? 'a schedule' : startedBy(run.startedBy)}, ${clockDay(run.startedAt ?? run.createdAt)}`}
+        </>}
         actions={<>
           {run.outputUrl && <Button onClick={() => window.open(run.outputUrl!)}>Open the result</Button>}
           {run.consoleUrl && <Button onClick={() => window.open(run.consoleUrl!)}>Open in Claude Console</Button>}
@@ -109,7 +116,9 @@ export default function RunPage() {
           <Card title="Details">
             <Facts items={[
               ['Type', TYPE[run.type]],
-              ['Job', run.job && <Link className="quiet-link" to={`/operations?system=${encodeURIComponent(run.system ?? '')}&job=${encodeURIComponent(run.job)}`}>{run.job}</Link>],
+              ['Job', run.job && (run.system ? <Link className="quiet-link" to={jobLink(run.system, run.job)}>{run.job}</Link> : run.job)],
+              ['System', links[0].link ? <Link className="quiet-link" to={links[0].link}>{links[0].name}</Link> : links[0].name],
+              ['Sub-system', links[1] && <Link className="quiet-link" to={links[1].link!}>{links[1].name}</Link>],
               ['Agent', agent.name && (agent.link ? <Link className="quiet-link" to={agent.link}>{agent.name}</Link> : agent.name)],
               ['Playbooks', run.playbooks.length > 0 && run.playbooks.map(p => {
                 const { link } = places.playbook(p.system, p.id)

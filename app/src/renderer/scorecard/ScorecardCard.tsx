@@ -17,8 +17,9 @@ export default function ScorecardCard() {
           <small className="score-star">North star, {dates(card.weeks[week])}</small>
           <b>{star.name}</b>
           <strong>{shown(star.values[week], star)}</strong>
-          <Progress metric={star} />
+          <Progress metric={star} card={card} />
           <span className="score-home-goal">
+            {star.weeklyGoal != null && <small>Goal: {amount(star.weeklyGoal, star.unit)} a week</small>}
             {star.goal !== null && <small>{shown(star.total, star)} of {amount(star.goal, star.unit)} in {card.quarter.name}</small>}
             <State metric={star} />
           </span>

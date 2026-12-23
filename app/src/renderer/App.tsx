@@ -8,6 +8,7 @@ import NewSettings from './pages/NewSettings'
 import ClosedSystem from './pages/ClosedSystem'
 import Inbox from './pages/Inbox'
 import Operations from './pages/Operations'
+import JobPage from './operations/JobPage'
 import RunPage from './operations/RunPage'
 import Review from './pages/Review'
 import { FindCompany, GetSystems, SignIn } from './pages/Welcome'
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="/map/:systemId?" element={<CompanyMap />} />
             <Route path="/work" element={<Work />} />
             <Route path="/operations/:tab?" element={<Operations />} />
+            <Route path="/operations/jobs/:system/:jobId" element={<JobPage />} />
             <Route path="/operations/runs/:runId" element={<RunPage />} />
             <Route path="/people/:login?" element={<People />} />
             <Route path="/agent/:systemId/:agentId" element={<OpenSystem><AgentPage /></OpenSystem>} />

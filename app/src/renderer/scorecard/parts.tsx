@@ -14,7 +14,7 @@ const STATES: Record<NonNullable<ScorecardMetric['state']> | 'none', { health: H
 export const State = ({ metric }: { metric: ScorecardMetric }) => {
   const { health, says } = STATES[metric.state ?? 'none']
   // A goal without any numbers yet isn't the same as having no goal.
-  return <span className="metric-state"><span aria-hidden="true"><HealthShape health={health} size={14} /></span>{metric.state === null && metric.goal !== null ? 'No numbers yet' : says}</span>
+  return <span className="metric-state"><span aria-hidden="true"><HealthShape health={health} size={14} /></span>{metric.state === null && (metric.goal ?? metric.weeklyGoal) != null ? 'No numbers yet' : says}</span>
 }
 
 /** An unknown number is a dash, never 0. */
@@ -23,8 +23,14 @@ export const shown = (value: number | null | undefined, { unit }: Pick<Scorecard
 /** The newest finished week. */
 export const newest = ({ finishedWeeks }: Pick<Scorecard, 'finishedWeeks'>): number => finishedWeeks - 1
 
-/** How much of the goal is done, with a line where it should be by now. */
-export function Progress({ metric: { goal, total, pace } }: { metric: ScorecardMetric }) {
+/** How many finished weeks reached the weekly goal. */
+export const reached = ({ values, weeklyGoal, better }: ScorecardMetric, { finishedWeeks }: Scorecard): string =>
+  `${values.filter(v => v !== null && weeklyGoal != null && (better === 'higher' ? v >= weeklyGoal : v <= weeklyGoal)).length} of ${finishedWeeks} weeks reached the goal`
+
+/** How much of the goal is done: the newest week's, or the quarter's with a line where it should be by now. */
+export function Progress({ metric, card }: { metric: ScorecardMetric; card: Scorecard }) {
+  const { pace } = metric
+  const [goal, total] = metric.weeklyGoal != null ? [metric.weeklyGoal, metric.values[newest(card)]] : [metric.goal, metric.total]
   if (goal === null || total === null) return null
   const part = (value: number) => `${Math.min(100, Math.max(0, value / goal * 100))}%`
   return (
@@ -38,9 +44,9 @@ export function Progress({ metric: { goal, total, pace } }: { metric: ScorecardM
 const short = (value: number, metric: ScorecardMetric): string =>
   metric.unit === 'dollars' && value >= 1000 ? `$${(value / 1000).toFixed(1)}k` : amount(value, metric.unit)
 
-/** Every week of the quarter as a bar, with a line at a week's share of the goal. The table has the same numbers. */
+/** Every week of the quarter as a bar, with a line at the weekly goal, or a week's share of the quarter's. The table has the same numbers. */
 export function WeekBars({ metric, card, height }: { metric: ScorecardMetric; card: Scorecard; height: number }) {
-  const goal = metric.goal === null ? null : metric.goal / card.weeks.length
+  const goal = metric.weeklyGoal ?? (metric.goal === null ? null : metric.goal / card.weeks.length)
   const top = Math.max(goal ?? 0, ...metric.values.map(v => v ?? 0)) * 1.15 || 1
   const size = (value: number) => `${Math.max(0, value) / top * 100}%`
   return (

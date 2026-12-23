@@ -14,7 +14,7 @@ import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { amount, dates, day } from '../utils/metrics'
 import { when } from '../utils/when'
-import { newest, Progress, shown, Spark, State, WeekBars } from './parts'
+import { newest, Progress, reached, shown, Spark, State, WeekBars } from './parts'
 
 interface MetricProps { metric: ScorecardMetric; card: Scorecard }
 
@@ -44,9 +44,9 @@ function NorthStar({ metric: m, card }: MetricProps) {
           <h2>{m.name}</h2>
           <strong>{shown(m.values[newest(card)], m)}</strong>
           <p>{change({ metric: m, card })}</p>
-          <div className="score-so-far"><b>{card.quarter.name} so far</b><State metric={m} /></div>
-          <Progress metric={m} />
-          {m.goal !== null && m.total !== null && m.pace !== null
+          <div className="score-so-far"><b>{m.weeklyGoal != null ? `Goal: ${amount(m.weeklyGoal, m.unit)} a week` : `${card.quarter.name} so far`}</b><State metric={m} /></div>
+          <Progress metric={m} card={card} />
+          {m.weeklyGoal != null ? <p className="metric-note"><b>{shown(m.total, m)}</b> in {card.quarter.name} so far. {reached(m, card)}.</p> : m.goal !== null && m.total !== null && m.pace !== null
             ? <p className="metric-note"><b>{amount(m.total, m.unit)}</b> of {amount(m.goal, m.unit)}, or {Math.round(m.total / m.goal * 100)}%. The black line is where it should be by now: {amount(m.pace, m.unit)}.</p>
             : <p className="metric-note"><b>{shown(m.total, m)}</b></p>}
           <Trouble metric={m} card={card} />
@@ -69,8 +69,8 @@ function MetricRow({ metric: m, card }: MetricProps) {
         <span className="score-before">{shown(m.values[week - 1], m)}</span>
         <Spark metric={m} card={card} />
         <span className="score-total">
-          <span><b>{shown(m.total, m)}</b>{m.goal !== null && m.total !== null && ` of ${amount(m.goal, m.unit)}, or ${Math.round(m.total / m.goal * 100)}%`}</span>
-          <Progress metric={m} />
+          <span><b>{shown(m.total, m)}</b>{m.weeklyGoal != null && `, and ${reached(m, card)}`}{m.goal !== null && m.total !== null && ` of ${amount(m.goal, m.unit)}, or ${Math.round(m.total / m.goal * 100)}%`}</span>
+          {m.weeklyGoal == null && <Progress metric={m} card={card} />}
           {m.lastRead?.error && <span className="score-failed">Couldn’t be updated</span>}
         </span>
         <ChevronDownIcon size={18} />
@@ -80,7 +80,7 @@ function MetricRow({ metric: m, card }: MetricProps) {
           <div>
             <Facts items={[
               ['How it’s counted', m.how], ['Comes from', m.source],
-              ['Goal', m.goal === null ? 'None yet. Atlas only tracks it.' : `${amount(m.goal, m.unit)} or ${m.better === 'higher' ? 'more' : 'less'} for ${card.quarter.name}`],
+              ['Goal', m.weeklyGoal != null ? `${amount(m.weeklyGoal, m.unit)} or ${m.better === 'higher' ? 'more' : 'less'} each week` : m.goal === null ? 'None yet. Atlas only tracks it.' : `${amount(m.goal, m.unit)} or ${m.better === 'higher' ? 'more' : 'less'} for ${card.quarter.name}`],
               ['Last read', m.lastRead && when(m.lastRead.at)],
             ]} />
             <Trouble metric={m} card={card} />

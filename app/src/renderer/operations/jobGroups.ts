@@ -3,7 +3,7 @@ import type { Places } from '../hooks/usePlaces'
 import { subSystemLink } from '../utils/links'
 import { asDay, daysAgo } from '../utils/clock'
 
-export type GroupBy = 'system' | 'next' | 'agent'
+export type JobsBy = 'system' | 'next' | 'agent'
 
 export interface JobGroup {
   key: string
@@ -44,7 +44,7 @@ function bySubSystem(system: string, jobs: Job[], places: Places): JobGroup[] {
 const DAYS = { today: 'Today', tomorrow: 'Tomorrow', later: 'Later', none: 'No planned time' }
 
 /** Jobs in groups, each with the one that runs next at the top. */
-export function groupJobs(jobs: Job[], by: GroupBy, places: Places, now = new Date()): JobSection[] {
+export function groupJobs(jobs: Job[], by: JobsBy, places: Places, now = new Date()): JobSection[] {
   if (by === 'agent') {
     return [{
       system: null,

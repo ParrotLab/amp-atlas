@@ -21,6 +21,11 @@ export function clockDay(at: string, now = new Date()): string {
   return near ? `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${clock(d)}` : `${monthDay(d, now)}, ${clock(d)}`
 }
 
+/** “Today”, “Yesterday” or “Monday, Dec 21”. */
+export function dayName(d: Date, now = new Date()): string {
+  return sameDay(d, now) ? 'Today' : sameDay(d, daysAgo(1, now)) ? 'Yesterday' : `${d.toLocaleDateString('en-US', { weekday: 'long' })}, ${monthDay(d, now)}`
+}
+
 /** “Today, 7:00 PM”, “Tomorrow, 6:00 AM”, or the same as clockDay for other days. */
 export function dayClock(at: string, now = new Date()): string {
   const d = new Date(at)

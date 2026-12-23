@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import type { Run } from '../../shared/api/types'
 import Button from '../components/Button'
 import ConfirmModal from '../components/ConfirmModal'
 import { useToast } from '../components/Toast'
@@ -9,15 +8,15 @@ import { usePlaces } from '../hooks/usePlaces'
 import { serverChanged, useServer } from '../hooks/useServer'
 import Card, { Page } from '../ui/Card'
 import Facts from '../ui/Facts'
-import PageHeader from '../ui/PageHeader'
+import PageHeader, { Breadcrumbs } from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
-import { clockDay, took } from '../utils/clock'
+import { AgentShape } from '../ui/Shapes'
+import { clock, clockDay, dayClock, took } from '../utils/clock'
 import { jobLink } from '../utils/links'
-import { isOver, modelName, money, OUTCOME, startedBy, TYPE, whatHappened } from '../utils/runWords'
-import { AgentLink, PlaceLinks } from './PlaceLinks'
+import { agentState, isOver, modelName, money, OUTCOME, startedBy, STATUS, TYPE, whatHappened } from '../utils/runWords'
+import { Stat } from './Frame'
 import RunInboxItem from './RunInboxItem'
-import { StatusPill } from './Runs'
 import Steps from './Steps'
 import { stepsOf } from './stepsOf'
 import { useRunEvents } from './useRunEvents'
@@ -25,29 +24,12 @@ import './Operations.css'
 
 const number = (n: number | null): string => n === null ? 'Not reported' : n.toLocaleString('en-US')
 
-/** Only admins get `usage`, and Null in it means nobody told Atlas, never zero. */
-function Cost({ run }: { run: Run }) {
-  const u = run.usage
-  if (!u) return null
-  const cached = u.cacheReadTokens || u.cacheWriteTokens
-  return (
-    <Card title="Cost" action={<Pill>Admins only</Pill>}>
-      <Facts items={[
-        [isOver(run.status) ? 'Cost' : 'Cost so far', u.costUsd === null ? 'Not reported' : money(u.costUsd)],
-        ['Budget', u.budgetUsd !== null && `${money(u.budgetUsd)}, then it stops`],
-        ['Model', u.model ? modelName(u.model) : 'Not reported'],
-        ['Tokens', u.inputTokens === null && u.outputTokens === null ? 'Not reported' : `${number(u.inputTokens)} in · ${number(u.outputTokens)} out`],
-        ['Reused', !!cached && `${number(u.cacheReadTokens ?? 0)} read · ${number(u.cacheWriteTokens ?? 0)} saved for later`],
-      ]} />
-    </Card>
-  )
-}
-
 /** One run: what the agent did, step by step, what it changed outside Atlas, and what it cost. */
 export default function RunPage() {
   const { runId = '' } = useParams()
   const loaded = useServer('run', [runId], 10_000)
   const run = loaded.value
+  const jobs = useServer(run?.job && run.system ? 'jobs' : null, [{ system: run?.system ?? '' }]).value
   const { events, error } = useRunEvents(run ? runId : null, !!run && !isOver(run.status))
   const places = usePlaces()
   const { showToast } = useToast()
@@ -56,8 +38,7 @@ export default function RunPage() {
   const [stopping, setStopping] = useState(false)
 
   if (role === 'user') return <Navigate to="/" replace />
-  const back = <Link className="quiet-link" to="/operations">← All runs</Link>
-  if (!run) return <Page><div>{back}</div><NoAnswerYet of={loaded} /></Page>
+  if (!run) return <Page><Breadcrumbs items={[{ label: 'Runs', to: '/operations' }, { label: 'This run' }]} /><NoAnswerYet of={loaded} /></Page>
 
   const stop = async () => {
     setStopping(false)
@@ -67,43 +48,58 @@ export default function RunPage() {
   }
   const steps = events ? stepsOf(events) : null
   const agent = places.agent(run.system, run.agent)
-  const links = places.parts(run.system, run.subSystem)
+  const [inSystem, inSub] = places.parts(run.system, run.subSystem)
+  const jobName = jobs?.find(j => j.id === run.job)?.name ?? run.job
+  const toJob = run.job && run.system ? jobLink(run.system, run.job) : null
+  const at = dayClock(run.startedAt ?? run.createdAt)
+  const by = startedBy(run.startedBy)
+  const over = isOver(run.status)
+  const usage = run.usage
+  const session = run.type === 'agent_session'
   const outside = run.toolCalls.filter(c => c.effect !== 'read')
-  const runLink = (id: string | null, words: string) => id && <Link className="quiet-link" to={`/operations/runs/${id}`}>{words}</Link>
+  const link = (to: string | null, words: string) => to ? <Link className="quiet-link" to={to}>{words}</Link> : words
+  const runLink = (id: string | null, words: string) => id && link(`/operations/runs/${id}`, words)
+  const tries = run.maxTries > 1 ? `Try ${run.try} of ${run.maxTries}` : null
+  const tokens = !usage || (usage.inputTokens === null && usage.outputTokens === null) ? 'Not reported' : `${number(usage.inputTokens)} in · ${number(usage.outputTokens)} out`
 
   return (
     <Page>
-      <div>{back}</div>
       <PageHeader
-        title={run.title}
-        subtitle={<>
-          {agent.name && <><AgentLink places={places} system={run.system} id={run.agent} /> · </>}
-          <PlaceLinks places={places} system={run.system} subSystem={run.subSystem} />
-          {` · started by ${run.startedBy.id === 'schedule' ? 'a schedule' : startedBy(run.startedBy)}, ${clockDay(run.startedAt ?? run.createdAt)}`}
-        </>}
+        crumbs={[
+          { label: 'Runs', to: '/operations' }, { label: inSystem.name, to: inSystem.link ?? undefined },
+          ...inSub ? [{ label: inSub.name, to: inSub.link ?? undefined }] : [],
+          ...toJob ? [{ label: jobName!, to: toJob }] : [], { label: toJob ? at : run.title },
+        ]}
+        title={run.title} subtitle={`Started by ${by === 'A schedule' ? 'a schedule' : by}${toJob ? '' : `, ${at}`}`}
         actions={<>
-          {run.outputUrl && <Button onClick={() => window.open(run.outputUrl!)}>Open the result</Button>}
           {run.consoleUrl && <Button onClick={() => window.open(run.consoleUrl!)}>Open in Claude Console</Button>}
-          {admin && run.type === 'agent_session' && !isOver(run.status) && <Button variant="danger" onClick={() => setStopping(true)}>Stop this run</Button>}
+          {run.outputUrl && <Button variant="primary" onClick={() => window.open(run.outputUrl!)}>Open the result</Button>}
+          {admin && session && !over && <Button variant="danger" onClick={() => setStopping(true)}>Stop this run</Button>}
         </>}
       />
       <MayBeOld of={loaded} />
+      <div className="stats three">
+        <Stat name="Status" value={STATUS[run.status].label} note={tries ?? (run.status === 'done' && 'On the first try')} />
+        <Stat name={over ? 'Took' : 'Going for'} value={run.startedAt ? took(run.startedAt, run.endedAt) : 'Not started'} note={run.startedAt && (run.endedAt ? `${clock(run.startedAt)} to ${clock(run.endedAt)}` : `since ${clock(run.startedAt)}`)} />
+        {usage
+          ? <Stat name={over ? 'Cost' : 'Cost so far'} value={usage.costUsd === null ? 'Not reported' : money(usage.costUsd)} note={usage.budgetUsd !== null && `of a ${money(usage.budgetUsd)} budget`} />
+          : <Stat name="Started by" value={by} />}
+      </div>
       <div className="page-columns">
         <div className="page-column">
-          <Card title={run.type === 'agent_session' ? 'What the agent did' : 'What happened'} action={<StatusPill status={run.status} />}>
-            {run.error && <p className="run-error" role="note">{run.error}</p>}
-            {run.summary && <p className="run-summary">{run.summary}</p>}
-            {steps?.length ? <Steps steps={steps} dots /> : (
-              <p className="card-empty">
-                {error ?? (events === null ? 'Loading…'
-                  : run.type !== 'agent_session' ? 'This ran outside Atlas, so only its result is here.'
-                  : run.status === 'queued' ? 'It hasn’t started yet.'
-                  : !run.endedAt ? 'Nothing yet. Steps show up here as the agent works.' : 'No steps were recorded for this run.')}
-              </p>
-            )}
-          </Card>
-          <Card title="Actions outside Atlas" action={<Link className="quiet-link" to="/operations/log">Action log</Link>}>
-            {outside.length === 0 && <p className="card-empty">{isOver(run.status) ? 'None. It didn’t change or send anything.' : 'None yet.'}</p>}
+          {run.inboxItems.length > 0 && (
+            <Card title="In the inbox">
+              {run.inboxItems.map(i => <RunInboxItem key={i.id} item={i} />)}
+            </Card>
+          )}
+          {(over || run.error || run.summary) && (
+            <Card title="What came out of it">
+              {run.error && <p className="run-error" role="note">{run.error}</p>}
+              {run.summary ? <p className="run-summary">{run.summary}</p> : !run.error && <p className="card-empty">It didn’t say.</p>}
+            </Card>
+          )}
+          <Card title="What it changed outside Atlas" action={<Link className="quiet-link" to="/operations/log">Action log</Link>}>
+            {outside.length === 0 && <p className="card-empty">{over ? 'Nothing. It didn’t change or send anything.' : 'Nothing yet.'}</p>}
             {outside.map(c => (
               <div className="row" key={c.id}>
                 <span className="row-text"><b>{whatHappened(c)}</b><small>{[clockDay(c.at), c.approvedBy && `approved by ${c.approvedBy.name}`, c.error].filter(Boolean).join(' · ')}</small></span>
@@ -111,33 +107,41 @@ export default function RunPage() {
               </div>
             ))}
           </Card>
+          <Card title="Step by step">
+            {steps?.length ? <Steps steps={steps} dots /> : (
+              <p className="card-empty">
+                {error ?? (events === null ? 'Loading…'
+                  : !session ? 'This ran outside Atlas, so only its result is here.'
+                  : run.status === 'queued' ? 'It hasn’t started yet.'
+                  : !run.endedAt ? 'Nothing yet. Steps show up here as the agent works.' : 'No steps were recorded for this run.')}
+              </p>
+            )}
+          </Card>
         </div>
         <div className="page-column">
-          <Card title="Details">
+          <Card title="Where it belongs">
+            <Facts items={[
+              ['Job', jobName && link(toJob, jobName)],
+              ['System', link(inSystem.link, inSystem.name)],
+              ['Sub-system', inSub && link(inSub.link, inSub.name)],
+              ['Agent', agent.name && <span className="name-cell"><AgentShape state={agentState(run.status)} size={13} />{link(agent.link, agent.name)}</span>],
+              [run.playbooks.length > 1 ? 'Playbooks' : 'Playbook', run.playbooks.length > 0 && run.playbooks.map(p => <div key={`${p.system} ${p.id}`}>{link(places.playbook(p.system, p.id).link, p.name)}</div>)],
+              ['Started by', by],
+            ]} />
+          </Card>
+          <Card title="More about this run">
             <Facts items={[
               ['Type', TYPE[run.type]],
-              ['Job', run.job && (run.system ? <Link className="quiet-link" to={jobLink(run.system, run.job)}>{run.job}</Link> : run.job)],
-              ['System', links[0].link ? <Link className="quiet-link" to={links[0].link}>{links[0].name}</Link> : links[0].name],
-              ['Sub-system', links[1] && <Link className="quiet-link" to={links[1].link!}>{links[1].name}</Link>],
-              ['Agent', agent.name && (agent.link ? <Link className="quiet-link" to={agent.link}>{agent.name}</Link> : agent.name)],
-              ['Playbooks', run.playbooks.length > 0 && run.playbooks.map(p => {
-                const { link } = places.playbook(p.system, p.id)
-                return <div key={`${p.system} ${p.id}`}>{link ? <Link className="quiet-link" to={link}>{p.name}</Link> : p.name}</div>
-              })],
-              ['Took', run.startedAt && took(run.startedAt, run.endedAt)],
-              ['Tries', run.maxTries > 1 ? `${run.try} of ${run.maxTries}` : String(run.try)],
+              ['Model', usage && (usage.model ? modelName(usage.model) : 'Not reported')],
+              ['Tokens', usage && tokens],
+              ['Reused', !!usage && !!(usage.cacheReadTokens || usage.cacheWriteTokens) && `${number(usage.cacheReadTokens ?? 0)} read · ${number(usage.cacheWriteTokens ?? 0)} saved for later`],
+              ['Budget', !!usage && usage.budgetUsd !== null && `${money(usage.budgetUsd)}, then it stops`],
               ['Earlier try', runLink(run.retryOf, 'Open it')],
               ['Next try', runLink(run.retriedBy, 'Open it')],
               ['Carries on from', runLink(run.continues, 'An earlier run')],
               ['Recorded by', run.source !== 'atlas' && run.source !== 'run' && run.source !== 'claude' && run.source],
             ]} />
           </Card>
-          {run.inboxItems.length > 0 && (
-            <Card title="In the inbox">
-              {run.inboxItems.map(i => <RunInboxItem key={i.id} item={i} />)}
-            </Card>
-          )}
-          <Cost run={run} />
         </div>
       </div>
       <ConfirmModal isOpen={stopping} danger title="Stop this run?" message="The agent stops where it is. What it already did stays done." confirmLabel="Stop it" cancelLabel="Keep it going" onConfirm={() => void stop()} onCancel={() => setStopping(false)} />

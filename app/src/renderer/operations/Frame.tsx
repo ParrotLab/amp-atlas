@@ -35,6 +35,18 @@ export const Pick = ({ label, all, value, options, onChange }: PickProps) => (
 export const PickSystem = ({ places, value, onChange }: { places: Places; value: string; onChange: (value: string) => void }) => places.systems.length > 1
   ? <Pick label="System" all="All systems" value={value} options={places.systems.map(s => [s.id, s.name])} onChange={onChange} /> : null
 
+/** How a list is grouped. One of them is always on. */
+export function GroupBy<T extends string>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (value: T) => void }) {
+  return (
+    <div className="group-by">
+      Group by
+      <div className="segments" role="group" aria-label="Group by">
+        {options.map(([v, name]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>{name}</button>)}
+      </div>
+    </div>
+  )
+}
+
 export const Stat = ({ name, value, note }: { name: string; value: ReactNode; note?: ReactNode }) => (
   <div className="stat"><span>{name}</span><b>{value}</b>{note && <small>{note}</small>}</div>
 )

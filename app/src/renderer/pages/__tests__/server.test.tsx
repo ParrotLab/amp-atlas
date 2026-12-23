@@ -9,6 +9,7 @@ import { CompanyContext } from '../../hooks/useCompany'
 import { forgetEverySystem } from '../../hooks/useEverySystem'
 import { forgetServer, serverChanged } from '../../hooks/useServer'
 import { forgetWork } from '../../hooks/useWork'
+import JobPage from '../../operations/JobPage'
 import RunPage from '../../operations/RunPage'
 import { toCsv } from '../../operations/csv'
 import ScorecardPage from '../../scorecard/ScorecardPage'
@@ -56,6 +57,7 @@ function open(path: string, role: Role = 'admin', connected = true) {
             <Route path="/scorecard" element={<ScorecardPage />} />
             <Route path="/inbox/:itemId?" element={<Inbox />} />
             <Route path="/operations/:tab?" element={<Operations />} />
+            <Route path="/operations/jobs/:system/:jobId" element={<JobPage />} />
             <Route path="/operations/runs/:runId" element={<RunPage />} />
             <Route path="/agent/:systemId/:agentId" element={<AgentPage />} />
             <Route path="*" element={null} />
@@ -294,8 +296,17 @@ describe('operations', () => {
 
     open('/operations/jobs')
     const job = await row(/Answer customers/)
-    expect(await link(job, 'Customer care')).toBe('/system/demo/sub/customer-care')
-    expect(await link(job, 'Care agent')).toBe('/agent/demo/care-agent')
+    expect(await link(job, 'Answer customers')).toBe('/operations/jobs/orders/answer')
+    const group = within(await screen.findByRole('region', { name: 'Customer care' }))
+    expect(await link(group, 'Open Customer care')).toBe('/system/demo/sub/customer-care')
+    cleanup(); forgetServer()
+
+    open('/operations/jobs/orders/answer')
+    const about = await detail('Where it belongs')
+    expect(await link(about, 'Orders')).toBe('/system/demo')
+    expect(await link(about, 'Customer care')).toBe('/system/demo/sub/customer-care')
+    expect(await link(about, 'Care agent')).toBe('/agent/demo/care-agent')
+    expect((await (await detail('Playbooks it runs')).findByRole('link')).getAttribute('href')).toContain('/system/demo?open=')
   })
 
   it('shows a run’s steps, actions, cost and the Claude Console link to admins', async () => {
@@ -344,23 +355,60 @@ describe('operations', () => {
     expect((await detail('Cost')).getAllByText('Not reported')).toHaveLength(3)
   })
 
+  it('groups jobs by their sub-system, their next run or their agent', async () => {
+    open('/operations/jobs')
+    server.jobs[1].nextAt = new Date().toISOString()
+    serverChanged()
+    const groups = () => screen.getAllByRole('table').map(t => t.getAttribute('aria-label'))
+    // Nobody has the playbook that one of them runs, so its sub-system isn't known.
+    await waitFor(() => expect(groups()).toEqual(['Customer care jobs', 'Order desk jobs', 'Not in one sub-system jobs']))
+    expect((await rows('Order desk jobs'))[0]).toContain('Weekdays, 7:00 AM')
+    expect((await rows('Not in one sub-system jobs'))[0]).toContain('Can’t run: There’s no playbook')
+    await userEvent.click(screen.getByRole('button', { name: 'Next run' }))
+    expect(groups()).toEqual(['Today jobs', 'No planned time jobs'])
+    await userEvent.click(screen.getByRole('button', { name: 'Agent' }))
+    expect(groups()).toEqual(['Care agent jobs', 'Desk agent jobs'])
+    expect(await rows('Desk agent jobs')).toHaveLength(2)
+  })
+
+  it('opens a job, with its set-up and its runs', async () => {
+    open('/operations/jobs')
+    await userEvent.click(await screen.findByText('Drafts a reply to each question.'))
+    expect(where()).toBe('/operations/jobs/orders/answer')
+    expect((await detail('Set up')).getByText('$5 a run, then it stops')).toBeTruthy()
+    expect((await detail('Set up')).getByText('Tries 1 more time')).toBeTruthy()
+    expect(screen.getByText('Waiting on a person', { selector: '.stat b' })).toBeTruthy()
+    expect(await rows('Runs')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'See all runs' }).getAttribute('href')).toBe('/operations?system=orders&job=answer')
+    cleanup(); forgetServer()
+    open('/operations/jobs/orders/gone')
+    expect(await screen.findByRole('region', { name: 'This job isn’t here' })).toBeTruthy()
+  })
+
   it('pauses and starts jobs for admins only', async () => {
     open('/operations/jobs')
-    const names = await rows('Jobs')
-    expect(names[1]).toContain('Weekdays, 7:00 AM')
-    expect(names[2]).toContain('Can’t run: There’s no playbook')
-    expect((screen.getByRole('button', { name: 'Run Tidy the order book now' }) as HTMLButtonElement).disabled).toBe(true)
-    await userEvent.click(screen.getByRole('switch', { name: 'Daily count is on' }))
+    await userEvent.click(await screen.findByRole('switch', { name: 'Daily count is on' }))
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Daily count is on' }).getAttribute('aria-checked')).toBe('false'))
-    await userEvent.click(screen.getByRole('button', { name: 'Run Answer customers now' }))
+    expect(where()).toBe('/operations/jobs')
+    cleanup(); forgetServer()
+    open('/operations/jobs/orders/tidy')
+    expect((await screen.findByRole('button', { name: 'Run now' }) as HTMLButtonElement).disabled).toBe(true)
+    cleanup(); forgetServer()
+    open('/operations/jobs/orders/answer')
+    await userEvent.click(await screen.findByRole('button', { name: 'Run now' }))
     expect(asked('runJob')).toEqual([])
     await userEvent.click(screen.getByRole('button', { name: 'Run it now' }))
     await waitFor(() => expect(where()).toBe('/operations/runs/run-answer-now'))
     cleanup(); forgetServer()
-    open('/operations/jobs', 'manager')
-    await rows('Jobs')
+    open('/operations/jobs/orders/answer', 'manager')
+    await detail('Set up')
     expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Run now' })).toBeNull()
     expect(screen.queryByText('Budget')).toBeNull()
+    cleanup(); forgetServer()
+    open('/operations/jobs/orders/answer', 'user')
+    await waitFor(() => expect(where()).toBe('/'))
+    expect(asked('jobs')).toEqual([])
   })
 
   it('makes a new job as a draft', async () => {
@@ -371,7 +419,7 @@ describe('operations', () => {
     await userEvent.type(screen.getByLabelText('Minutes a run saves'), '45')
     await userEvent.type(screen.getByLabelText('Cost of that person an hour'), '30')
     const choose = async (what: RegExp, option: string) => { await userEvent.click(screen.getByRole('button', { name: what })); await userEvent.click(await screen.findByRole('option', { name: option })) }
-    await choose(/^Agent/, 'Care agent')
+    await choose(/^Agent: /, 'Care agent')
     await userEvent.click(screen.getByRole('checkbox', { name: /Reply/ }))
     await choose(/^When it starts/, 'Weekdays')
     await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))

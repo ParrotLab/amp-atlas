@@ -15,6 +15,7 @@ import Markdown from '../ui/Markdown'
 import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { AgentShape, PersonShape } from '../ui/Shapes'
+import { jobLink } from '../utils/links'
 import { ago } from '../utils/clock'
 import { isOver, toolName } from '../utils/runWords'
 import { count } from '../utils/when'
@@ -173,7 +174,7 @@ function AgentIssue({ item, details, onDecided }: Part<'agent_issue'>) {
     <>
       <div className="callout bad"><h2>What went wrong</h2><p>{details.error}</p></div>
       <Body text={item.body} />
-      {details.job && <div className="row"><span className="row-text">Part of a planned job</span><Link className="quiet-link" to="/operations/jobs">See the jobs</Link></div>}
+      {details.job && <div className="row"><span className="row-text">Part of a planned job</span><Link className="quiet-link" to={item.system ? jobLink(item.system, details.job) : '/operations/jobs'}>See the job</Link></div>}
       {item.actions.length > 0 && (
         <>
           <div className="actions">

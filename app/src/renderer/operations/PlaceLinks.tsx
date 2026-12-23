@@ -19,14 +19,3 @@ export function AgentLink({ places, system, id }: InSystem & { id: string | null
   const { name, link } = places.agent(system, id)
   return <span className="place-links">{link ? <Link to={link}>{name}</Link> : name}</span>
 }
-
-export function PlaybookLinks({ places, system, ids }: InSystem & { ids: string[] }) {
-  return (
-    <span className="place-links">
-      {ids.map((id, i) => {
-        const { name, link } = places.playbook(system, id)
-        return <Fragment key={id}>{i > 0 && ', '}{link ? <Link to={link}>{name}</Link> : name}</Fragment>
-      })}
-    </span>
-  )
-}

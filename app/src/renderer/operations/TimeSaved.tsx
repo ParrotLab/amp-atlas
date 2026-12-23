@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useServer } from '../hooks/useServer'
 import Card from '../ui/Card'
 import DataTable from '../ui/DataTable'
+import { jobLink } from '../utils/links'
 import { money } from '../utils/runWords'
 import { count } from '../utils/when'
 
@@ -24,7 +25,7 @@ export default function TimeSaved({ from, to, system }: { from: string; to: stri
           <DataTable
             label="Time saved by jobs" rows={saved.rows} rowKey={r => `${r.system} ${r.job}`} empty=""
             columns={[
-              { key: 'job', header: 'Job', cell: r => <Link className="job-name" to={`/operations?system=${encodeURIComponent(r.system)}&job=${encodeURIComponent(r.job)}`} title="See its runs">{r.name}</Link> },
+              { key: 'job', header: 'Job', cell: r => <Link className="job-name" to={jobLink(r.system, r.job)}>{r.name}</Link> },
               { key: 'runs', header: 'Finished runs', cell: r => r.runs },
               { key: 'each', header: 'A run saves', cell: r => r.minutesPerRun === null ? <Unset /> : <span className="no-wrap">{r.minutesPerRun} min</span> },
               { key: 'hours', header: 'Hours saved', cell: r => r.hours === null ? '–' : hoursOf.format(r.hours) },

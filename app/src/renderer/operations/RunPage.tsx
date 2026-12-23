@@ -13,6 +13,7 @@ import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { clockDay, took } from '../utils/clock'
+import { jobLink } from '../utils/links'
 import { isOver, modelName, money, OUTCOME, startedBy, TYPE, whatHappened } from '../utils/runWords'
 import { AgentLink, PlaceLinks } from './PlaceLinks'
 import RunInboxItem from './RunInboxItem'
@@ -115,7 +116,7 @@ export default function RunPage() {
           <Card title="Details">
             <Facts items={[
               ['Type', TYPE[run.type]],
-              ['Job', run.job && <Link className="quiet-link" to={`/operations?system=${encodeURIComponent(run.system ?? '')}&job=${encodeURIComponent(run.job)}`}>{run.job}</Link>],
+              ['Job', run.job && (run.system ? <Link className="quiet-link" to={jobLink(run.system, run.job)}>{run.job}</Link> : run.job)],
               ['System', links[0].link ? <Link className="quiet-link" to={links[0].link}>{links[0].name}</Link> : links[0].name],
               ['Sub-system', links[1] && <Link className="quiet-link" to={links[1].link!}>{links[1].name}</Link>],
               ['Agent', agent.name && (agent.link ? <Link className="quiet-link" to={agent.link}>{agent.name}</Link> : agent.name)],

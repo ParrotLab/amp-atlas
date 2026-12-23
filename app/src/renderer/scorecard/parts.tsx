@@ -1,0 +1,69 @@
+import type { Scorecard, ScorecardMetric } from '../../shared/api/types'
+import { HealthShape, type Health } from '../ui/Shapes'
+import { amount, dates, day } from '../utils/metrics'
+import '../system/Metrics.css'
+import './Scorecard.css'
+
+const STATES: Record<NonNullable<ScorecardMetric['state']> | 'none', { health: Health; says: string }> = {
+  'on-target': { health: 'on-track', says: 'On target' },
+  near: { health: 'watch', says: 'Close to target' },
+  off: { health: 'off-track', says: 'Off target' },
+  none: { health: 'none', says: 'No goal set' },
+}
+
+export const State = ({ metric }: { metric: ScorecardMetric }) => {
+  const { health, says } = STATES[metric.state ?? 'none']
+  // A goal without any numbers yet isn't the same as having no goal.
+  return <span className="metric-state"><span aria-hidden="true"><HealthShape health={health} size={14} /></span>{metric.state === null && metric.goal !== null ? 'No numbers yet' : says}</span>
+}
+
+/** An unknown number is a dash, never 0. */
+export const shown = (value: number | null | undefined, { unit }: Pick<ScorecardMetric, 'unit'>): string => value === null || value === undefined ? '–' : amount(value, unit)
+
+/** The newest finished week. */
+export const newest = ({ finishedWeeks }: Pick<Scorecard, 'finishedWeeks'>): number => finishedWeeks - 1
+
+/** How much of the goal is done, with a line where it should be by now. */
+export function Progress({ metric: { goal, total, pace } }: { metric: ScorecardMetric }) {
+  if (goal === null || total === null) return null
+  const part = (value: number) => `${Math.min(100, Math.max(0, value / goal * 100))}%`
+  return (
+    <span className="score-progress" role="img" aria-label={`${Math.round(total / goal * 100)}% of the goal`}>
+      <span style={{ width: part(total) }} />
+      {pace !== null && <i style={{ left: part(pace) }} />}
+    </span>
+  )
+}
+
+const short = (value: number, metric: ScorecardMetric): string =>
+  metric.unit === 'dollars' && value >= 1000 ? `$${(value / 1000).toFixed(1)}k` : amount(value, metric.unit)
+
+/** Every week of the quarter as a bar, with a line at a week's share of the goal. The table has the same numbers. */
+export function WeekBars({ metric, card, height }: { metric: ScorecardMetric; card: Scorecard; height: number }) {
+  const goal = metric.goal === null ? null : metric.goal / card.weeks.length
+  const top = Math.max(goal ?? 0, ...metric.values.map(v => v ?? 0)) * 1.15 || 1
+  const size = (value: number) => `${Math.max(0, value) / top * 100}%`
+  return (
+    <div className="score-chart" aria-hidden="true">
+      <div className="score-bars" style={{ height }}>
+        {card.weeks.map((week, i) => {
+          const value = metric.values[i]
+          return (
+            <span key={week.from} className={i === newest(card) ? 'now' : ''} title={value === null ? undefined : `${dates(week)}: ${amount(value, metric.unit)}`}>
+              {value !== null && <><small>{short(value, metric)}</small><i style={{ height: size(value) }} /></>}
+            </span>
+          )
+        })}
+        {goal !== null && <span className="score-goal" style={{ bottom: size(goal) }}><small>Goal {amount(goal, metric.unit)} a week</small></span>}
+      </div>
+      <div className="score-days">{card.weeks.map(week => <small key={week.from}>{day(week.from)}</small>)}</div>
+    </div>
+  )
+}
+
+/** The finished weeks in one small shape, for a row. */
+export function Spark({ metric, card }: { metric: ScorecardMetric; card: Scorecard }) {
+  const values = metric.values.slice(0, card.finishedWeeks)
+  const top = Math.max(...values.map(v => v ?? 0)) || 1
+  return <span className="score-spark" aria-hidden="true">{values.map((v, i) => <i key={card.weeks[i].from} style={{ height: `${Math.max(0, v ?? 0) / top * 100}%` }} />)}</span>
+}

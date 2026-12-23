@@ -12,6 +12,6 @@ export const goal = ({ target, unit, better }: Pick<MetricSummary, 'target' | 'u
   target === null ? null : `Goal ${amount(target, unit)} or ${better === 'higher' ? 'more' : 'less'}`
 
 /** Days have no time zone, so they're read and written as UTC. */
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+export const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 export const dates = ({ from, to }: MetricValue['window']): string => from && from !== to ? `${day(from)} to ${day(to)}` : day(to)

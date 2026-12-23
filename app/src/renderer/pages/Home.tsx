@@ -13,6 +13,7 @@ import '../inbox/Inbox.css'
 import { KINDS } from '../inbox/kinds'
 import MiniMap from '../map/MiniMap'
 import AskClaudeButton from '../ask/AskClaudeButton'
+import ScorecardCard from '../scorecard/ScorecardCard'
 import NewDraftButton from '../system/NewDraftButton'
 import SubSystemGrid from '../system/SubSystemGrid'
 import { useOpenWork } from '../system/useOpenWork'
@@ -172,6 +173,7 @@ export default function Home() {
         subtitle={[today, summary].filter(Boolean).join(' · ')}
         actions={<><AskClaudeButton /><NewDraftButton systems={whole?.systems ?? []} /></>}
       />
+      {role === 'admin' && <ScorecardCard />}
       {!whole ? <p className="card-empty" role="status">Loading…</p>
         : !whole.systems.length ? <Card title="No systems yet"><p className="card-empty">An admin can give you access to a system. It shows up here once they do.</p></Card>
         : (

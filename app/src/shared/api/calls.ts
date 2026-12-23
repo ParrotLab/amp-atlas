@@ -1,7 +1,7 @@
 import type { Chat, ChatRequest, ChatSummary, DraftRead, DraftReadRequest, StopState } from './ask'
 import type {
   Agent, CostGroup, Costs, DecideRequest, ErrorCode, InboxItem, InboxItemDetail, InboxType, Job, LogEntry, Me, Page, Run, RunEvent,
-  RunStatus, RunSummary, RunType, SystemMetrics, ToolCall,
+  RunStatus, RunSummary, RunType, Scorecard, SystemMetrics, ToolCall,
 } from './types'
 
 export interface PageQuery { limit?: number; cursor?: string }
@@ -34,6 +34,8 @@ export interface ServerCalls {
   log: (query: PageQuery & { system?: string; since?: string }) => Page<LogEntry>
   costs: (query: { by: CostGroup; from: string; to: string; system?: string }) => Costs
   metrics: (system: string, query: { since?: string; metric?: string }) => SystemMetrics
+  /** The newest quarter, unless one is named. */
+  scorecard: (query: { quarter?: string }) => Scorecard
   stop: () => StopState
   /** Stop every agent, or let them work again. */
   stopAll: (stopped: boolean) => StopState

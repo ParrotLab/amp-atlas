@@ -7,10 +7,11 @@ import type { Role } from '../../../shared/api/types'
 import { ToastProvider } from '../../components/Toast'
 import { CompanyContext } from '../../hooks/useCompany'
 import { forgetEverySystem } from '../../hooks/useEverySystem'
-import { forgetServer } from '../../hooks/useServer'
+import { forgetServer, serverChanged } from '../../hooks/useServer'
 import { forgetWork } from '../../hooks/useWork'
 import RunPage from '../../operations/RunPage'
 import { toCsv } from '../../operations/csv'
+import ScorecardPage from '../../scorecard/ScorecardPage'
 import { saveSystems } from '../../utils/systemStore'
 import AgentPage from '../AgentPage'
 import Home from '../Home'
@@ -52,6 +53,7 @@ function open(path: string, role: Role = 'admin', connected = true) {
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/scorecard" element={<ScorecardPage />} />
             <Route path="/inbox/:itemId?" element={<Inbox />} />
             <Route path="/operations/:tab?" element={<Operations />} />
             <Route path="/operations/runs/:runId" element={<RunPage />} />
@@ -404,4 +406,56 @@ describe('operations', () => {
 
 it('writes a file that a spreadsheet can’t mistake for a formula', () => {
   expect(toCsv([['a "b"', '=HYPERLINK("x")', '-5', '-x']])).toBe('\uFEFF"a ""b""","\'=HYPERLINK(""x"")",-5,\'-x\r\n')
+})
+
+describe('the scorecard', () => {
+  it('shows the north star, every other number, and each finished week', async () => {
+    open('/scorecard')
+    const star = await detail('Baking classes sold')
+    expect(star.getByText('$3,200', { selector: 'strong' })).toBeTruthy()
+    expect(star.getByText('Up from $2,600 the week before')).toBeTruthy()
+    expect(star.getByText('Off target')).toBeTruthy()
+    expect(star.getByText(/of \$52,000, or 19%/).textContent).toContain('should be by now: $16,000')
+    expect(screen.getByText('Week of Jan 26 to Feb 1 · 31% of the way through Q1 2026')).toBeTruthy()
+    const [first, , refunds, , ai] = await rows('Week by week')
+    expect(first).toBe('Baking classes sold$2,100$1,800$2,600$3,200$9,700')
+    // Nothing to refund is $0. A number that isn't known is a dash.
+    expect(refunds).toBe('Refunds$0$150$0$75$225')
+    expect(ai).toBe('AI cost$40$38––$78')
+  })
+
+  it('opens a number to say how it’s counted, and what went wrong with it', async () => {
+    open('/scorecard')
+    expect(await screen.findByText('Couldn’t be updated')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'AI cost, –' }))
+    const about = await detail('About AI cost')
+    expect(about.getByText('$520 or less for Q1 2026')).toBeTruthy()
+    expect(about.getByText(/last reading didn’t work: The till didn’t answer/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'New students, 14' }))
+    expect((await detail('About New students')).getByText('None yet. Atlas only tracks it.')).toBeTruthy()
+  })
+
+  it('is on Home for an admin, and nobody else is shown or sent it', async () => {
+    open('/')
+    const card = await detail('Scorecard')
+    expect(card.getByText('$3,200')).toBeTruthy()
+    expect(card.getByRole('link', { name: 'Open scorecard' }).getAttribute('href')).toBe('/scorecard')
+    cleanup(); forgetServer()
+    open('/', 'manager')
+    await screen.findByRole('region', { name: /Needs you/ })
+    expect(screen.queryByRole('region', { name: 'Scorecard' })).toBeNull()
+    expect(asked('scorecard')).toEqual([])
+    cleanup()
+    open('/scorecard', 'manager')
+    expect(await screen.findByText('Only for admins')).toBeTruthy()
+    expect(asked('scorecard')).toEqual([])
+  })
+
+  it('leaves Home once the company has no scorecard', async () => {
+    open('/')
+    await detail('Scorecard')
+    server.does.scorecard = () => { throw new Error('Your company hasn’t set up a scorecard.') }
+    serverChanged()
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Scorecard' })).toBeNull())
+  })
 })

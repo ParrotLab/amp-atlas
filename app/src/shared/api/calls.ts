@@ -1,6 +1,6 @@
 import type { Chat, ChatRequest, ChatSummary, DraftRead, DraftReadRequest, StopState } from './ask'
 import type {
-  Agent, CostGroup, Costs, DecideRequest, ErrorCode, InboxItem, InboxItemDetail, InboxType, Job, LogEntry, Me, Page, Run, RunEvent,
+  Agent, CostGroup, Costs, DecideRequest, ErrorCode, InboxItem, InboxItemDetail, InboxType, Job, LogEntry, Me, Page, PlaybookRuns, Run, RunEvent,
   RunStatus, RunSummary, RunType, Savings, Scorecard, SystemMetrics, ToolCall,
 } from './types'
 
@@ -27,6 +27,8 @@ export interface ServerCalls {
   runJob: (system: string, id: string) => Run
   runs: (query: RunQuery) => Page<RunSummary>
   run: (id: string) => Run
+  /** The newest runs of each playbook in one system. */
+  playbookRuns: (query: { system: string }) => PlaybookRuns[]
   /** Oldest first, after a position. */
   runEvents: (id: string, after: number) => RunEvent[]
   cancelRun: (id: string) => Run

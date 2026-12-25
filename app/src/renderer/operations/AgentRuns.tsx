@@ -86,7 +86,7 @@ export function RunLog({ now: { agent, runs } }: { now: AgentNow }) {
   if (!agent || !runs) return null
   return (
     <Card title="Run log" flush action={<Link className="quiet-link" to={`/operations?system=${encodeURIComponent(agent.system)}&agent=${encodeURIComponent(agent.id)}`}>See all runs</Link>}>
-      <RunTable short runs={runs} places={places} empty="It hasn’t run yet." />
+      <div className="ops-table"><RunTable short runs={runs} places={places} empty="It hasn’t run yet." /></div>
     </Card>
   )
 }

@@ -121,6 +121,9 @@ const inboxFile = z.strictObject({
   }),
 })
 
+/** Atlas doesn't use these anymore. A file can keep them, because older versions can't read it without them. */
+const notUsed = z.unknown().optional()
+
 const guardrailsFile = z.strictObject({
   version,
   spending: z.strictObject({
@@ -128,12 +131,11 @@ const guardrailsFile = z.strictObject({
     'one-run-limit': amount,
     /** What Ask Claude can use of the monthly limit. Left out, only the monthly limit applies. */
     'ask-claude-monthly-limit': amount.optional(),
-    'alert-at-percent': z.array(whole.max(100, { error: 'can’t be more than 100' })).default([50, 80]),
+    'alert-at-percent': notUsed,
   }),
   sending: z.strictObject({
-    /** The most people outside the company one action can reach before an admin has to approve it. */
-    'most-people': whole,
-    'most-per-hour': whole,
+    'most-people': notUsed,
+    'most-per-hour': notUsed,
     'always-ask-when-sensitive': z.boolean(),
   }),
   agents: z.strictObject({

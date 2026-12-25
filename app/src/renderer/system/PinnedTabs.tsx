@@ -1,17 +1,17 @@
-import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
-import { managerOf, nameOf, useEverySystem, type OpenSystem } from '../hooks/useEverySystem'
+import { managerOf, useEverySystem, type OpenSystem } from '../hooks/useEverySystem'
 import { useMetrics } from '../hooks/useMetrics'
 import { useWork } from '../hooks/useWork'
 import FocusMap from '../map/FocusMap'
 import Card, { Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
-import { AgentShape, PersonShape, SystemShape } from '../ui/Shapes'
+import { AgentShape, SystemShape } from '../ui/Shapes'
 import { agentLink } from '../utils/links'
 import { count } from '../utils/when'
-import HealthCard from './HealthCard'
 import { MetricCards } from './Metrics'
+import MetricSteps from './MetricSteps'
+import { RunsIt } from './Names'
 import SubSystemGrid from './SubSystemGrid'
 import { ProjectRow, WorkRow } from './WorkRow'
 import './PinnedTabs.css'
@@ -35,13 +35,11 @@ export function SystemMapTab({ system, openFile }: { system: OpenSystem; openFil
   )
 }
 
-/** The system at a glance: its sub-systems, what's waiting, what's moving, and what needs fixing. */
-export function SystemOverviewTab({ system, files }: { system: OpenSystem; files: string[] }) {
+/** The system at a glance: its sub-systems, what's waiting, and what's moving. */
+export function SystemOverviewTab({ system }: { system: OpenSystem }) {
   const whole = useEverySystem()
   const work = useWork(whole)
-  const people = whole?.people ?? []
   const manager = managerOf(system)
-  const others = useMemo(() => (whole?.systems ?? []).filter(s => s.id !== system.id).map(s => ({ name: s.name, system: s.contents })), [whole, system.id])
   const items = work?.items.filter(i => i.system.id === system.id) ?? []
   const waiting = items.filter(i => i.state === 'review' || i.state === 'ready')
   const moving = items.filter(i => !waiting.includes(i))
@@ -53,9 +51,9 @@ export function SystemOverviewTab({ system, files }: { system: OpenSystem; files
     <Page>
       <PageHeader
         title={system.name} shape={<SystemShape color={system.color} icon={system.icon} size={40} />} subtitle={system.about?.summary}
-        actions={manager && <span className="people-line"><span><PersonShape name={nameOf(people, manager)} size={22} />{nameOf(people, manager)} runs it</span></span>}
+        actions={whole && manager && <RunsIt whole={whole} who={manager} />}
       />
-      {metrics && <MetricCards metrics={metrics.metrics} />}
+      {metrics ? <MetricCards metrics={metrics.metrics} /> : <MetricSteps system={system} />}
       {subSystems.length > 0 && <Card title="Sub-systems"><SubSystemGrid place={false} owned={subSystems.map(s => ({ system, id: s.id }))} /></Card>}
       <div className="half-columns">
         <Card title="Waiting on a person" action={waiting.length > FEW && <Link className="quiet-link" to="/work">See all {waiting.length}</Link>}>
@@ -80,7 +78,6 @@ export function SystemOverviewTab({ system, files }: { system: OpenSystem; files
           </div>
         </Card>
       )}
-      <HealthCard system={system} files={files} others={others} />
     </Page>
   )
 }

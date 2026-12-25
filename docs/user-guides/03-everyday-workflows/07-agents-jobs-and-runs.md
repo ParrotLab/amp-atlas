@@ -60,6 +60,9 @@ Click a run to see what happened:
 
 **The Action log** has every change agents made outside Atlas, in one list. Nobody can edit it.
 
+**A playbook's own history** is on its sub-system's page and on the pages of the agents that run it: how
+its last run went, and a small bar for each of its last 14. Managers and admins see it.
+
 ---
 
 ## When an agent needs you
@@ -73,8 +76,8 @@ Agents stop and ask when they need a person. You'll find it in your **Inbox**.
   say why.
 - **Agent issue:** something failed. Read what went wrong, then run it again or close it.
 
-Some actions can only be approved by an admin, such as a message to a lot of people. Atlas says so when
-that's the case.
+Some actions can only be approved by an admin, such as a message with sensitive information. Atlas says
+so when that's the case.
 
 ---
 
@@ -96,8 +99,7 @@ What an agent already did stays done. After **Stop all agents**, nothing starts 
 Admins set these in **Settings → Guardrails**. The server enforces them, whatever a playbook says.
 
 - **Spending:** a limit for each month, and one for each run.
-- **Sending:** how many people one action can reach, and how many messages can go out in an hour, before
-  an admin has to say yes.
+- **Sending:** whether an admin has to say yes before a message with sensitive information goes out.
 - **Changing things:** whether agents can delete, and whether new jobs need an owner and an approved
   project. Agents can never buy or pay.
 

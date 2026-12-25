@@ -31,7 +31,7 @@ interface RunTableProps {
   places: Places
   empty: string
   label?: string
-  /** For a page that's already about the job or the agent. */
+  /** For a page that's already about the job or the agent. Only the run's name: the rest is on the run's page. */
   short?: boolean
   /** For a list that already says which day it is. */
   oneDay?: boolean
@@ -51,8 +51,8 @@ export default function RunTable({ runs, places, empty, label = 'Runs', short, o
           key: 'run', header: 'Run', width: wide('36%'), cell: r => <>
             <Link className="job-name" to={`/operations/runs/${r.id}`}>{r.title}</Link>
             {!short && <small><RunPlace run={r} places={places} /></small>}
-            {r.step && !isOver(r.status) && <small>{r.step.number && r.step.total ? `Step ${r.step.number} of ${r.step.total}: ` : ''}{r.step.name}</small>}
-            {r.error && <small className="job-problem job-about" title={r.error}>{r.error}</small>}
+            {!short && r.step && !isOver(r.status) && <small>{r.step.number && r.step.total ? `Step ${r.step.number} of ${r.step.total}: ` : ''}{r.step.name}</small>}
+            {!short && r.error && <small className="job-problem job-about" title={r.error}>{r.error}</small>}
           </>,
         },
         { key: 'by', header: 'Started by', width: wide('15%'), cell: r => <StartedBy by={r.startedBy} /> },

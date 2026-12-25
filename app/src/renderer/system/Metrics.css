@@ -29,3 +29,11 @@
 .metric-lines .row-text { font-size: 13px; }
 .metric-lines strong { font-size: 17px; }
 .metric-lines li > span:last-child { display: inline-flex; }
+
+.metric-steps { padding: 0; margin: 0; list-style: none; }
+.metric-steps li { display: flex; gap: 14px; align-items: center; padding: 13px 0; border-top: 1px solid var(--at-line-soft); }
+.metric-steps small { max-width: 640px; font-size: 13px; }
+.metric-step { display: flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; font-size: 12px; font-weight: 700; color: var(--at-violet-ink); background: var(--at-violet-soft); border-radius: 50%; }
+.metric-example { padding-top: 12px; font-size: 13px; border-top: 1px solid var(--at-line-soft); }
+.metric-example summary { color: var(--at-violet-ink); cursor: pointer; }
+.metric-example pre { padding: 12px 14px; margin: 10px 0 0; overflow-x: auto; font-size: 12px; line-height: 1.6; background: #F6F3EE; border-radius: 10px; }

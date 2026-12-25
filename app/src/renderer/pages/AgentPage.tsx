@@ -4,12 +4,13 @@ import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem } from '../hooks/useEverySystem'
 import { useWork } from '../hooks/useWork'
 import { AgentControls, RightNow, RunLog, useAgentNow } from '../operations/AgentRuns'
-import { PlaybookTable } from '../system/PlaybookTable'
+import { RunsIt } from '../system/Names'
+import { PlaybookTable, usePlaybookRuns } from '../system/PlaybookTable'
 import { WorkRow } from '../system/WorkRow'
 import Card, { Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
-import { AgentShape, PersonShape, SubSystemShape, SystemShape } from '../ui/Shapes'
+import { AgentShape, SubSystemShape, SystemShape } from '../ui/Shapes'
 import { agentSubSystem } from '../utils/describeFile'
 import { fileLink, mapLink, subSystemLink } from '../utils/links'
 import { agentState } from '../utils/runWords'
@@ -27,6 +28,7 @@ export default function AgentPage() {
   const system = whole?.systems.find(s => s.id === systemId)
   const agent = system?.contents.agents.find(a => a.id === agentId)
   const now = useAgentNow(system?.companyId ?? null, agentId)
+  const runs = usePlaybookRuns(system)
   if (!whole) return <Page><p className="card-empty" role="status">Loading…</p></Page>
   if (!system || !agent) return <Navigate to="/people" replace />
 
@@ -49,14 +51,14 @@ export default function AgentPage() {
         shape={<AgentShape state={agentState(now.agent?.lastRun?.status)} size={64} />}
         title={agent.name}
         status={<><Pill tone="brand">Agent</Pill>{now.agent?.paused && <Pill>Paused</Pill>}</>}
-        subtitle={manager && <span className="people-line"><span><PersonShape name={nameOf(whole.people, manager)} size={20} />{nameOf(whole.people, manager)} manages it</span></span>}
+        subtitle={manager && <RunsIt whole={whole} who={manager} does="manages it" />}
         actions={<><AskClaudeButton name={agent.name} about={{ system: system.companyId ?? undefined, agent: agent.id }} /><Button onClick={() => void navigate(fileLink(system.id, agent.path))}>Open its instructions</Button><AgentControls now={now} /></>}
       />
       {agent.description && <p className="agent-about">{agent.description}</p>}
       <div className="page-columns">
         <div className="page-column">
           <Card title="Playbooks it runs" flush action={<small>{count(playbooks.length, 'playbook')}</small>}>
-            <PlaybookTable system={system} playbooks={playbooks} label="Playbooks it runs" />
+            <PlaybookTable system={system} playbooks={playbooks} label="Playbooks it runs" runs={runs} />
           </Card>
           <RunLog now={now} />
           {missing.length > 0 && (

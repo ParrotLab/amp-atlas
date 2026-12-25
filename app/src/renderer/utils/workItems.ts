@@ -1,9 +1,11 @@
+import type { CompanyPerson } from '../../shared/company/about'
 import { subSystemOf } from '../../shared/company/review'
 import { daysSince, type LocalDraft, type Project, type Published } from '../../shared/work/work'
 import { managerOf, nameOf, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
 import { humanize } from './draftName'
 import { getDraft } from './draftStore'
 import { classifyInboxPR } from './inboxClassify'
+import { count } from './when'
 
 export type WorkState = 'draft' | 'review' | 'changes' | 'ready'
 
@@ -151,4 +153,14 @@ export function runBy(whole: WholeCompany, login: string): { system: OpenSystem;
   return whole.systems.flatMap((system): { system: OpenSystem; subSystem: string | null }[] => same(system.about?.manager ?? null)
     ? [{ system, subSystem: null }]
     : system.contents.subSystems.filter(s => same(managerOf(system, s.id))).map(s => ({ system, subSystem: s.id })))
+}
+
+export const ROLE = { admin: 'Admin', manager: 'Manager', user: 'User' } as const
+
+/** What someone runs, such as “Kitchen and 2 sub-systems”. */
+export function runsWhat(whole: WholeCompany, person: CompanyPerson): string {
+  const all = runBy(whole, person.login)
+  const systems = all.filter(r => !r.subSystem).map(r => r.system.name)
+  const subs = all.filter(r => r.subSystem).length
+  return [systems.length > 2 ? count(systems.length, 'system') : systems.join(' and '), subs && count(subs, 'sub-system')].filter(Boolean).join(' and ')
 }

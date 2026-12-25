@@ -1,5 +1,5 @@
 import { PlainError, settingsRefused } from './plainError'
-import { ALWAYS_ASK_AT, COMPANY_FILES, editGuardrails, editPeople, GUARDRAILS_FILE, PEOPLE_FILE, runsNow, type CompanySettings } from '../shared/company/settingsEditor'
+import { COMPANY_FILES, editGuardrails, editPeople, GUARDRAILS_FILE, PEOPLE_FILE, runsNow, type CompanySettings } from '../shared/company/settingsEditor'
 import { findPerson, readCompany, type Files } from '../shared/company/readCompany'
 import type { Company, Guardrails, Person } from '../shared/company/schema'
 
@@ -116,10 +116,8 @@ export function makeCompanySettings(deps: CompanySettingsDeps) {
     return null
   }, `feat: remove ${login}`)
 
-  const changeGuardrails = (wanted: Guardrails): Promise<void> => save(GUARDRAILS_FILE, 'feat: change the guardrails', (source) => {
-    if (wanted.sending.mostPeople >= ALWAYS_ASK_AT) throw new PlainError(`A message to ${ALWAYS_ASK_AT} or more people always needs an admin, so the most is ${ALWAYS_ASK_AT - 1}.`)
-    return editGuardrails(source, wanted)
-  })
+  const changeGuardrails = (wanted: Guardrails): Promise<void> =>
+    save(GUARDRAILS_FILE, 'feat: change the guardrails', (source) => editGuardrails(source, wanted))
 
   return { read, changeGuardrails, addPerson, changePerson, removePerson }
 }

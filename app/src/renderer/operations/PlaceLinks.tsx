@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import type { Places } from '../hooks/usePlaces'
+import { AgentName, PlaybookName } from '../system/Names'
 
 interface InSystem { places: Places; system: string | null }
 
@@ -15,7 +16,15 @@ export function PlaceLinks({ places, system, subSystem = null }: InSystem & { su
   )
 }
 
-export function AgentLink({ places, system, id }: InSystem & { id: string | null }) {
-  const { name, link } = places.agent(system, id)
-  return <span className="place-links">{link ? <Link to={link}>{name}</Link> : name}</span>
+export function AgentLink({ places, system, id, className }: InSystem & { id: string | null; className?: string }) {
+  const at = places.open(system)
+  const agent = at?.contents.agents.find(a => a.id === id)
+  return <span className={className ? undefined : 'place-links'}>{at && agent ? <AgentName system={at} agent={agent} className={className} /> : places.agent(system, id).name}</span>
+}
+
+/** A playbook by its name, or by the one it had when it ran. */
+export function PlaybookLink({ places, system, id, name, className }: InSystem & { id: string; name?: string; className?: string }) {
+  const at = places.open(system)
+  const playbook = at?.contents.playbooks.find(p => p.id === id)
+  return at && playbook ? <PlaybookName system={at} playbook={playbook} name={name} className={className} /> : <>{name ?? id}</>
 }

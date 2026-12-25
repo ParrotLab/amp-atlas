@@ -24,13 +24,11 @@ export interface CompanySettings {
 
 export const PEOPLE_FILE = 'config/people.yaml'
 export const GUARDRAILS_FILE = 'config/guardrails.yaml'
-/** Whatever the settings say, a message to this many people needs an admin. */
-export const ALWAYS_ASK_AT = 50
 
 /** Where an admin starts when the company hasn't set any. */
 export const FIRST_GUARDRAILS: Guardrails = {
-  spending: { monthlyLimit: 200, oneRunLimit: 2, alertAtPercent: [50, 80] },
-  sending: { mostPeople: 20, mostPerHour: 10, alwaysAskWhenSensitive: true },
+  spending: { monthlyLimit: 200, oneRunLimit: 2 },
+  sending: { alwaysAskWhenSensitive: true },
   agents: { canDelete: false, canPay: false, jobsNeedApprovedProject: true },
 }
 
@@ -77,8 +75,6 @@ export function editGuardrails(source: string | null, { spending, sending, agent
   const wanted: [string, string, number | boolean][] = [
     ['spending', 'monthly-limit', spending.monthlyLimit],
     ['spending', 'one-run-limit', spending.oneRunLimit],
-    ['sending', 'most-people', sending.mostPeople],
-    ['sending', 'most-per-hour', sending.mostPerHour],
     ['sending', 'always-ask-when-sensitive', sending.alwaysAskWhenSensitive],
     ['agents', 'can-delete', agents.canDelete],
     ['agents', 'can-pay', agents.canPay],

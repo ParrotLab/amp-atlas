@@ -20,6 +20,7 @@ const REQUESTS: { [K in keyof ServerCalls]: (...args: Parameters<ServerCalls[K]>
   runJob: (system, id) => ({ method: 'POST', path: `${named('jobs', system, id)}/run` }),
   runs: (query) => ({ path: '/v1/runs', query }),
   run: (id) => ({ path: `/v1/runs/${part(id)}` }),
+  playbookRuns: (query) => ({ path: '/v1/playbook-runs', query }),
   runEvents: (id, after) => ({ path: `/v1/runs/${part(id)}/events`, query: { after, limit: 500 } }),
   cancelRun: (id) => ({ method: 'POST', path: `/v1/runs/${part(id)}/cancel` }),
   toolCalls: (query) => ({ path: '/v1/tool-calls', query }),

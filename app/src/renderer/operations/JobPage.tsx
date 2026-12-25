@@ -82,7 +82,7 @@ export default function JobPage() {
             })}
           </Card>
           <Card title="Runs" flush action={<Link className="quiet-link" to={jobRunsLink(system, job.id)}>See all runs</Link>}>
-            {runs.value ? <RunTable short runs={runs.value.items} places={places} empty="It hasn’t run yet." /> : <NoAnswerYet of={runs} />}
+            {runs.value ? <div className="ops-table"><RunTable short runs={runs.value.items} places={places} empty="It hasn’t run yet." /></div> : <NoAnswerYet of={runs} />}
           </Card>
         </div>
         <div className="page-column">

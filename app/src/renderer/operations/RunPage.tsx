@@ -16,6 +16,7 @@ import { clock, clockDay, dayClock, took } from '../utils/clock'
 import { jobLink } from '../utils/links'
 import { agentState, isOver, modelName, money, OUTCOME, startedBy, STATUS, TYPE, whatHappened } from '../utils/runWords'
 import { Stat } from './Frame'
+import { AgentLink, PlaybookLink } from './PlaceLinks'
 import RunInboxItem from './RunInboxItem'
 import Steps from './Steps'
 import { stepsOf } from './stepsOf'
@@ -124,8 +125,8 @@ export default function RunPage() {
               ['Job', jobName && link(toJob, jobName)],
               ['System', link(inSystem.link, inSystem.name)],
               ['Sub-system', inSub && link(inSub.link, inSub.name)],
-              ['Agent', agent.name && <span className="name-cell"><AgentShape state={agentState(run.status)} size={13} />{link(agent.link, agent.name)}</span>],
-              [run.playbooks.length > 1 ? 'Playbooks' : 'Playbook', run.playbooks.length > 0 && run.playbooks.map(p => <div key={`${p.system} ${p.id}`}>{link(places.playbook(p.system, p.id).link, p.name)}</div>)],
+              ['Agent', agent.name && <span className="name-cell"><AgentShape state={agentState(run.status)} size={13} /><AgentLink places={places} system={run.system} id={run.agent} className="quiet-link" /></span>],
+              [run.playbooks.length > 1 ? 'Playbooks' : 'Playbook', run.playbooks.length > 0 && run.playbooks.map(p => <div key={`${p.system} ${p.id}`}><PlaybookLink places={places} system={p.system} id={p.id} name={p.name} className="quiet-link" /></div>)],
               ['Started by', by],
             ]} />
           </Card>

@@ -38,7 +38,7 @@ describe('the made-up company', () => {
     expect(company!.systems[1].subSystems[1]).toEqual({ id: 'customer-care', name: 'Customer care', alsoCalled: ['support'] })
     expect(company!.systems[1].kpis[1]).toMatchObject({ better: 'lower', target: 4, subSystem: 'customer-care' })
     expect(company!.approvals.gates[1]).toMatchObject({ name: 'Allergies', systems: 'all', approvers: ['larkspur-riley'] })
-    expect(company!.guardrails!.sending.mostPeople).toBe(20)
+    expect(company!.guardrails!.sending).toEqual({ alwaysAskWhenSensitive: true })
     expect(company!.inbox!.agentIssue).toEqual({ goesTo: 'manager', dueInDays: 1, slack: true })
   })
 
@@ -87,12 +87,17 @@ describe('what Atlas says about a mistake', () => {
     ['config/company.yaml', 'stalled-after-days: 7', 'logo: ../secret.png', 'config/company.yaml:4 “logo” should be a file inside this repo, like “company/logo.svg”. It says “../secret.png”.'],
     ['config/gates.yaml', '[larkspur-riley]', '[larkspur-rily]', 'config/gates.yaml:16 “larkspur-rily” isn’t in people.yaml. Did you mean “larkspur-riley”?'],
     ['config/inbox.yaml', 'goes-to: manager', 'goes-to: owner', 'config/inbox.yaml:9 “goes-to” should be “user”, “manager” or “admin”. It says “owner”.'],
-    ['config/guardrails.yaml', 'can-delete: false', 'can-delete: "no"', 'config/guardrails.yaml:16 “can-delete” should be “true” or “false”. It says “no”.'],
-    ['config/guardrails.yaml', '[50, 80]', '[50, 180]', 'config/guardrails.yaml:7 “alert-at-percent” can’t be more than 100. It says “180”.'],
+    ['config/guardrails.yaml', 'can-delete: false', 'can-delete: "no"', 'config/guardrails.yaml:13 “can-delete” should be “true” or “false”. It says “no”.'],
   ])('%s: %s', (file, from, to, says) => {
     const { company, first } = change(file, from, to)
     expect(first).toBe(says)
     expect(company).toBeNull()
+  })
+
+  it('still reads guardrails with the limits Atlas no longer uses', () => {
+    const { company, problems } = change('config/guardrails.yaml', 'sending:\n', 'sending:\n  most-people: 20\n  most-per-hour: 10\n')
+    expect(problems).toEqual([])
+    expect(company!.guardrails).not.toBeNull()
   })
 
   it('ignores a setting it doesn’t know, and says so', () => {

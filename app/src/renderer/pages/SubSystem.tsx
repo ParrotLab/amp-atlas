@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router-dom'
+import type { PlaybookRuns } from '../../shared/api/types'
 import AskClaudeButton from '../ask/AskClaudeButton'
 import Button from '../components/Button'
 import { managerOf, nameOf, useEverySystem, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
@@ -8,7 +9,8 @@ import { useWork } from '../hooks/useWork'
 import FocusMap from '../map/FocusMap'
 import { MetricCards, MetricsTab } from '../system/Metrics'
 import NewDraftButton from '../system/NewDraftButton'
-import { PlaybookTable } from '../system/PlaybookTable'
+import { RunsIt } from '../system/Names'
+import { PlaybookTable, usePlaybookRuns } from '../system/PlaybookTable'
 import { ProjectRow, WorkRow } from '../system/WorkRow'
 import Card, { Filters, Page } from '../ui/Card'
 import PageHeader from '../ui/PageHeader'
@@ -28,9 +30,9 @@ export function PersonLine({ whole, who, note }: { whole: WholeCompany; who: str
   return known ? <Link className="row" to={personLink(known.login)}>{inside}</Link> : <div className="row">{inside}</div>
 }
 
-interface TabProps { whole: WholeCompany; system: OpenSystem; id: string; work: AllWork | null }
+interface TabProps { whole: WholeCompany; system: OpenSystem; id: string; work: AllWork | null; runs: PlaybookRuns[] | null }
 
-function Overview({ whole, system, id, work }: TabProps) {
+function Overview({ whole, system, id, work, runs }: TabProps) {
   const groups = howRun(system.contents, id)
   const manager = managerOf(system, id)
   const owners = [...new Set(system.contents.playbooks.filter(p => p.subSystem === id).flatMap(p => p.owner ?? []))]
@@ -55,7 +57,7 @@ function Overview({ whole, system, id, work }: TabProps) {
           return (
             <div className="runs-group" key={g.key}>
               {g.agent ? <Link className="runs-head" to={agentLink(system.id, g.agent.id)}>{head}</Link> : <div className="runs-head">{head}</div>}
-              <PlaybookTable system={system} playbooks={g.playbooks} label={g.name} />
+              <PlaybookTable system={system} playbooks={g.playbooks} label={g.name} runs={runs} />
             </div>
           )
         })}
@@ -80,7 +82,7 @@ function Overview({ whole, system, id, work }: TabProps) {
   )
 }
 
-function Playbooks({ system, id }: TabProps) {
+function Playbooks({ system, id, runs }: TabProps) {
   const navigate = useNavigate()
   const groups = howRun(system.contents, id)
   const [show, setShow] = useState('all')
@@ -89,7 +91,7 @@ function Playbooks({ system, id }: TabProps) {
   return (
     <>
       <Filters label="Run by" value={show} onChange={setShow} options={[{ value: 'all', label: `All ${all.length}` }, ...groups.map(g => ({ value: g.key, label: `${g.name} ${g.playbooks.length}` }))]} />
-      <PlaybookTable system={system} playbooks={shown} label="Playbooks" runBy />
+      <PlaybookTable system={system} playbooks={shown} label="Playbooks" runBy runs={runs} />
       <div><Button onClick={() => void navigate(`/system/${system.id}?new=playbook&in=${encodeURIComponent(id)}`)}>+ New playbook</Button></div>
     </>
   )
@@ -129,6 +131,7 @@ export default function SubSystem() {
   const system = whole?.systems.find(s => s.id === systemId)
   const sub = system?.contents.subSystems.find(s => s.id === subId)
   const numbers = useMetrics(system ? [system] : [])
+  const runs = usePlaybookRuns(system)
   if (!whole) return <Page><p className="card-empty" role="status">Loading…</p></Page>
   // It was renamed or removed since this link was made.
   if (!system || !sub) return <Navigate to={`/system/${systemId}`} replace />
@@ -137,7 +140,7 @@ export default function SubSystem() {
   const playbooks = system.contents.playbooks.filter(p => p.subSystem === sub.id).length
   const open = work?.items.filter(i => i.system.id === system.id && i.subSystems.includes(sub.id)).length ?? 0
   const metrics = numbers.read(system, sub.id)?.metrics ?? []
-  const props = { whole, system, id: sub.id, work }
+  const props = { whole, system, id: sub.id, work, runs }
   const link = (to = '') => subSystemLink(system.id, sub.id, to)
 
   return (
@@ -146,7 +149,7 @@ export default function SubSystem() {
         crumbs={[{ label: 'Company map', to: '/map' }, { label: system.name, to: mapLink(system.id), shape: <SystemShape color={system.color} icon={system.icon} size={12} /> }, { label: sub.name }]}
         shape={<SubSystemShape color={system.color} size={44} />}
         title={sub.name}
-        subtitle={manager && <span className="people-line"><span><PersonShape name={nameOf(whole.people, manager)} size={20} />{nameOf(whole.people, manager)} runs it</span></span>}
+        subtitle={manager && <RunsIt whole={whole} who={manager} />}
         actions={
           <>
             <Button onClick={() => void navigate(mapLink(system.id, sub.id))}>Show on map</Button>

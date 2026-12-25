@@ -8,12 +8,3 @@
 .system-document > .page { flex: 1; min-width: 0; padding: 26px 28px 48px; }
 .system-document .people-line { font-size: 14px; }
 .half-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
-
-.health details { border-top: 1px solid var(--at-line-soft); }
-.health summary, .health-fine { display: flex; gap: 10px; align-items: center; padding: 10px 0; font-size: 14px; }
-.health summary { cursor: pointer; }
-.health summary > span:first-child, .health-fine > span:first-child { flex: 1; }
-.health-fine { color: var(--at-ink-2); border-top: 1px solid var(--at-line-soft); }
-.health ul { padding: 0 0 10px; margin: 0; list-style: none; }
-.health li { padding: 5px 0; font-size: 13px; line-height: 1.5; color: var(--at-ink-2); }
-.health li a { margin-left: 6px; }

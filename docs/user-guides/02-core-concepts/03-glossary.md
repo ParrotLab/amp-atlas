@@ -129,7 +129,7 @@ mistaken for the real thing. Think of it as "the workbench."
 | **Action log** | Everything agents changed or sent outside Atlas. Nobody can edit it. |
 | **Guardrails** | The limits on what agents may spend, send and change. |
 | **Run mode** | Whether a person is there while a playbook runs (interactive) or not (autonomous). |
-| **Health check** | A list of things to fix in a System, such as a link that leads nowhere. |
+| **Health check** | What Atlas looks at when you add a System, such as a link that leads nowhere. |
 | **Properties** | The labeled facts at the top of some documents, such as a playbook's status. |
 | **Status** _(on a playbook)_ | A grade that says how much to trust it, such as _A_, _B_ or _Not yet graded_. |
 | **Stalled** | A Draft or project that hasn't changed for a while. |

@@ -64,8 +64,8 @@ Click a System in the sidebar to open it.
 - **The file list** is on the left, with sections such as Playbooks, Agents, Reference and Work.
   The **Arrange files** button changes how it's grouped, only for you.
 - **The Map and Overview tabs** are always there. **Map** shows how the System fits together.
-  **Overview** shows its sub-systems, what's waiting on a person, Drafts and projects, agents, and a
-  health check. Managers and admins see its numbers too.
+  **Overview** shows its sub-systems, what's waiting on a person, Drafts and projects, and agents.
+  Managers and admins see its numbers too, or the steps to set them up.
 - **The editor** opens when you click a file. See
   [Editing basics](../03-everyday-workflows/01-editing-basics.md).
 

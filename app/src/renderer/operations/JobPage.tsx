@@ -15,6 +15,7 @@ import { fileLink, jobRunsLink, personLink } from '../utils/links'
 import { agentState, money, startsWhen, STATUS } from '../utils/runWords'
 import { count } from '../utils/when'
 import { Stat } from './Frame'
+import { AgentLink, PlaybookLink } from './PlaceLinks'
 import RunTable from './RunTable'
 import { JobSwitch, useJobActions } from './useJobActions'
 import './Operations.css'
@@ -53,7 +54,6 @@ export default function JobPage() {
   )
 
   const at = places.open(system)
-  const agent = places.agent(system, job.agent)
   const link = (to: string | null, words: string) => to ? <Link className="quiet-link" to={to}>{words}</Link> : words
   const perHour = job.humanHourlyUsd != null && `at ${money(job.humanHourlyUsd)} an hour`
   return (
@@ -77,9 +77,8 @@ export default function JobPage() {
         <div className="page-column">
           <Card title="Playbooks it runs">
             {job.playbooks.map(id => {
-              const { name, link: to } = places.playbook(system, id)
               const sub = places.parts(system, places.subSystemOf(system, [id])).at(1)
-              return <div className="row" key={id}><PlaybookShape runBy="system" size={12} /><span className="row-text">{link(to, name)}</span>{sub && <small className="ops-quiet">{sub.name}</small>}</div>
+              return <div className="row" key={id}><PlaybookShape runBy="system" size={12} /><span className="row-text"><PlaybookLink places={places} system={system} id={id} className="quiet-link" /></span>{sub && <small className="ops-quiet">{sub.name}</small>}</div>
             })}
           </Card>
           <Card title="Runs" flush action={<Link className="quiet-link" to={jobRunsLink(system, job.id)}>See all runs</Link>}>
@@ -91,7 +90,7 @@ export default function JobPage() {
             <Facts items={[
               ['System', <span className="name-cell">{at && <SystemShape size={20} color={places.color(system)} icon={at.icon} />}{link(inSystem.link, inSystem.name)}</span>],
               ['Sub-system', inSub && link(inSub.link, inSub.name)],
-              ['Agent', <span className="name-cell"><AgentShape state={agentState(job.lastRun?.status)} size={13} />{link(agent.link, agent.name)}</span>],
+              ['Agent', <span className="name-cell"><AgentShape state={agentState(job.lastRun?.status)} size={13} /><AgentLink places={places} system={system} id={job.agent} className="quiet-link" /></span>],
               ['Owner', <span className="name-cell"><PersonShape name={job.owner.name} size={20} />{link(personLink(job.owner.login), job.owner.name)}</span>],
               ['Project', job.project],
             ]} />

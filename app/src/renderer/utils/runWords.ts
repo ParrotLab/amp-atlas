@@ -1,4 +1,5 @@
 import type { JobTrigger, RunStatus, RunSummary, RunType, ToolCall } from '../../shared/api/types'
+import type { Playbook } from '../../shared/system/readSystem'
 import type { AgentState } from '../ui/Shapes'
 import type { PillTone } from '../ui/Pill'
 import { toolNames } from './tools'
@@ -13,6 +14,10 @@ export const STATUS: Record<RunStatus, { label: string; tone: PillTone }> = {
   stopped_at_budget: { label: 'Stopped at budget', tone: 'gate' },
 }
 export const isOver = (status: RunStatus): boolean => !['queued', 'running', 'waiting'].includes(status)
+
+const MODE = { autonomous: 'By itself', interactive: 'With a person' } as const
+/** How a playbook runs, in a few words. */
+export const howItRuns = (p: Playbook): string => p.kind === 'sop' ? 'A person follows it' : p.runMode ? MODE[p.runMode] : 'Not set'
 
 export const TYPE: Record<RunType, string> = { agent_session: 'Agent session', prompt_step: 'Prompt step', script: 'Script' }
 

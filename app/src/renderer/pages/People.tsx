@@ -15,19 +15,10 @@ import { AgentShape, PersonShape, SystemShape } from '../ui/Shapes'
 import { agentSubSystem } from '../utils/describeFile'
 import { agentLink, personLink } from '../utils/links'
 import { count } from '../utils/when'
-import { runBy, subSystemName, subSystemsRunBy, type AllWork } from '../utils/workItems'
+import { ROLE, runBy, runsWhat, subSystemName, subSystemsRunBy, type AllWork } from '../utils/workItems'
 import './People.css'
 
-const ROLE = { admin: 'Admin', manager: 'Manager', user: 'User' } as const
 type Kind = 'everyone' | 'people' | 'agents'
-
-/** What someone runs, such as “runs Kitchen and 2 sub-systems”. */
-function runsWhat(whole: WholeCompany, person: CompanyPerson): string {
-  const all = runBy(whole, person.login)
-  const systems = all.filter(r => !r.subSystem).map(r => r.system.name)
-  const subs = all.filter(r => r.subSystem).length
-  return [systems.length > 2 ? count(systems.length, 'system') : systems.join(' and '), subs && count(subs, 'sub-system')].filter(Boolean).join(' and ')
-}
 
 function PersonDetail({ whole, person, work }: { whole: WholeCompany; person: CompanyPerson; work: AllWork | null }) {
   const runs = runBy(whole, person.login)

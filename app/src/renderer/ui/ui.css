@@ -66,9 +66,10 @@
 /* Hover cards */
 .at-hover { position: relative; display: inline-flex; align-items: center; border-radius: 6px; }
 .at-hover:focus-visible { outline: 2px solid var(--at-violet); outline-offset: 2px; }
-.at-hover-card { position: absolute; top: calc(100% + 8px); left: 0; z-index: var(--z-tooltip); display: flex; flex-direction: column; gap: 8px; width: 290px; padding: 14px; font-size: 12px; line-height: 1.45; text-align: left; color: #4A4A4A; background: #fff; border-radius: 14px; box-shadow: 0 18px 40px rgba(40, 20, 60, .18), 0 0 0 1px #ECE6DD; }
+.at-hover-card { position: fixed; top: 0; left: 0; z-index: var(--z-tooltip); display: flex; flex-direction: column; gap: 8px; width: 290px; padding: 14px; font-size: 12px; line-height: 1.45; text-align: left; color: #4A4A4A; background: #fff; border-radius: 14px; box-shadow: 0 18px 40px rgba(40, 20, 60, .18), 0 0 0 1px #ECE6DD; }
 .at-hover-head { display: flex; align-items: center; gap: 8px; }
 .at-hover-head b { flex: 1; min-width: 0; font-size: 14px; color: var(--at-ink); }
+.at-hover-about { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
 
 /* Tables */
 .at-table { width: 100%; font-size: 13px; background: #fff; border: 1px solid var(--at-line); border-spacing: 0; border-collapse: separate; border-radius: 14px; overflow: clip; }

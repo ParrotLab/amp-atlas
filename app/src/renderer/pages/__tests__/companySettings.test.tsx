@@ -17,7 +17,7 @@ const settings: CompanySettings = {
   people: [{ github: 'larkspur-riley', name: 'Riley Ash', role: 'admin', systems: 'all' }, { github: 'larkspur-casey', name: 'Casey Lin', role: 'user', systems: ['kitchen'] }],
   systems: [{ id: 'kitchen', name: 'Kitchen' }, { id: 'orders', name: 'Orders' }],
   guardrails: {
-    spending: { monthlyLimit: 200, oneRunLimit: 2, alertAtPercent: [50, 80] }, sending: { mostPeople: 20, mostPerHour: 10, alwaysAskWhenSensitive: true },
+    spending: { monthlyLimit: 200, oneRunLimit: 2 }, sending: { alwaysAskWhenSensitive: true },
     agents: { canDelete: false, canPay: false, jobsNeedApprovedProject: true },
   },
   written: ['company/mission.md'],
@@ -125,17 +125,17 @@ describe('settings for admins', () => {
   it('change a limit, and refuse ones that don’t make sense', async () => {
     const user = userEvent.setup()
     show('guardrails')
-    const people = await screen.findByLabelText('Most people one action can reach without an admin')
+    const run = await screen.findByLabelText('Limit for one run, in dollars')
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
-    await user.clear(people)
-    await user.type(people, '50')
-    expect(screen.getByRole('alert').textContent).toContain('always needs an admin')
+    await user.clear(run)
+    await user.type(run, '500')
+    expect(screen.getByRole('alert').textContent).toContain('can’t spend more than the whole month')
     expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
-    await user.clear(people)
-    await user.type(people, '30')
+    await user.clear(run)
+    await user.type(run, '3')
     await user.click(screen.getByRole('switch', { name: /can delete/ }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(company.changeGuardrails).toHaveBeenCalledWith({ ...settings.guardrails, sending: { ...settings.guardrails!.sending, mostPeople: 30 }, agents: { ...settings.guardrails!.agents, canDelete: true } })
+    expect(company.changeGuardrails).toHaveBeenCalledWith({ ...settings.guardrails, spending: { ...settings.guardrails!.spending, oneRunLimit: 3 }, agents: { ...settings.guardrails!.agents, canDelete: true } })
     expect(sync).toHaveBeenCalledTimes(1)
   })
 

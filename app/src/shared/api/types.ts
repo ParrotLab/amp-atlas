@@ -201,6 +201,13 @@ export interface Run extends RunSummary {
   consoleUrl?: string | null
 }
 
+/** Managers and admins. GET /v1/playbook-runs?system=. Playbooks that never ran are left out. */
+export interface PlaybookRuns {
+  playbook: string
+  /** The newest 14, the newest first. */
+  runs: { id: string; status: RunStatus; at: string }[]
+}
+
 /** GET /v1/runs/:run/events?after=&limit=. Oldest first. `after` is the last position you have. */
 export interface RunEvent {
   id: string

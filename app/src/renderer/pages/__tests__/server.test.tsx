@@ -261,6 +261,44 @@ describe('home and agents', () => {
     await detail('Run log')
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull()
   })
+
+  it('shows how each playbook’s last runs went, only to people who see runs', async () => {
+    open('/agent/demo/care-agent', 'manager')
+    const table = within(await screen.findByRole('table', { name: 'Playbooks it runs' }))
+    expect((await table.findByRole('link', { name: /^Waiting on a person/ })).getAttribute('href')).toBe('/operations/runs/run-reply')
+    expect(table.getByRole('img', { name: 'Its only run: 1 waiting on a person' })).toBeTruthy()
+    expect(table.getByRole('row', { name: /Refund/ }).textContent).toContain('Not yet')
+    cleanup(); forgetServer()
+    open('/agent/demo/care-agent', 'user')
+    await screen.findByRole('table', { name: 'Playbooks it runs' })
+    expect(asked('playbookRuns')).toEqual([])
+    expect(screen.queryByRole('columnheader', { name: 'Last run' })).toBeNull()
+  })
+
+  it('leaves the runs out when the server doesn’t know them yet', async () => {
+    open('/agent/demo/care-agent')
+    delete server.does.playbookRuns
+    await waitFor(() => expect(asked('playbookRuns')).toHaveLength(1))
+    expect(screen.queryByRole('columnheader', { name: 'Last run' })).toBeNull()
+  })
+
+  it('says what a playbook does and who someone is when you point at the name', async () => {
+    open('/agent/demo/care-agent')
+    const table = within(await screen.findByRole('table', { name: 'Playbooks it runs' }))
+    const name = table.getByRole('link', { name: /^Reply/ })
+    await userEvent.hover(name)
+    const card = await screen.findByRole('tooltip')
+    expect(card.textContent).toContain('Answers what a customer asked')
+    expect(card.textContent).toContain('run by Care agent')
+    expect(name.getAttribute('aria-describedby')).toBe(card.id)
+    // Reading the card isn't opening the playbook.
+    await userEvent.click(card)
+    expect(where()).toBe('/agent/demo/care-agent')
+    await userEvent.unhover(card)
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    await userEvent.hover(screen.getAllByRole('link', { name: 'Morgan Vale' })[0])
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Admin')
+  })
 })
 
 describe('operations', () => {

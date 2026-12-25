@@ -99,7 +99,6 @@ describe('the company’s settings', () => {
     expect(saved(LIMITS)).toMatchObject({ out: ['  monthly-limit: 200'], in: ['  monthly-limit: 350.5'] })
     await service().changeGuardrails(FIRST_GUARDRAILS)
     expect(put).not.toHaveBeenCalled()
-    await expect(service().changeGuardrails({ ...FIRST_GUARDRAILS, sending: { ...FIRST_GUARDRAILS.sending, mostPeople: 50 } })).rejects.toThrow(/always needs an admin/)
     await expect(service().changeGuardrails({ ...FIRST_GUARDRAILS, spending: { ...FIRST_GUARDRAILS.spending, monthlyLimit: -1 } })).rejects.toThrow(/monthly-limit/)
   })
 

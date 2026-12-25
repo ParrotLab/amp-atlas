@@ -2,8 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import type { Role } from '../../../shared/company/schema'
 import SystemOverview from '../SystemOverview'
 import { ToastProvider } from '../../components/Toast'
+import { CompanyContext } from '../../hooks/useCompany'
 import { forgetEverySystem } from '../../hooks/useEverySystem'
 import { forgetWork, workChanged } from '../../hooks/useWork'
 import { saveSystems } from '../../utils/systemStore'
@@ -30,10 +32,12 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup() })
 
-const open = (path = '/system/demo') => render(
-  <ToastProvider>
-    <MemoryRouter initialEntries={[path]}><Routes><Route path="/system/:systemId" element={<SystemOverview />} /></Routes></MemoryRouter>
-  </ToastProvider>,
+const open = (path = '/system/demo', role: Role = 'admin') => render(
+  <CompanyContext value={{ membership: { repo: 'larkspur-bakery/company_system', company: 'Larkspur Bakery', person: { login: 'larkspur-riley', name: 'Riley Ash', role }, systems: [], closed: [] }, progress: null, updating: false, updatedAt: null, sync: vi.fn() }}>
+    <ToastProvider>
+      <MemoryRouter initialEntries={[path]}><Routes><Route path="/system/:systemId" element={<SystemOverview />} /></Routes></MemoryRouter>
+    </ToastProvider>
+  </CompanyContext>,
 )
 const shown = async () => (await screen.findByLabelText('Open file')).getAttribute('data-path')
 
@@ -49,13 +53,20 @@ it('keeps the map and the overview beside the open files, and goes back to the s
   expect(await shown()).toBe(`${ROOT}/${COUNT}`)
 })
 
-it('says what needs fixing, and opens the file where it’s fixed', async () => {
-  open()
+it('shows managers how to set up numbers for a system without any, and nobody else', async () => {
+  const { read } = window.api.system
+  window.api.system.read = async folder => ({ ...await read(folder), id: 'kitchen' })
+  const steps = { name: 'Set up numbers for Demo System' }
+  open('/system/demo', 'manager')
   await userEvent.click(await screen.findByRole('button', { name: 'Overview' }))
-  const health = within(await screen.findByRole('region', { name: 'Health check' }))
-  expect(health.getByText('Oven agent runs baking__lost-playbook, which isn’t in this system.')).toBeTruthy()
-  await userEvent.click(health.getByRole('link', { name: 'Open .claude/agents/oven-agent.md', hidden: true }))
-  expect(await shown()).toBe(`${ROOT}/.claude/agents/oven-agent.md`)
+  const card = within(await screen.findByRole('region', steps))
+  expect(card.getAllByRole('listitem')).toHaveLength(4)
+  expect(card.getByText(/config\/systems\/kitchen\.yaml/)).toBeTruthy()
+  cleanup()
+  open('/system/demo', 'user')
+  await userEvent.click(await screen.findByRole('button', { name: 'Overview' }))
+  await screen.findByRole('region', { name: 'Waiting on a person' })
+  expect(screen.queryByRole('region', steps)).toBeNull()
 })
 
 it('puts every KPI of the system on its overview, the main one first', async () => {

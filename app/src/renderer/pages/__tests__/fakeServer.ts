@@ -150,6 +150,9 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
     },
     runs: (q: RunQuery) => page(runs.filter(r => (!q.status || r.status === q.status) && (!q.type || r.type === q.type) && (!q.agent || r.agent === q.agent) && (!q.job || r.job === q.job)
       && (!q.startedBy || r.startedBy.kind === q.startedBy)).map(forReader), q),
+    playbookRuns: ({ system }) => [...new Set(runs.flatMap(r => r.playbooks.map(p => p.id)))].map(playbook => ({
+      playbook, runs: runs.filter(r => r.playbooks.some(p => p.system === system && p.id === playbook)).map(r => ({ id: r.id, status: r.status, at: r.createdAt })),
+    })),
     run: id => forReader(find(runs.find(r => r.id === id))),
     runEvents: (id, after) => (events[id] ?? []).filter(e => e.position > after),
     cancelRun: id => Object.assign(find(runs.find(r => r.id === id)), { status: 'cancelled', endedAt: minutesAgo(0) }),

@@ -230,7 +230,7 @@ export default function SystemOverview() {
         />
         <div className="system-document" style={{ '--doc-scale': TEXT_SIZES[textSize] } as CSSProperties}>
           {pinned === 'map' ? <SystemMapTab system={here!} openFile={selectedFile && relative(selectedFile)} />
-            : pinned === 'overview' ? <SystemOverviewTab system={here!} files={contents!.files} />
+            : pinned === 'overview' ? <SystemOverviewTab system={here!} />
             : <FileViewer
             filePath={selectedFile}
             rootPath={rootPath}

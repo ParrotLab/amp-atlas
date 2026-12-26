@@ -26,7 +26,7 @@ const run = (id: string, title: string, more: Partial<Run>): Run => ({
 
 const item = (id: string, title: string, minutes: number, details: InboxDetails, more: Partial<InboxItemDetail>): InboxItemDetail => ({
   id, type: details.type, status: 'open', title, system: 'orders', subSystem: 'customer-care', asked: [morgan], from: { kind: 'agent', id: 'care-agent', name: 'care-agent' },
-  run: null, createdAt: minutesAgo(minutes), dueAt: null, decision: null, closedAt: null, body: '', actions: [], details, result: null, ...more,
+  run: null, createdAt: minutesAgo(minutes), dueAt: null, decision: null, closedAt: null, body: '', actions: [], details, result: null, read: true, ...more,
 })
 
 const call = (id: string, tool: string, summary: string, minutes: number, more: Partial<ToolCall>): ToolCall => ({
@@ -97,7 +97,7 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
     item('todo', 'Sign the new mill agreement', 180, { type: 'take_action', url: 'https://mill.example/sign/88', linkName: 'the agreement', clickupTask: null },
       { from: { kind: 'person', id: riley.login, name: riley.name }, dueAt: minutesAgo(-60 * 26), body: '1. Open the agreement\n2. Check the price per bag\n3. Sign on the last page', actions: ['done', 'cannot'] }),
     item('issue', '“Refund order 1038” didn’t work', 90, { type: 'agent_issue', agent: 'care-agent', job: 'answer', error: 'The shop’s till didn’t answer.', tries: 2 },
-      { run: 'run-refund', from: { kind: 'system', id: null, name: null }, body: 'The shop’s till didn’t answer.\n\nIt may already have changed or sent something. Check that before you run it again.', actions: ['fix', 'run_again', ...(role === 'admin' ? ['pause_agent' as const] : []), 'resolve'] }),
+      { run: 'run-refund', read: false, from: { kind: 'system', id: null, name: null }, body: 'The shop’s till didn’t answer.\n\nIt may already have changed or sent something. Check that before you run it again.', actions: ['fix', 'run_again', 'complete', ...(role === 'admin' ? ['pause_agent' as const] : []), 'resolve'] }),
     item('news', 'The spring menu is ready to read', 300, { type: 'notice', url: 'https://larkspur.example/menu' }, { body: 'It has three new breads.', actions: ['mark_read'] }),
     item('news-2', 'Riley published “Shorter opening steps”', 1600, { type: 'notice', url: null }, { subSystem: 'order-desk', from: { kind: 'person', id: riley.login, name: riley.name }, actions: ['mark_read'] }),
     item('old', 'Send the holiday hours to regulars', 2900, { type: 'approve_action', tool: 'mcp__desk_mail__send_all', input: { body: 'We’re closed on the 1st.' }, editable: [], peopleReached: 24, sensitive: false, adminBecause: null },
@@ -136,15 +136,18 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
     inboxItem: id => find(items.find(i => i.id === id)),
     decide: (id, { action, text }) => {
       const i = find(items.find(x => x.id === id))
-      if (action === 'fix' || action === 'run_again') {
-        const failed = find(runs.find(r => r.id === i.run))
-        const next = run(`${failed.id}-next`, failed.title, { job: failed.job, status: 'queued', startedAt: null, endedAt: null, createdAt: minutesAgo(0), startedBy: { kind: 'person', id: me.login, name: me.name }, usage: usage(null), continues: action === 'fix' ? failed.id : null })
+      const failed = runs.find(r => r.id === i.run)
+      if (failed && action === 'fix') Object.assign(failed, { status: 'running', error: null, endedAt: null })
+      if (failed && action === 'complete') Object.assign(failed, { status: 'done', markedDone: { by: me, at: minutesAgo(0), note: null } })
+      if (failed && action === 'run_again') {
+        const next = run(`${failed.id}-next`, failed.title, { job: failed.job, status: 'queued', startedAt: null, endedAt: null, createdAt: minutesAgo(0), startedBy: { kind: 'person', id: me.login, name: me.name }, usage: usage(null) })
         runs.unshift(next)
         i.startedRun = next.id
       }
       Object.assign(i, { status: CLOSED[action] ?? 'done', actions: [], decision: { action, text: text ?? null, by: me, at: minutesAgo(0) }, closedAt: minutesAgo(0) })
       return i
     },
+    markRead: (id, read) => Object.assign(find(items.find(i => i.id === id)), { read }),
     agents: () => agents,
     systemInbox: system => page(items.filter(i => i.status === 'open' && i.system === system), {}),
     agent: (_system, id) => find(agents.find(a => a.id === id)),

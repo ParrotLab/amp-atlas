@@ -6,6 +6,7 @@ import Button from '../components/Button'
 import Select from '../components/Select'
 import { useToast } from '../components/Toast'
 import { useEverySystem } from '../hooks/useEverySystem'
+import { useMarkRead } from '../inbox/useMarkRead'
 import { useOnline } from '../hooks/useOnline'
 import { usePlaces, type Places } from '../hooks/usePlaces'
 import { serverChanged, usePages, useServer } from '../hooks/useServer'
@@ -30,7 +31,7 @@ const NOTHING: Record<Group, string> = {
 }
 
 const fromServer = (places: Places) => (i: InboxItem): Entry => ({
-  id: i.id, type: i.type, title: i.title, system: i.system, at: i.createdAt, dueAt: i.status === 'open' ? i.dueAt : null, ended: endOf(i),
+  id: i.id, type: i.type, title: i.title, system: i.system, at: i.createdAt, dueAt: i.status === 'open' ? i.dueAt : null, ended: endOf(i), read: i.read,
   from: [places.name(i.system, i.subSystem), i.from.kind === 'agent' ? places.agent(i.system, i.from.id).name : i.from.kind === 'person' && i.from.name].filter(Boolean).join(' · '),
 })
 
@@ -47,10 +48,10 @@ function Row({ entry, open, onOpen }: { entry: Entry; open: boolean; onOpen: () 
   useEffect(() => { if (open) row.current?.scrollIntoView({ block: 'nearest' }) }, [open])
   const deadline = entry.dueAt ? due(entry.dueAt) : null
   return (
-    <button ref={row} type="button" className={`inbox-row${open ? ' open' : ''}`} aria-current={open || undefined} onClick={onOpen}>
+    <button ref={row} type="button" className={`inbox-row${open ? ' open' : ''}${entry.read ? ' read' : ''}`} aria-current={open || undefined} onClick={onOpen}>
       <span className={`inbox-icon tone-${kind.tone}`}>{kind.icon}</span>
       <span className="inbox-row-text">
-        <b>{entry.title}</b>
+        <b>{entry.read === false && <i className="unread" role="img" aria-label="Unread" />}{entry.title}</b>
         <small>{entry.from}</small>
         <span className="inbox-pills"><Pill tone={kind.tone}>{kind.label}</Pill>{entry.ended && <Pill tone={entry.ended.tone}>{entry.ended.label}</Pill>}{deadline?.late && <Pill tone="warning">{deadline.text}</Pill>}</span>
       </span>
@@ -65,6 +66,7 @@ export default function Inbox() {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const online = useOnline()
+  const markRead = useMarkRead()
   const places = usePlaces()
   const [group, setGroup] = useState<Group>('needs-me')
   const [type, setType] = useState('')
@@ -97,7 +99,7 @@ export default function Inbox() {
     const action = QUICK[entry.type]
     if (!action || group === 'done') { if (group !== 'done') showToast('This one needs a decision, so it can’t just be marked done.'); return }
     const r = await window.api.server.ask('decide', entry.id, { action })
-    if (r.ok) decided(action === 'mark_read' ? 'Marked as read.' : action === 'done' ? 'Marked as done.' : 'Closed it.')
+    if (r.ok) decided(action === 'mark_read' || action === 'done' ? 'Marked as done.' : 'Closed it.')
     else showToast(r.error)
     serverChanged()
   }
@@ -111,7 +113,8 @@ export default function Inbox() {
       if (e.key === 'j' || e.key === 'k') {
         const next = entries[e.key === 'j' ? at + 1 : Math.max(0, at - 1)]
         if (next) open(next.id, true)
-      } else if (e.key === 'e' && entries[at]) void quick(entries[at])
+      } else if (e.key === 'u' && entries[at]?.read !== undefined) void markRead(entries[at].id, !entries[at].read)
+      else if (e.key === 'e' && entries[at]) void quick(entries[at])
       else return
       e.preventDefault()
     }
@@ -139,7 +142,7 @@ export default function Inbox() {
       }
     }
     setClearing(false)
-    showToast(error || (done ? `Marked ${count(done, 'update')} as read.` : 'There was nothing new.'))
+    showToast(error || (done ? `Marked ${count(done, 'update')} as done.` : 'There was nothing new.'))
     if (group === 'fyi') open(undefined, true)
     serverChanged()
   }
@@ -151,7 +154,7 @@ export default function Inbox() {
       <PageHeader
         title="Inbox"
         subtitle="Everything waiting on you, across all systems."
-        actions={<><span className="key-hint" aria-hidden="true"><kbd>j</kbd> / <kbd>k</kbd> to move · <kbd>e</kbd> to mark done</span>{fyi > 0 && <Button disabled={clearing} onClick={() => void readAll()}>{clearing ? 'Marking…' : 'Mark all FYI read'}</Button>}</>}
+        actions={<><span className="key-hint" aria-hidden="true"><kbd>j</kbd> / <kbd>k</kbd> to move · <kbd>e</kbd> for done{entries.some(e => e.read !== undefined) && <> · <kbd>u</kbd> for unread</>}</span>{fyi > 0 && <Button disabled={clearing} onClick={() => void readAll()}>{clearing ? 'Marking…' : 'Mark all FYI done'}</Button>}</>}
       />
       <MayBeOld of={list} />
       {alone && list.failure!.reason !== 'not_connected' && <NoAnswerYet of={list} />}
@@ -181,7 +184,7 @@ export default function Inbox() {
         </section>
         <div className="page-column">
           {draft ? <DraftReview key={openId} place={draft.system} number={draft.number!} onDecided={decided} />
-            : openId && !openId.startsWith('draft:') && !alone ? <ItemDetail key={openId} id={openId} onDecided={decided} onStarted={said => { showToast(said); open(openId, true) }} />
+            : openId && !openId.startsWith('draft:') && !alone ? <ItemDetail key={openId} id={openId} opened={!!itemId} onDecided={decided} onStarted={said => { showToast(said); open(openId, true) }} />
             : entries.length > 0 && <section className="card"><p className="card-empty">Choose something on the left.</p></section>}
         </div>
       </div>

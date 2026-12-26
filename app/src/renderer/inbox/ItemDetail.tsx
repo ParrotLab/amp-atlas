@@ -1,5 +1,4 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { InboxDetails, InboxItemDetail, Run } from '../../shared/api/types'
 import Button from '../components/Button'
 import ConfirmModal from '../components/ConfirmModal'
@@ -8,19 +7,17 @@ import { useCompanyNow } from '../hooks/useCompany'
 import { usePlaces } from '../hooks/usePlaces'
 import { serverChanged, useServer } from '../hooks/useServer'
 import Markdown from '../ui/Markdown'
-import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
-import { AgentShape, PersonShape } from '../ui/Shapes'
 import { ago } from '../utils/clock'
-import { isOver, toolName } from '../utils/runWords'
-import { count } from '../utils/when'
+import { isOver } from '../utils/runWords'
 import ActionPreview, { canEdit, type Input } from './ActionPreview'
 import Decided from './Decided'
 import DetailHead from './DetailHead'
 import DraftReview from './DraftReview'
 import GitHubLink from './GitHubLink'
-import { IssueFix, NotFixing } from './Issue'
-import LookCloser from './LookCloser'
+import { IssueFix } from './Issue'
+import ItemFacts from './ItemFacts'
+import { useMarkRead } from './useMarkRead'
 import { useDecide } from './useDecide'
 import './Inbox.css'
 
@@ -170,7 +167,7 @@ function Notice({ item, details, onDecided }: Part<'notice'>) {
     <>
       <Body text={item.body} />
       <div className="actions">
-        {item.actions.includes('mark_read') && <Button variant="primary" disabled={sending} onClick={() => void decide({ action: 'mark_read' }, 'Marked as read.')}>Mark as read</Button>}
+        {item.actions.includes('mark_read') && <Button variant="primary" disabled={sending} onClick={() => void decide({ action: 'mark_read' }, 'Marked as done.')}>Mark as done</Button>}
         {details.url && <Button onClick={() => window.open(details.url!)}>Open the link</Button>}
       </div>
     </>
@@ -178,12 +175,20 @@ function Notice({ item, details, onDecided }: Part<'notice'>) {
 }
 
 /** One thing from the inbox, with whatever this person can do about it. */
-export default function ItemDetail({ id, onDecided, onStarted }: { id: string; onDecided: (said: string) => void; /** A run started because of it, so there's something to watch and it stays open. */ onStarted: (said: string) => void }) {
+export default function ItemDetail({ id, opened, onDecided, onStarted }: { id: string; /** Someone chose it, so it counts as read. */ opened: boolean; onDecided: (said: string) => void; /** A run started because of it, so there's something to watch and it stays open. */ onStarted: (said: string) => void }) {
   const loaded = useServer('inboxItem', [id], 20_000)
   const item = loaded.value
   const seesRuns = (useCompanyNow()?.membership.person.role ?? 'user') !== 'user'
   const run = useServer(item?.run && seesRuns ? 'run' : null, [item?.run ?? '']).value
   const places = usePlaces()
+  const markRead = useMarkRead()
+  // Once, so it can be marked as unread while it's open.
+  const counted = useRef(false)
+  useEffect(() => {
+    if (!opened || !item || counted.current) return
+    counted.current = true
+    if (item.read === false) void markRead(item.id, true)
+  }, [opened, item, markRead])
   if (!item) return <NoAnswerYet of={loaded} />
 
   const { details } = item
@@ -193,7 +198,6 @@ export default function ItemDetail({ id, onDecided, onStarted }: { id: string; o
   }
 
   const part = { item, run, onDecided }
-  const from = places.agent(item.system, item.from.id)
   const about: Record<InboxDetails['type'], () => ReactNode> = {
     review_draft: () => (
       <>
@@ -207,7 +211,7 @@ export default function ItemDetail({ id, onDecided, onStarted }: { id: string; o
     approve_action: () => <ApproveAction {...part} details={details as Of<'approve_action'>} />,
     needs_input: () => <Question {...part} details={details as Of<'needs_input'>} />,
     take_action: () => <TakeAction {...part} details={details as Of<'take_action'>} />,
-    agent_issue: () => <IssueFix item={item} details={details as Of<'agent_issue'>} onStarted={onStarted} />,
+    agent_issue: () => <IssueFix item={item} details={details as Of<'agent_issue'>} onStarted={onStarted} onDecided={onDecided} />,
     notice: () => <Notice {...part} details={details as Of<'notice'>} />,
   }
   const lookOnly = item.status === 'open' && !item.actions.length && item.type !== 'notice'
@@ -215,23 +219,13 @@ export default function ItemDetail({ id, onDecided, onStarted }: { id: string; o
     <>
       <MayBeOld of={loaded} />
       <section className="card detail" aria-label={item.title}>
-        <DetailHead type={item.type} title={item.title} when={`${item.type === 'agent_issue' ? 'Failed' : item.type === 'notice' ? 'Sent' : 'Asked'} ${ago(item.createdAt)}`} dueAt={item.status === 'open' ? item.dueAt : null}>
-          {item.from.kind === 'agent' && <span className="with-shape"><AgentShape state={item.type === 'agent_issue' ? 'failed' : 'running'} size={14} />{from.link ? <Link to={from.link}>{from.name}</Link> : from.name || 'An agent'}</span>}
-          {item.from.kind === 'person' && <span className="with-shape"><PersonShape name={item.from.name ?? '?'} size={18} />{item.from.name}</span>}
-          <span>{places.name(item.system, item.subSystem)}</span>
-          {!!run?.playbooks.length && <span>{run.playbooks.length === 1 ? 'Playbook' : 'Playbooks'}: {run.playbooks.map(p => p.name).join(', ')}</span>}
-          {details.type === 'approve_action' && <span>Uses {toolName(details.tool)}</span>}
-          {details.type === 'approve_action' && details.peopleReached > 0 && <span>Goes to {count(details.peopleReached, 'person', 'people')}</span>}
-          {details.type === 'approve_action' && details.sensitive && <Pill tone="gate">Sensitive</Pill>}
-          {details.type === 'needs_input' && item.status === 'open' && item.run && <span>Paused until you answer</span>}
-          {details.type === 'agent_issue' && details.tries > 1 && <span>Tried {details.tries} times</span>}
+        <DetailHead type={item.type} title={item.title} when={`${item.type === 'agent_issue' ? 'Failed' : item.type === 'notice' ? 'Sent' : 'Asked'} ${ago(item.createdAt)}`} dueAt={item.status === 'open' ? item.dueAt : null} item={item}>
+          <ItemFacts item={item} run={run} />
         </DetailHead>
         <Decided item={item} />
         {about[details.type]()}
         {lookOnly && <p className="fine">{item.asked.length ? `Waiting on ${item.asked.map(p => p.name).join(' or ')}.` : 'You can look, but someone else decides.'}</p>}
       </section>
-      <LookCloser item={item} run={run} />
-      {details.type === 'agent_issue' && <NotFixing item={item} onDecided={onDecided} />}
     </>
   )
 }

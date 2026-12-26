@@ -30,13 +30,15 @@ export interface Entry {
   system: string | null
   at: string
   dueAt: string | null
+  /** Left out when nobody keeps track of it. */
+  read?: boolean
   /** How it ended, for things that are done. */
   ended: { label: string; tone: PillTone } | null
 }
 
 const DID: Record<InboxAction, string> = {
   publish: 'published this', approve: 'approved this', send_back: 'sent this back', reject: 'sent this back', answer: 'answered', done: 'did this',
-  cannot: 'couldn’t do this', fix: 'sent a fix', run_again: 'started it again', pause_agent: 'paused the agent', resolve: 'closed this', mark_read: 'read this',
+  cannot: 'couldn’t do this', fix: 'sent a fix', run_again: 'restarted it', complete: 'marked the run as complete', pause_agent: 'paused the agent', resolve: 'closed this', mark_read: 'marked this done',
 }
 
 /** Who decided and what, such as “Riley approved this”. */

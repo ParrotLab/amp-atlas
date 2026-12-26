@@ -1,85 +1,72 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { InboxDetails, InboxItemDetail } from '../../shared/api/types'
+import type { InboxAction, InboxDetails, InboxItemDetail } from '../../shared/api/types'
 import Button from '../components/Button'
 import { useCompanyNow } from '../hooks/useCompany'
-import Card from '../ui/Card'
+import ChoiceButton, { type Choice } from '../ui/ChoiceButton'
 import Markdown from '../ui/Markdown'
 import { useDecide } from './useDecide'
 import './Inbox.css'
 
-type IssueDetails = Extract<InboxDetails, { type: 'agent_issue' }>
-
-interface FixProps {
+interface Props {
   item: InboxItemDetail
-  details: IssueDetails
+  details: Extract<InboxDetails, { type: 'agent_issue' }>
   /** Start with the box for the note open. */
   fixing?: boolean
+  /** Something is running because of it, so there's something to watch. */
   onStarted: (said: string) => void
-  /** Other buttons beside the ones that start a new run. */
-  children?: ReactNode
+  /** It's dealt with, and nothing runs. */
+  onDecided: (said: string) => void
+  /** Already on the run's page, so no link to it. */
+  onRunPage?: boolean
 }
 
-/** What went wrong, and the two ways to get it going again. The inbox and the run's own page both show it. */
-export function IssueFix({ item, details, fixing = false, onStarted, children }: FixProps) {
+/** What went wrong, and everything a person can do about it. The inbox and the run's own page both show it. */
+export function IssueFix({ item, details, fixing = false, onStarted, onDecided, onRunPage = false }: Props) {
   const navigate = useNavigate()
-  const { decide, sending } = useDecide(item, onStarted)
+  const start = useDecide(item, onStarted)
+  const end = useDecide(item, onDecided)
+  const sending = start.sending || end.sending
   const [open, setOpen] = useState(fixing)
   const [note, setNote] = useState('')
   const seesRuns = (useCompanyNow()?.membership.person.role ?? 'user') !== 'user'
-  const canFix = item.actions.includes('fix')
-  const canRun = item.actions.includes('run_again')
+  const can = (action: InboxAction) => item.actions.includes(action)
   // The server starts the text with the error, which is already in the box.
   const more = (item.body.startsWith(details.error) ? item.body.slice(details.error.length) : item.body).trim()
+
+  const choices: Choice[] = [
+    ...can('fix') ? [{ label: 'Send a fix and resume', about: 'The same run picks up where it stopped, with your note.', onChoose: () => setOpen(true) }]
+      : item.resumeProblem && item.actions.length ? [{ label: 'Send a fix and resume', about: item.resumeProblem, onChoose: () => {}, off: true }] : [],
+    ...can('run_again') ? [{ label: item.run ? 'Restart the run' : 'Start the job', about: item.run ? 'A new run does it all from the beginning, with the same instructions.' : 'Tries to start it again.', onChoose: () => void start.decide({ action: 'run_again' }, item.run ? 'Restarted it.' : 'Started it.') }] : [],
+    ...can('complete') ? [{ label: 'Mark the run as complete', about: 'It’s fine, or you finished it yourself. The run counts as done, and nothing else runs.', onChoose: () => void end.decide({ action: 'complete' }, 'Marked the run as complete.') }] : [],
+    ...can('resolve') ? [{ label: 'Do nothing', about: item.run ? 'Marks this as done in the inbox. The run stays failed.' : 'Marks this as done in the inbox.', onChoose: () => void end.decide({ action: 'resolve' }, 'Marked as done.') }] : [],
+    ...can('pause_agent') ? [{ label: 'Pause the agent', about: 'It starts nothing new, in any job, until an admin turns it back on.', apart: true, onChoose: () => void end.decide({ action: 'pause_agent' }, 'Paused the agent. It won’t start anything new.') }] : [],
+  ]
+  const action = item.decision?.action
+  const watch = item.startedRun ?? (action === 'fix' && !onRunPage ? item.run : null)
 
   return (
     <>
       <div className="callout bad"><h2>What went wrong</h2><p role="note">{details.error}</p>{more && <Markdown text={more} />}</div>
-      {item.startedRun && (
+      {watch && (
         <div className="callout good started" role="status">
-          <span><b>{item.decision?.action === 'fix' ? 'Carrying on with the fix.' : 'Running it again.'}</b> This one is done.</span>
-          {seesRuns && <Button onClick={() => void navigate(`/operations/runs/${item.startedRun}`)}>Watch the new run</Button>}
+          <b>{action === 'fix' ? 'The run is carrying on with the fix.' : 'A new run started.'}</b>
+          {seesRuns && <Button onClick={() => void navigate(`/operations/runs/${watch}`)}>{item.startedRun ? 'Watch the new run' : 'Watch the run'}</Button>}
         </div>
       )}
-      {canFix && open ? (
-        <form className="callout fix" onSubmit={e => { e.preventDefault(); if (note.trim()) void decide({ action: 'fix', text: note.trim() }, 'Carrying on with your fix.') }}>
+      {can('fix') && open ? (
+        <form className="callout fix" onSubmit={e => { e.preventDefault(); if (note.trim()) void start.decide({ action: 'fix', text: note.trim() }, 'Sent. The run is carrying on.') }}>
           <label className="note">
             <b>What should the agent do differently?</b>
             <textarea className="input" rows={3} autoFocus value={note} placeholder="For example: use this link instead, then carry on" onChange={e => setNote(e.target.value)} />
           </label>
-          <small>A new run picks up from here. It gets your note, what went wrong, and what the first run already did.</small>
+          <small>The same run picks up where it stopped. The agent still knows everything it did so far.</small>
           <div className="actions">
-            <Button type="submit" variant="primary" disabled={!note.trim() || sending}>{sending ? 'Sending…' : 'Send it and carry on'}</Button>
+            <Button type="submit" variant="primary" disabled={!note.trim() || sending}>{sending ? 'Sending…' : 'Send and resume'}</Button>
             <Button variant="ghost" disabled={sending} onClick={() => setOpen(false)}>Cancel</Button>
           </div>
         </form>
-      ) : (canFix || canRun || children) && (
-        <div className="actions">
-          {canFix && <Button variant="primary" onClick={() => setOpen(true)}>Send a fix and carry on</Button>}
-          {canRun && <Button variant={canFix ? 'secondary' : 'primary'} disabled={sending} onClick={() => void decide({ action: 'run_again' }, 'Started it again.')}>{canFix ? 'Run it again as is' : 'Run it again'}</Button>}
-          {children}
-        </div>
-      )}
+      ) : choices.length > 0 && <div className="actions"><ChoiceButton choices={choices} disabled={sending} /></div>}
     </>
-  )
-}
-
-/** The ways to be done with it without a new run, and what each one does and doesn't do. */
-export function NotFixing({ item, onDecided }: { item: InboxItemDetail; onDecided: (said: string) => void }) {
-  const { decide, sending } = useDecide(item, onDecided)
-  const close = item.actions.includes('resolve')
-  const pause = item.actions.includes('pause_agent')
-  if (!close && !pause) return null
-  return (
-    <Card title="Not fixing it?">
-      {close && (
-        <div className="row"><span className="row-text"><b>Close it</b><small>Takes this out of the inbox. {item.run ? 'The run stays failed, and the job keeps its schedule.' : 'The job keeps its schedule.'}</small></span>
-          <Button disabled={sending} onClick={() => void decide({ action: 'resolve' }, 'Closed it.')}>Close, nothing more to do</Button></div>
-      )}
-      {pause && (
-        <div className="row"><span className="row-text"><b>Pause the agent</b><small>It won’t start anything new, in any job, until an admin turns it back on. Only admins see this.</small></span>
-          <Button disabled={sending} onClick={() => void decide({ action: 'pause_agent' }, 'Paused the agent. It won’t start anything new.')}>Pause the agent</Button></div>
-      )}
-    </Card>
   )
 }

@@ -84,7 +84,7 @@ Agents stop and ask when they need a person. You'll find it in your **Inbox**.
   say why.
 - **Agent issue:** something failed. See [When a run fails](#when-a-run-fails).
 
-Under **Look closer** there's a button for the run, its job, its playbook and its sub-system.
+Under the title are links to the run, its job, its playbook and its sub-system.
 
 Some actions can only be approved by an admin, such as a message with sensitive information. Atlas says
 so when that's the case.
@@ -95,19 +95,24 @@ so when that's the case.
 
 It shows up in the **Inbox** of whoever owns the job. The run's own page has the same buttons.
 
-| Button | What it does |
-|---|---|
-| **Send a fix and carry on** | You write what the agent should do differently, such as the right link. A new run picks up from there. It gets your note, what went wrong, and what the first run already did |
-| **Run it again as is** | Starts over with the same instructions. Good when an app was only down for a while |
-| **Close, nothing more to do** | Takes it out of the inbox. The run stays failed, and the job keeps its schedule |
-| **Pause the agent** | The agent won't start anything new, in any job, until an admin turns it back on. Only admins have it, in the Inbox |
+Press the button for the usual choice, or the arrow beside it for all of them.
 
-After a fix, press **Watch the new run** to follow it. If that one fails too, you get a new item.
+| Choice | What it does |
+|---|---|
+| **Send a fix and resume** | You write what the agent should do differently, such as the right link. The same run picks up where it stopped, and the agent still knows what it did so far |
+| **Restart the run** | A new run does it all from the beginning, with the same instructions. Good when an app was only down for a while |
+| **Mark the run as complete** | The run counts as done, with your name on it. Use it when it's fine, or when you finished it yourself |
+| **Do nothing** | Marks it as done in the inbox. The run stays failed |
+| **Pause the agent** | The agent won't start anything new, in any job, until an admin turns it back on. Only admins have it |
+
+None of these change the job. It keeps its schedule.
+
+If a resumed run fails again, you get a new item. If a run can't be resumed, the menu says why.
 
 **Open the run first if it might have sent something.** What it already changed is under
 **What it changed outside Atlas**.
 
-You only see the buttons that would work. For example, a run from another app can't be carried on from here.
+You only see the choices that would work. For example, a run from another app can't be resumed from here.
 
 ---
 

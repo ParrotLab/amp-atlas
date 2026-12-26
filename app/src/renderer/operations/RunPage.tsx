@@ -85,9 +85,9 @@ export default function RunPage() {
         </>}
       />
       <MayBeOld of={loaded} />
-      {needsYou && <RunNeedsYou key={issue.id} item={issue} jobLink={toJob} fixing={params.has('fix')} />}
+      {needsYou && <RunNeedsYou key={issue.id} item={issue} fixing={params.has('fix')} />}
       <div className="stats three">
-        <Stat name="Status" value={STATUS[run.status].label} note={tries ?? (run.status === 'done' && 'On the first try')} />
+        <Stat name="Status" value={STATUS[run.status].label} note={run.markedDone ? `Marked complete by ${run.markedDone.by.name}` : tries ?? (run.status === 'done' && 'On the first try')} />
         <Stat name={over ? 'Took' : 'Going for'} value={run.startedAt ? took(run.startedAt, run.endedAt) : 'Not started'} note={run.startedAt && (run.endedAt ? `${clock(run.startedAt)} to ${clock(run.endedAt)}` : `since ${clock(run.startedAt)}`)} />
         {usage
           ? <Stat name={over ? 'Cost' : 'Cost so far'} value={usage.costUsd === null ? 'Not reported' : money(usage.costUsd)} note={usage.budgetUsd !== null && `of a ${money(usage.budgetUsd)} budget`} />
@@ -103,8 +103,9 @@ export default function RunPage() {
           {/* What went wrong is at the top while someone can still do something about it. */}
           {(run.summary || !needsYou && (over || run.error)) && (
             <Card title="What came out of it">
+              {run.markedDone && <p className="run-summary"><b>{run.markedDone.by.name} marked it as complete</b>, {clockDay(run.markedDone.at)}.{run.markedDone.note && ` “${run.markedDone.note}”`}</p>}
               {run.error && !needsYou && <p className="run-error" role="note">{run.error}</p>}
-              {run.summary ? <p className="run-summary">{run.summary}</p> : !run.error && <p className="card-empty">It didn’t say.</p>}
+              {run.summary ? <p className="run-summary">{run.summary}</p> : !run.error && !run.markedDone && <p className="card-empty">It didn’t say.</p>}
             </Card>
           )}
           <Card title="What it changed outside Atlas" action={<Link className="quiet-link" to="/operations/log">Action log</Link>}>

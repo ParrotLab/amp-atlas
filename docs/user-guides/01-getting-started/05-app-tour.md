@@ -46,11 +46,14 @@ list, **FYI** is only for reading, and **Done** is what's finished.
 | **Approve action** | Say yes or no before an agent does something, such as sending an email |
 | **Question** | Answer something an agent can't decide by itself |
 | **Yours to do** | Do a step only a person can do, then mark it done |
-| **Agent issue** | See what went wrong, then send a fix, run it again or close it |
+| **Agent issue** | See what went wrong, then send a fix, restart it, mark it as complete or do nothing |
 | **FYI** | Read it. Nothing else is needed |
 
+**Unread and done are different.** A purple dot means you haven't opened it yet. Opening it takes the dot
+away, and **Mark as unread** puts it back as a reminder to yourself. It stays in your list until it's done.
+
 Press **j** and **k** to move through the list. Press **e** to mark something done, if it doesn't
-need a decision.
+need a decision, and **u** to switch between read and unread.
 
 Reviewing is covered in [Reviewing someone else's work](../03-everyday-workflows/04-review-someones-work.md),
 and agents in [Agents, jobs and runs](../03-everyday-workflows/07-agents-jobs-and-runs.md).

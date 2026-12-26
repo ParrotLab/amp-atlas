@@ -13,6 +13,7 @@ const REQUESTS: { [K in keyof ServerCalls]: (...args: Parameters<ServerCalls[K]>
   inboxCount: () => ({ path: '/v1/inbox/count' }),
   inboxItem: (id) => ({ path: `/v1/inbox/${part(id)}` }),
   systemInbox: (system) => ({ path: `/v1/systems/${part(system)}/inbox` }),
+  markRead: (id, read) => ({ method: 'POST', path: `/v1/inbox/${part(id)}/read`, body: { read } }),
   decide: (id, body) => ({ method: 'POST', path: `/v1/inbox/${part(id)}/decide`, body }),
   agents: (query) => ({ path: '/v1/agents', query }),
   agent: (system, id) => ({ path: named('agents', system, id) }),

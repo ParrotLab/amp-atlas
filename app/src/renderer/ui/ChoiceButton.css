@@ -1,0 +1,12 @@
+.choice { position: relative; display: inline-flex; }
+.choice > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.choice > .choice-more { padding: 0 9px; border-left: 1px solid rgba(255, 255, 255, .35); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.choice-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: 350px; max-width: 80vw; padding: 6px; background: #fff; border: 1px solid var(--at-line); border-radius: 14px; box-shadow: 0 12px 32px rgba(30, 15, 50, .16); }
+.choice-menu button { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 12px; font: inherit; color: var(--at-ink); text-align: left; cursor: pointer; background: none; border: 0; border-radius: 9px; }
+.choice-menu button:hover, .choice-menu button:focus-visible { background: #F7F0FF; outline: none; }
+.choice-menu button:disabled { cursor: default; background: none; }
+.choice-menu button:disabled b { color: var(--at-ink-3); }
+.choice-menu b { font-size: 14px; font-weight: 700; }
+.choice-menu small { font-size: 12px; line-height: 1.45; color: var(--at-ink-3); }
+.choice-menu .apart { margin-top: 13px; }
+.choice-menu .apart::before { content: ''; position: absolute; right: 6px; left: 6px; height: 1px; margin-top: -17px; background: var(--at-line-soft); }

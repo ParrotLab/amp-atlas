@@ -41,7 +41,7 @@ function NeedsRow({ item, places }: { item: InboxItem; places: Places }) {
       {actions.includes('fix')
         ? <Button variant="primary" onClick={() => void navigate(`${page}?fix=1`)}>Send a fix</Button>
         : actions.includes('run_again')
-        ? <Button variant="primary" disabled={sending} onClick={() => void decide({ action: 'run_again' }, 'Started it again.')}>Run it again</Button>
+        ? <Button variant="primary" disabled={sending} onClick={() => void decide({ action: 'run_again' }, 'Restarted it.')}>Restart the run</Button>
         : <Button variant="primary" onClick={() => void navigate(`/inbox/${item.id}`)}>{ANSWER[item.type]}</Button>}
     </div>
   )

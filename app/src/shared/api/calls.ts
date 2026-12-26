@@ -21,6 +21,8 @@ export interface ServerCalls {
   inboxItem: (id: string) => InboxItemDetail
   /** What waits on anyone in one system, for its manager and admins. */
   systemInbox: (system: string) => Page<InboxItem>
+  /** Only for whoever asks. It doesn't decide anything. */
+  markRead: (id: string, read: boolean) => InboxItem
   decide: (id: string, decision: DecideRequest) => InboxItemDetail
   agents: (query: { system?: string }) => Agent[]
   agent: (system: string, id: string) => Agent

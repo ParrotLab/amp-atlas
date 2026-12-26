@@ -81,6 +81,22 @@ describe('a system’s plans', () => {
 })
 
 describe('what’s going on in a system', () => {
+  it('says what was published last, even when the files on this computer are behind', async () => {
+    const other = join(root, 'other')
+    await simpleGit(root).clone(join(root, 'github.git'), other)
+    await simpleGit(other).addConfig('user.email', 'someone@example.com')
+    await simpleGit(other).addConfig('user.name', 'Sam')
+    write(other, 'work/baking/projects/new-oven/README.md', '# New oven\n\n**Owner:** Riley · **Status:** Done\n')
+    await save(other, 'Finish the oven', daysAgo(0))
+    await simpleGit(other).push('origin', 'main')
+    // Looking at a review does this: Atlas knows what was published, but the files here don't change.
+    await simpleGit(system).raw(['fetch', 'origin', 'main'])
+
+    const oven = { path: 'work/baking/projects/new-oven', owner: 'Riley', state: 'done' }
+    expect((await listProjects(system)).find((p) => p.path === oven.path)).toMatchObject(oven)
+    expect((await listPlanning(system)).projects.find((p) => p.path === oven.path)).toMatchObject({ state: 'done' })
+  })
+
   it('lists projects with who owns them and when they last changed', async () => {
     const found = await listProjects(system)
     expect(found.map((p) => [p.path, p.open, p.owner, p.state])).toEqual([

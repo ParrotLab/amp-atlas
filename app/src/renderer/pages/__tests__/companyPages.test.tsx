@@ -115,6 +115,18 @@ describe('the work board', () => {
     expect((await card('Projects')).getByText('No change in 10 days')).toBeTruthy()
   })
 
+  it('gets what others published in every system, and then shows it', async () => {
+    const before = await api.system.work(ROOT)
+    let arrive = (_: { ok: boolean; updated: boolean }) => {}
+    api.git.refreshMain.mockImplementationOnce(() => new Promise(done => { arrive = done }))
+    open('/work')
+    expect(await screen.findByRole('row', { name: /Sourdough.*No change in 10 days/ })).toBeTruthy()
+    expect(api.git.refreshMain).toHaveBeenCalledExactlyOnceWith(ROOT)
+    api.system.work.mockResolvedValue({ ...before, projects: before.projects.map(p => ({ ...p, state: 'done' as const })) })
+    arrive({ ok: true, updated: true })
+    expect(await screen.findByRole('row', { name: /Sourdough.*Done/ })).toBeTruthy()
+  })
+
   it('can show only your own, and says when GitHub couldn’t be reached', async () => {
     api.git.listPRs.mockResolvedValue({ ok: false, prs: [] })
     open('/work')

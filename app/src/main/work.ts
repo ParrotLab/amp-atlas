@@ -33,15 +33,36 @@ async function lastChanges(folder: string, live: string): Promise<Map<string, st
   return changed
 }
 
+/** Some files, and a way to read them. */
+interface Source {
+  files: string[]
+  read: (path: string) => Promise<string>
+}
+
+const onDisk = async (folder: string): Promise<Source> => ({
+  files: await listFiles(folder), read: (path) => readFile(join(folder, path), 'utf-8').catch(() => ''),
+})
+
+/** The work folder as it was last published, even when the files on this computer are behind. */
+async function asPublished(folder: string): Promise<Source> {
+  const repo = openRepo(folder)
+  try {
+    const live = await liveVersion(folder)
+    const files = (await repo.raw(['ls-tree', '-r', '--name-only', '-z', live, '--', 'work'])).split('\0').filter(Boolean)
+    return { files, read: (path) => repo.raw(['show', `${live}:${path}`]).catch(() => '') }
+  } catch { return onDisk(folder) } // nothing was ever published
+}
+
 export async function listProjects(folder: string): Promise<Project[]> {
-  const found = findProjects(await listFiles(folder))
+  const { files, read } = await asPublished(folder)
+  const found = findProjects(files)
   if (!found.length) return []
   const changed = await liveVersion(folder).then((live) => lastChanges(folder, live)).catch(() => new Map<string, string>())
   return Promise.all(found.map(async ({ path, open }) => ({
     path,
     open,
     name: friendlyFileName(path.split('/').pop()!),
-    ...readProject(await readFile(join(folder, open), 'utf-8').catch(() => '')),
+    ...readProject(await read(open)),
     changedAt: changed.get(path) ?? null,
   })))
 }
@@ -88,9 +109,8 @@ export async function listDrafts(system: string): Promise<LocalDraft[]> {
 }
 
 /** What one folder says about these projects and breakthroughs. Everything, when no paths are given. */
-async function readPlans(from: ReadFrom, changed: Map<string, string>, only?: Set<string>): Promise<Plans> {
-  const files = await listFiles(from.folder)
-  const read = (path: string) => readFile(join(from.folder, path), 'utf-8').catch(() => '')
+async function readPlans(from: ReadFrom, changed: Map<string, string>, only?: Set<string>, source?: Source): Promise<Plans> {
+  const { files, read } = source ?? await onDisk(from.folder)
   const projects = findProjects(files).filter(({ path }) => !only || only.has(path)).map(async ({ path, open }): Promise<PlannedProject> => {
     const own = files.filter((f) => /\.md$/i.test(f) && (f === path || f.startsWith(`${path}/`)))
     const docs = Object.fromEntries(await Promise.all(own.map(async (f) => [f.slice(path.length + 1), planFiles({ path, open }, f) ? await read(f) : ''] as const)))
@@ -126,7 +146,7 @@ export async function listPlanning(folder: string): Promise<SystemPlanning> {
   const live = await liveVersion(folder)
   const changed = await lastChanges(folder, live).catch(() => new Map<string, string>())
   const [found, drafts, places, published] = await Promise.all([
-    readPlans({ branch: null, folder }, changed), listDrafts(folder), listDraftFolders(folder), everPublished(folder, live).catch(() => new Set<string>()),
+    asPublished(folder).then((source) => readPlans({ branch: null, folder }, changed, undefined, source)), listDrafts(folder), listDraftFolders(folder), everPublished(folder, live).catch(() => new Set<string>()),
   ])
   const mine: Plans = { projects: [], breakthroughs: [] }
   for (const draft of drafts.sort((a, b) => (b.changedAt ?? '').localeCompare(a.changedAt ?? ''))) {

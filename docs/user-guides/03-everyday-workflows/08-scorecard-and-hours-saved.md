@@ -29,7 +29,7 @@ Atlas reads the numbers by itself **every hour**. **Check again** reads them rig
 
 ## Hours saved
 
-Open **People & agents → Cost and usage** and find **Time saved by jobs**. It compares what AI did with what it
+Open **Work → Cost and usage** and find **Time saved by jobs**. It compares what AI did with what it
 would have taken a person:
 
 | | How Atlas works it out |

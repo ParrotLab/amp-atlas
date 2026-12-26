@@ -234,7 +234,7 @@ export type InboxAction =
   | 'approve' | 'reject'                    // approve_action
   | 'answer'                                // needs_input
   | 'done' | 'cannot'                       // take_action
-  | 'run_again' | 'pause_agent' | 'resolve' // agent_issue
+  | 'fix' | 'run_again' | 'pause_agent' | 'resolve' // agent_issue
   | 'mark_read'                             // notice
 
 /**
@@ -267,6 +267,8 @@ export interface InboxItemDetail extends InboxItem {
   details: InboxDetails
   /** What happened after the decision, such as why sending failed. */
   result: string | null
+  /** The run that a fix or running it again started. Older servers leave this out. */
+  startedRun?: string | null
 }
 
 export type InboxDetails =
@@ -306,7 +308,7 @@ export type InboxDetails =
  */
 export interface DecideRequest {
   action: InboxAction
-  /** Needed for send_back, reject, answer and cannot. */
+  /** Needed for send_back, reject, answer, cannot and fix. */
   text?: string
   /** approve_action only: the changed parts of `input`. */
   edits?: Record<string, unknown>

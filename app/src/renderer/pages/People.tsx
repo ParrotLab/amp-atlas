@@ -8,7 +8,7 @@ import { useEverySystem, type WholeCompany } from '../hooks/useEverySystem'
 import { useProfile } from '../hooks/useProfile'
 import { useWork } from '../hooks/useWork'
 import { KINDS } from '../inbox/kinds'
-import Frame from '../operations/Frame'
+import { PeopleFrame } from '../operations/Frame'
 import { isPerson } from '../planning/planItems'
 import SubSystemGrid from '../system/SubSystemGrid'
 import { ProjectRow, WorkRow } from '../system/WorkRow'
@@ -103,7 +103,7 @@ export default function People() {
   const person = whole?.people.find(p => same(p.login, login || me)) ?? people[0]
 
   return (
-    <Frame>
+    <PeopleFrame>
       {!whole ? <p className="card-empty" role="status">Loading…</p> : (
         <div className="people-columns">
           <section className="card flush people-list" aria-label="Everyone">
@@ -126,6 +126,6 @@ export default function People() {
           {person ? <PersonDetail whole={whole} person={person} work={work} admin={admin} /> : <Card title="People"><p className="card-empty">Your company’s people show up here once its settings are on this computer.</p></Card>}
         </div>
       )}
-    </Frame>
+    </PeopleFrame>
   )
 }

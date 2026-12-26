@@ -29,7 +29,7 @@ export interface WholeCompany extends CompanyTeam {
 
 // Kept between pages, so going back to one shows what was there and then updates it.
 let last: WholeCompany | null = null
-export const forgetEverySystem = (): void => { last = null }
+export const forgetEverySystem = (): void => { last = null; lookedAt.clear() }
 
 async function readAll(systems: SystemConfig[]): Promise<WholeCompany> {
   const [team, read] = await Promise.all([
@@ -46,6 +46,20 @@ async function readAll(systems: SystemConfig[]): Promise<WholeCompany> {
   return { ...(team ?? { people: [], gates: [], stalledAfterDays: 7, jobsNeedProject: false }), systems: read.flatMap(s => s ?? []) }
 }
 
+const REFRESHED = 'amp:systems-refreshed'
+const AGAIN_AFTER = 60_000
+const LOOK_EVERY = 5 * 60_000
+const lookedAt = new Map<string, number>()
+
+/** Get what others published in every system, not only the one that's open. Many parts of the app ask, so each system waits a minute. */
+async function refreshAll(systems: SystemConfig[]): Promise<void> {
+  const now = Date.now()
+  const old = systems.filter(s => s.folderPath && now - (lookedAt.get(s.folderPath) ?? 0) >= AGAIN_AFTER)
+  for (const s of old) lookedAt.set(s.folderPath, now)
+  const found = await Promise.all(old.map(s => window.api.git.refreshMain(s.folderPath).catch(() => null)))
+  if (found.some(r => r?.updated)) window.dispatchEvent(new Event(REFRESHED))
+}
+
 /** What's in every system this person can see. Null until the first read. */
 export function useEverySystem(on = true): WholeCompany | null {
   const systems = useSystems()
@@ -54,12 +68,29 @@ export function useEverySystem(on = true): WholeCompany | null {
 
   useEffect(() => {
     if (!on) return
-    let cancelled = false
-    void readAll(systems).then(now => {
-      last = now
-      if (!cancelled) setWhole(now)
-    })
-    return () => { cancelled = true }
+    let turn = 0
+    let gone = false
+    const read = () => {
+      const mine = ++turn
+      void readAll(systems).then(now => {
+        if (mine !== turn) return
+        last = now
+        if (!gone) setWhole(now)
+      })
+    }
+    // What's on this computer shows at once, and what others published follows.
+    const refresh = () => void refreshAll(systems)
+    read()
+    refresh()
+    window.addEventListener(REFRESHED, read)
+    window.addEventListener('focus', refresh)
+    const timer = setInterval(refresh, LOOK_EVERY)
+    return () => {
+      gone = true
+      window.removeEventListener(REFRESHED, read)
+      window.removeEventListener('focus', refresh)
+      clearInterval(timer)
+    }
   }, [on, systems, updatedAt])
 
   return whole

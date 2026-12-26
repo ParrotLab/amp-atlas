@@ -37,8 +37,10 @@ function NeedsRow({ item, places }: { item: InboxItem; places: Places }) {
         {run && <span>{item.type === 'agent_issue' ? run.error ?? item.title : item.title}</span>}
         <small>{run && <><RunPlace run={run} places={places} /> · </>}{item.type === 'agent_issue' ? 'failed' : 'asked'} {ago(item.createdAt)}</small>
       </div>
-      <Button onClick={() => void navigate(page)}>Open</Button>
-      {actions.includes('run_again')
+      <Button onClick={() => void navigate(page)}>Open the run</Button>
+      {actions.includes('fix')
+        ? <Button variant="primary" onClick={() => void navigate(`${page}?fix=1`)}>Send a fix</Button>
+        : actions.includes('run_again')
         ? <Button variant="primary" disabled={sending} onClick={() => void decide({ action: 'run_again' }, 'Started it again.')}>Run it again</Button>
         : <Button variant="primary" onClick={() => void navigate(`/inbox/${item.id}`)}>{ANSWER[item.type]}</Button>}
     </div>

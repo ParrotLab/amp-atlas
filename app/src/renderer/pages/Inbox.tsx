@@ -181,7 +181,7 @@ export default function Inbox() {
         </section>
         <div className="page-column">
           {draft ? <DraftReview key={openId} place={draft.system} number={draft.number!} onDecided={decided} />
-            : openId && !openId.startsWith('draft:') && !alone ? <ItemDetail key={openId} id={openId} onDecided={decided} />
+            : openId && !openId.startsWith('draft:') && !alone ? <ItemDetail key={openId} id={openId} onDecided={decided} onStarted={said => { showToast(said); open(openId, true) }} />
             : entries.length > 0 && <section className="card"><p className="card-empty">Choose something on the left.</p></section>}
         </div>
       </div>

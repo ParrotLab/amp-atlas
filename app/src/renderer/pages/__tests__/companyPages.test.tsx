@@ -89,7 +89,7 @@ function open(path: string, role: 'user' | 'manager' | 'admin' = 'manager', logi
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/map/:systemId?" element={<CompanyMap />} />
-            <Route path="/work" element={<Work />} />
+            <Route path="/work/:tab?" element={<Work />} />
             <Route path="/people/:login?" element={<People />} />
             <Route path="/agent/:systemId/:agentId" element={<AgentPage />} />
             <Route path="/system/:systemId/sub/:subId/:tab?" element={<SubSystem />} />
@@ -112,7 +112,21 @@ describe('the work board', () => {
     expect(await titles('Ready to publish')).toEqual(['Fix the oven time'])
     expect(await titles('Stalled')).toEqual([expect.stringMatching(/new rota/i)])
     expect(await titles('Published this week')).toEqual(['Shorter opening steps'])
-    expect((await card('Projects')).getByText('No change in 10 days')).toBeTruthy()
+  })
+
+  it('gets what others published in every system, and then shows it', async () => {
+    const before = await api.system.work(ROOT)
+    let arrive = (_: { ok: boolean; updated: boolean }) => {}
+    api.git.refreshMain.mockImplementationOnce(() => new Promise(done => { arrive = done }))
+    open('/work/projects')
+    expect(await screen.findByRole('row', { name: /Sourdough.*No change in 10 days/ })).toBeTruthy()
+    expect(api.git.refreshMain).toHaveBeenCalledExactlyOnceWith(ROOT)
+    api.system.work.mockResolvedValue({ ...before, projects: before.projects.map(p => ({ ...p, state: 'done' as const })) })
+    arrive({ ok: true, updated: true })
+    // Finished ones leave the list, and are still there behind the filter.
+    await waitFor(() => expect(screen.queryByRole('row', { name: /Sourdough/ })).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'Done 1' }))
+    expect(await screen.findByRole('row', { name: /Sourdough.*Done/ })).toBeTruthy()
   })
 
   it('can show only your own, and says when GitHub couldn’t be reached', async () => {

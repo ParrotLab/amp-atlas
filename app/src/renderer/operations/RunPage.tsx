@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
 import ConfirmModal from '../components/ConfirmModal'
 import { useToast } from '../components/Toast'
@@ -18,6 +18,7 @@ import { agentState, isOver, modelName, money, OUTCOME, startedBy, STATUS, TYPE,
 import { Stat } from './Frame'
 import { AgentLink, PlaybookLink } from './PlaceLinks'
 import RunInboxItem from './RunInboxItem'
+import RunNeedsYou from './RunNeedsYou'
 import Steps from './Steps'
 import { stepsOf } from './stepsOf'
 import { useRunEvents } from './useRunEvents'
@@ -37,9 +38,14 @@ export default function RunPage() {
   const role = useCompanyNow()?.membership.person.role ?? 'user'
   const admin = role === 'admin'
   const [stopping, setStopping] = useState(false)
+  const [params] = useSearchParams()
+  // The open one is what can still be acted on. Otherwise the last one says what came of it.
+  const issues = run?.inboxItems.filter(i => i.type === 'agent_issue') ?? []
+  const issue = useServer(issues.length && role !== 'user' ? 'inboxItem' : null, [(issues.find(i => i.status === 'open') ?? issues.at(-1))?.id ?? ''], 15_000).value
+  const needsYou = !!issue && (issue.actions.length > 0 || !!issue.startedRun)
 
   if (role === 'user') return <Navigate to="/" replace />
-  if (!run) return <Page><Breadcrumbs items={[{ label: 'Runs', to: '/operations' }, { label: 'This run' }]} /><NoAnswerYet of={loaded} /></Page>
+  if (!run) return <Page><Breadcrumbs items={[{ label: 'Work', to: '/work' }, { label: 'Runs', to: '/operations' }, { label: 'This run' }]} /><NoAnswerYet of={loaded} /></Page>
 
   const stop = async () => {
     setStopping(false)
@@ -67,7 +73,7 @@ export default function RunPage() {
     <Page>
       <PageHeader
         crumbs={[
-          { label: 'Runs', to: '/operations' }, { label: inSystem.name, to: inSystem.link ?? undefined },
+          { label: 'Work', to: '/work' }, { label: 'Runs', to: '/operations' }, { label: inSystem.name, to: inSystem.link ?? undefined },
           ...inSub ? [{ label: inSub.name, to: inSub.link ?? undefined }] : [],
           ...toJob ? [{ label: jobName!, to: toJob }] : [], { label: toJob ? at : run.title },
         ]}
@@ -79,6 +85,7 @@ export default function RunPage() {
         </>}
       />
       <MayBeOld of={loaded} />
+      {needsYou && <RunNeedsYou key={issue.id} item={issue} jobLink={toJob} fixing={params.has('fix')} />}
       <div className="stats three">
         <Stat name="Status" value={STATUS[run.status].label} note={tries ?? (run.status === 'done' && 'On the first try')} />
         <Stat name={over ? 'Took' : 'Going for'} value={run.startedAt ? took(run.startedAt, run.endedAt) : 'Not started'} note={run.startedAt && (run.endedAt ? `${clock(run.startedAt)} to ${clock(run.endedAt)}` : `since ${clock(run.startedAt)}`)} />
@@ -93,9 +100,10 @@ export default function RunPage() {
               {run.inboxItems.map(i => <RunInboxItem key={i.id} item={i} />)}
             </Card>
           )}
-          {(over || run.error || run.summary) && (
+          {/* What went wrong is at the top while someone can still do something about it. */}
+          {(run.summary || !needsYou && (over || run.error)) && (
             <Card title="What came out of it">
-              {run.error && <p className="run-error" role="note">{run.error}</p>}
+              {run.error && !needsYou && <p className="run-error" role="note">{run.error}</p>}
               {run.summary ? <p className="run-summary">{run.summary}</p> : !run.error && <p className="card-empty">It didn’t say.</p>}
             </Card>
           )}

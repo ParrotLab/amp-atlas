@@ -85,11 +85,15 @@ No. Say what should change and let them do it. See
 ## Agents and jobs
 
 **"I made a job, but nothing runs."**
-A job starts working once its Draft is published. Also check that it's switched on in **People & agents → Jobs**, that this
+A job starts working once its Draft is published. Also check that it's switched on in **Work → Jobs**, that this
 month's limit isn't used up, and that nobody pressed **Stop all agents**.
 
 **"An agent is waiting."**
-Look in your **Inbox** or in **People & agents → Runs**, under **Needs you**.
+Look in your **Inbox** or in **Work → Runs**, under **Needs you**.
+
+**"A run failed. Can I fix it without starting over?"**
+Yes. Press **Send a fix and carry on**. See
+[When a run fails](../03-everyday-workflows/07-agents-jobs-and-runs.md#when-a-run-fails).
 
 **"How do I stop it?"**
 See [Stop something](../03-everyday-workflows/07-agents-jobs-and-runs.md#stop-something).

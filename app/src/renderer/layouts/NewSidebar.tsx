@@ -42,8 +42,8 @@ export default function NewSidebar({ onSearch }: { onSearch: () => void }) {
         {role === 'admin' && <Item to="/scorecard" icon={<ChartIcon size={18} />}>Scorecard</Item>}
         <Item to="/map" icon={<NetworkIcon size={18} />}>Company map</Item>
         <Item to="/inbox" icon={<MailIcon size={18} />} count={waiting}>Inbox</Item>
-        <Item to="/people" also={['/agents', '/operations']} icon={<UsersIcon size={18} />}>People & agents</Item>
-        <Item to="/work" icon={<WorkIcon size={18} />}>Work</Item>
+        <Item to="/people" also={['/agents']} icon={<UsersIcon size={18} />}>People & agents</Item>
+        <Item to="/work" also={['/operations']} icon={<WorkIcon size={18} />}>Work</Item>
 
         {systems.length > 0 && <div className="rail-label">Systems</div>}
         {systems.map(s => <Item key={s.id} to={`/system/${s.id}`} icon={<SystemShape color={primaryColor(s.gradient)} icon={s.icon} size={24} />}>{s.name}</Item>)}

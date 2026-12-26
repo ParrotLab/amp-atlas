@@ -36,7 +36,7 @@ export interface Entry {
 
 const DID: Record<InboxAction, string> = {
   publish: 'published this', approve: 'approved this', send_back: 'sent this back', reject: 'sent this back', answer: 'answered', done: 'did this',
-  cannot: 'couldn’t do this', run_again: 'started it again', pause_agent: 'paused the agent', resolve: 'closed this', mark_read: 'read this',
+  cannot: 'couldn’t do this', fix: 'sent a fix', run_again: 'started it again', pause_agent: 'paused the agent', resolve: 'closed this', mark_read: 'read this',
 }
 
 /** Who decided and what, such as “Riley approved this”. */

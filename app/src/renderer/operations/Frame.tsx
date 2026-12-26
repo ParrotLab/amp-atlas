@@ -8,16 +8,33 @@ import PageHeader from '../ui/PageHeader'
 import { StoppedNote } from './StopAll'
 import './Operations.css'
 
-/** The heading and tabs of People & agents. Everyone has the first two. Managers and admins also see the agents' work. */
+/** The heading and tabs of People & agents: who is there, and who to ask. */
+export function PeopleFrame({ children }: { children: ReactNode }) {
+  const role = useCompanyNow()?.membership.person.role ?? 'user'
+  const { pathname } = useLocation()
+  return (
+    <Page>
+      <PageHeader title="People & agents" subtitle="Who runs what, who to ask, and the agents that help." />
+      <nav className="page-tabs" aria-label="People & agents">
+        <NavLink to="/people">People</NavLink>
+        <NavLink to="/agents">Agents</NavLink>
+      </nav>
+      {role !== 'user' && pathname.startsWith('/agents') && <StoppedNote />}
+      {children}
+    </Page>
+  )
+}
+
+/** The heading and tabs of Work. Everyone has the first two. Managers and admins also see what the agents are doing. */
 export default function Frame({ about, actions, children }: { about?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const role = useCompanyNow()?.membership.person.role ?? 'user'
   const { pathname } = useLocation()
   return (
     <Page>
-      <PageHeader title="People & agents" subtitle="Who runs what, who to ask, and the agents that help." actions={actions} />
-      <nav className="page-tabs" aria-label="People & agents">
-        <NavLink to="/people">People</NavLink>
-        <NavLink to="/agents">Agents</NavLink>
+      <PageHeader title="Work" subtitle={role === 'user' ? 'What’s being made in your systems.' : 'What’s being made, and what’s running.'} actions={actions} />
+      <nav className="page-tabs" aria-label="Work">
+        <NavLink to="/work" end>Drafts</NavLink>
+        <NavLink to="/work/projects">Projects</NavLink>
         {role !== 'user' && (
           <>
             <NavLink to="/operations" end>Runs</NavLink>
@@ -27,7 +44,7 @@ export default function Frame({ about, actions, children }: { about?: ReactNode;
         )}
         {role === 'admin' && <NavLink to="/operations/cost">Cost and usage</NavLink>}
       </nav>
-      {role !== 'user' && !pathname.startsWith('/people') && <StoppedNote />}
+      {role !== 'user' && pathname.startsWith('/operations') && <StoppedNote />}
       {about && <p className="ops-note">{about}</p>}
       {children}
     </Page>

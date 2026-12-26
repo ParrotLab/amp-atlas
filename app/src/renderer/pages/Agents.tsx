@@ -5,7 +5,7 @@ import type { Agent } from '../../shared/system/readSystem'
 import { useCompanyNow } from '../hooks/useCompany'
 import { managerOf, nameOf, useEverySystem, type OpenSystem } from '../hooks/useEverySystem'
 import { useServer } from '../hooks/useServer'
-import Frame, { Pick } from '../operations/Frame'
+import { PeopleFrame, Pick } from '../operations/Frame'
 import { StatusPill } from '../operations/RunTable'
 import { AgentName, PersonName } from '../system/Names'
 import DataTable, { type Column } from '../ui/DataTable'
@@ -76,7 +76,7 @@ export default function Agents() {
   ]
 
   return (
-    <Frame>
+    <PeopleFrame>
       {!whole ? <p className="card-empty" role="status">Loading…</p> : (
         <>
           {whole.systems.length > 1 && (
@@ -89,6 +89,6 @@ export default function Agents() {
           </div>
         </>
       )}
-    </Frame>
+    </PeopleFrame>
   )
 }

@@ -1,21 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { InboxAction, InboxDetails, InboxItemDetail, Run } from '../../shared/api/types'
+import type { InboxDetails, InboxItemDetail, Run } from '../../shared/api/types'
 import Button from '../components/Button'
 import ConfirmModal from '../components/ConfirmModal'
 import { useToast } from '../components/Toast'
 import { useCompanyNow } from '../hooks/useCompany'
 import { usePlaces } from '../hooks/usePlaces'
 import { serverChanged, useServer } from '../hooks/useServer'
-import { stepsOf } from '../operations/stepsOf'
-import Steps from '../operations/Steps'
-import { useRunEvents } from '../operations/useRunEvents'
-import Card from '../ui/Card'
 import Markdown from '../ui/Markdown'
 import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { AgentShape, PersonShape } from '../ui/Shapes'
-import { jobLink } from '../utils/links'
 import { ago } from '../utils/clock'
 import { isOver, toolName } from '../utils/runWords'
 import { count } from '../utils/when'
@@ -24,6 +19,8 @@ import Decided from './Decided'
 import DetailHead from './DetailHead'
 import DraftReview from './DraftReview'
 import GitHubLink from './GitHubLink'
+import { IssueFix, NotFixing } from './Issue'
+import LookCloser from './LookCloser'
 import { useDecide } from './useDecide'
 import './Inbox.css'
 
@@ -167,28 +164,6 @@ function TakeAction({ item, details, onDecided }: Part<'take_action'>) {
   )
 }
 
-function AgentIssue({ item, details, onDecided }: Part<'agent_issue'>) {
-  const { decide, sending } = useDecide(item, onDecided)
-  const can = (action: InboxAction) => item.actions.includes(action)
-  return (
-    <>
-      <div className="callout bad"><h2>What went wrong</h2><p>{details.error}</p></div>
-      <Body text={item.body} />
-      {details.job && <div className="row"><span className="row-text">Part of a planned job</span><Link className="quiet-link" to={item.system ? jobLink(item.system, details.job) : '/operations/jobs'}>See the job</Link></div>}
-      {item.actions.length > 0 && (
-        <>
-          <div className="actions">
-            {can('run_again') && <Button variant="primary" disabled={sending} onClick={() => void decide({ action: 'run_again' }, 'Started it again.')}>Run it again</Button>}
-            {can('pause_agent') && <Button disabled={sending} onClick={() => void decide({ action: 'pause_agent' }, 'Paused the agent. It won’t start anything new.')}>Pause this agent</Button>}
-            {can('resolve') && <span className="push"><Button disabled={sending} onClick={() => void decide({ action: 'resolve' }, 'Closed it.')}>Close without running it</Button></span>}
-          </div>
-          {can('pause_agent') && <p className="fine">Only admins see “Pause this agent”.</p>}
-        </>
-      )}
-    </>
-  )
-}
-
 function Notice({ item, details, onDecided }: Part<'notice'>) {
   const { decide, sending } = useDecide(item, onDecided)
   return (
@@ -202,21 +177,8 @@ function Notice({ item, details, onDecided }: Part<'notice'>) {
   )
 }
 
-const FEW = 6
-/** The last few things the agent did before it asked. Managers and admins only, like the rest of its run. */
-function SoFar({ run }: { run: Run }) {
-  const { events } = useRunEvents(run.id, !isOver(run.status))
-  const steps = events && stepsOf(events)
-  if (!steps?.length) return null
-  return (
-    <Card title="What happened so far" action={<Link className="quiet-link" to={`/operations/runs/${run.id}`}>Open the run</Link>}>
-      <Steps steps={steps.slice(-FEW)} />
-    </Card>
-  )
-}
-
 /** One thing from the inbox, with whatever this person can do about it. */
-export default function ItemDetail({ id, onDecided }: { id: string; onDecided: (said: string) => void }) {
+export default function ItemDetail({ id, onDecided, onStarted }: { id: string; onDecided: (said: string) => void; /** A run started because of it, so there's something to watch and it stays open. */ onStarted: (said: string) => void }) {
   const loaded = useServer('inboxItem', [id], 20_000)
   const item = loaded.value
   const seesRuns = (useCompanyNow()?.membership.person.role ?? 'user') !== 'user'
@@ -245,7 +207,7 @@ export default function ItemDetail({ id, onDecided }: { id: string; onDecided: (
     approve_action: () => <ApproveAction {...part} details={details as Of<'approve_action'>} />,
     needs_input: () => <Question {...part} details={details as Of<'needs_input'>} />,
     take_action: () => <TakeAction {...part} details={details as Of<'take_action'>} />,
-    agent_issue: () => <AgentIssue {...part} details={details as Of<'agent_issue'>} />,
+    agent_issue: () => <IssueFix item={item} details={details as Of<'agent_issue'>} onStarted={onStarted} />,
     notice: () => <Notice {...part} details={details as Of<'notice'>} />,
   }
   const lookOnly = item.status === 'open' && !item.actions.length && item.type !== 'notice'
@@ -268,7 +230,8 @@ export default function ItemDetail({ id, onDecided }: { id: string; onDecided: (
         {about[details.type]()}
         {lookOnly && <p className="fine">{item.asked.length ? `Waiting on ${item.asked.map(p => p.name).join(' or ')}.` : 'You can look, but someone else decides.'}</p>}
       </section>
-      {run && <SoFar run={run} />}
+      <LookCloser item={item} run={run} />
+      {details.type === 'agent_issue' && <NotFixing item={item} onDecided={onDecided} />}
     </>
   )
 }

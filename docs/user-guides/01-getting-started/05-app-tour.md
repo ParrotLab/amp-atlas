@@ -15,8 +15,8 @@ says who has it.
 | **Scorecard** | The company's weekly numbers | Admins |
 | **Company map** | Every System, and how the parts fit together | Everyone |
 | **Inbox** | Everything waiting on you, with a count | Everyone |
-| **People & agents** | Who runs what, the agents that help, and what they're doing | Everyone. Some tabs are for managers and admins |
-| **Work** | Drafts, reviews and projects | Everyone |
+| **People & agents** | Who runs what, and the agents that help | Everyone |
+| **Work** | Drafts, projects, and what the agents are running | Everyone. Some tabs are for managers and admins |
 | **Systems** | A link to each of your Systems | Everyone |
 | **Settings** | Your account, and the company's settings for admins | Everyone |
 
@@ -46,7 +46,7 @@ list, **FYI** is only for reading, and **Done** is what's finished.
 | **Approve action** | Say yes or no before an agent does something, such as sending an email |
 | **Question** | Answer something an agent can't decide by itself |
 | **Yours to do** | Do a step only a person can do, then mark it done |
-| **Agent issue** | See what went wrong, and run it again or close it |
+| **Agent issue** | See what went wrong, then send a fix, run it again or close it |
 | **FYI** | Read it. Nothing else is needed |
 
 Press **j** and **k** to move through the list. Press **e** to mark something done, if it doesn't
@@ -84,9 +84,18 @@ Click the name of the version to switch, or to start a new Draft.
 
 ## Work
 
-**Work** is a board with every Draft and where it is: Draft, In review, Ready to publish, Stalled, or
-Published this week. Projects are listed below it, and clicking one opens its page. See
-[Drafts and projects](../02-core-concepts/04-drafts-and-projects.md).
+**Work** has what's being made and what's running, in tabs.
+
+| Tab | What it shows | Who sees it |
+|---|---|---|
+| **Drafts** | A board with every Draft and where it is: Draft, In review, Ready to publish, Stalled, or Published this week | Everyone |
+| **Projects** | The projects in your Systems. It starts with the active ones. **Done** and **Planned** are one click away | Everyone |
+| **Runs**, **Jobs**, **Action log** | What the agents are doing, and what they did | Managers and admins |
+| **Cost and usage** | What AI work costs | Admins |
+
+Projects come from the published files in each System's work folder. Atlas checks them again when you come
+back to it. See [Drafts and projects](../02-core-concepts/04-drafts-and-projects.md) and
+[Agents, jobs and runs](../03-everyday-workflows/07-agents-jobs-and-runs.md).
 
 ---
 

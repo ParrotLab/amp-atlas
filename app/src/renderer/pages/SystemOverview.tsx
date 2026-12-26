@@ -14,6 +14,7 @@ import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
 import ChooseVersion from '../system/ChooseVersion'
 import DocumentHeader from '../system/DocumentHeader'
+import { planOf } from '../system/PlanRows'
 import DraftBanners from '../system/DraftBanners'
 import DraftModals, { DraftDialog } from '../system/DraftModals'
 import FileList from '../system/FileList'
@@ -96,13 +97,6 @@ export default function SystemOverview() {
     newItem.start(wantedNew, params.get('in') ?? undefined)
     setParams({}, { replace: true })
   }, [contents, wantedNew, params, setParams, newItem])
-  // A project's page can send someone here to send their draft for approval.
-  const [submitting, setSubmitting] = useState(params.get('submit') === '1')
-  useEffect(() => {
-    if (!submitting || isMain || !contents) return
-    setSubmitting(false)
-    setDialog('submit')
-  }, [submitting, isMain, contents])
   const { friendlyNames } = useFileListSetting()
   const { textSize } = useEditorSetting()
   const relative = (path: string) => path.slice(rootPath.length + 1)
@@ -260,6 +254,7 @@ export default function SystemOverview() {
             header={selectedFile && (
               <DocumentHeader
                 path={relative(selectedFile)}
+                plan={planOf(relative(selectedFile), contents?.files ?? [])}
                 system={contents?.system}
                 folder={system?.folderPath}
                 systemName={contents?.name ?? system?.name ?? ''}

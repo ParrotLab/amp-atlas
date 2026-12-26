@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { ToastProvider } from '../../components/Toast'
 import { CompanyContext } from '../../hooks/useCompany'
-import { longDate, shortDate } from '../../planning/planItems'
+import { rememberedDraft } from '../../utils/openVersion'
 import BreakthroughPage from '../BreakthroughPage'
 import Planning from '../Planning'
 import ProjectPage from '../ProjectPage'
@@ -75,9 +75,10 @@ describe('the Planning page', () => {
     expect((await region('Needs attention')).getAllByRole('link')).toHaveLength(1)
     expect((await region('Completed')).getByText('A new sign for the door')).toBeTruthy()
   })
-  it('asks a manager to check their own update, and lets only admins add a breakthrough', async () => {
+  it('reminds a manager of a project without a recent update, and lets only admins add a breakthrough', async () => {
+    world.branches.main['work/projects/earlier-ovens/updates.md'] = `# Updates\n\n## ${inDays(-9)}\n\n**Status:** On track\n`
     open('/planning')
-    expect(await screen.findByText('The update for Start the ovens earlier is ready')).toBeTruthy()
+    expect(await screen.findByText('Start the ovens earlier needs an update')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'New breakthrough' })).toBeNull()
   })
   it('points an admin to the newest leadership brief', async () => {
@@ -104,142 +105,76 @@ describe('the Planning page', () => {
 })
 
 describe('a project', () => {
-  const NAME = 'Monday rota'
-  const BRANCH = 'draft/monday-rota'
-  const start = async (user: ReturnType<typeof open>) => {
-    await user.click(await screen.findByRole('button', { name: 'Start a draft' }))
-    await user.type(screen.getByLabelText('What are you changing?'), NAME)
-    await user.click(screen.getByRole('button', { name: 'Start' }))
-    return region('Your draft')
-  }
-  const review = (branch: string, title: string) => api.git.listPRs.mockResolvedValue({ ok: true, prs: [{
-    number: 7, title, body: '', draft: false, author: { login: 'casey', name: 'Casey Lin' }, headRefName: branch, reviewState: 'in_review', requestedReviewers: ['riley'], reviewers: ['riley'],
-    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), files: ['work/projects/earlier-ovens/updates.md'], changedFiles: 1, reviewDetails: [], approvedBy: [], changesRequestedBy: [], url: '',
-  }] })
+  const EDITOR = `/system/demo?open=${encodeURIComponent('work/projects/earlier-ovens/README.md')}`
+  const working = (...branches: string[]) => { for (const b of branches) { world.branches[b] = { ...world.branches.main, 'work/projects/earlier-ovens/notes.md': b }; world.folders.add(b) } }
 
-  it('can only be read until there’s a draft', async () => {
-    open(OVENS)
+  it('is only for reading, and says where to change something', async () => {
+    const user = open(OVENS)
     await screen.findByRole('button', { name: 'Start a draft' })
-    expect(screen.queryByRole('button', { name: /^(Status|Stage|Owners|Ends):/ })).toBeNull()
-    expect((await region('Links')).queryByRole('button')).toBeNull()
-    expect(screen.queryByLabelText(/Ask Claude to change/)).toBeNull()
+    const properties = await region('Properties')
+    expect(properties.queryByRole('button')).toBeNull()
+    await user.click(properties.getByText('AI-ify'))
+    expect(properties.getByRole('status').textContent).toBe('Make edits in a draft')
+    for (const gone of [/update/i, /finish/i, /more time/i, /stop/i, 'Looks right']) expect(screen.queryByRole('button', { name: gone })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Your draft' })).toBeNull()
     expect(api.drafts.create).not.toHaveBeenCalled()
   })
-  it('starts a draft that’s part of it, keeps every change there, and goes back to the Live Version', async () => {
+  it('starts a draft that’s part of it, and opens that in the editor', async () => {
     const user = open(OVENS)
-    const bar = await start(user)
-    expect(bar.getByText(/You’re in your draft “Monday rota”/)).toBeTruthy()
-    expect(drafted(BRANCH, 'drafts/monday-rota.md')).toContain('title: Monday rota')
-    await user.click(await screen.findByRole('button', { name: /^Stage:/ }))
-    await user.click(screen.getByRole('option', { name: 'Team Rollout' }))
-    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(await screen.findByRole('button', { name: 'Start a draft' }))
+    await user.type(screen.getByLabelText('What are you changing?'), 'Monday rota')
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(where()).toBe(EDITOR))
+    expect(drafted('draft/monday-rota', 'drafts/monday-rota.md')).toContain('title: Monday rota')
+  })
+  it('shows the draft that’s open, and the Live Version when asked', async () => {
+    working('draft/monday-rota')
+    world.branches['draft/monday-rota']['work/projects/earlier-ovens/README.md'] = world.branches.main['work/projects/earlier-ovens/README.md'].replace('AI-ify', 'Team Rollout')
+    const user = open(OVENS)
+    expect((await region('Your draft')).getByText('You have an open draft, “Monday Rota”, and you’re viewing it.')).toBeTruthy()
+    expect((await region('Properties')).getByText('Team Rollout')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Start a draft' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'See the Live Version' }))
+    expect((await region('Properties')).getByText('AI-ify')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'View your draft' }))
+    await user.click(await screen.findByRole('button', { name: 'Open in the editor' }))
+    await waitFor(() => expect(where()).toBe(EDITOR))
+  })
+  it('opens any of several drafts in the editor from the list', async () => {
+    working('draft/one', 'draft/two')
+    const user = open(OVENS)
+    expect((await region('Your draft')).getByText(/^You have 2 open drafts, and you’re viewing/)).toBeTruthy()
+    await user.click((await region('Drafts')).getByRole('button', { name: 'Open One' }))
+    await waitFor(() => expect(where()).toBe(EDITOR))
+    expect(rememberedDraft('demo')).toBe('draft/one')
+  })
+  it('puts a new link in a draft, never in the Live Version', async () => {
+    const user = open(OVENS)
+    await user.click(await screen.findByRole('button', { name: 'Add' }))
     await user.type(screen.getByLabelText('Web address'), 'http://not-safe.example.com')
     expect((screen.getByRole('button', { name: 'Add link' }) as HTMLButtonElement).disabled).toBe(true)
     await user.clear(screen.getByLabelText('Web address'))
     await user.type(screen.getByLabelText('Web address'), 'https://photos.example.com/ovens')
     await user.click(screen.getByRole('button', { name: 'Add link' }))
-    await waitFor(() => expect(drafted(BRANCH, 'README.md')).toContain('[photos.example.com](https://photos.example.com/ovens)'))
-    expect(drafted(BRANCH, 'README.md')).toContain('stage: Team Rollout')
-    expect(drafted(BRANCH, 'README.md')).toContain('[Oven rota]')
+    expect(await region('Your draft')).toBeTruthy()
+    const [branch] = Object.keys(world.branches).filter(b => b !== 'main')
+    expect(drafted(branch, 'README.md')).toContain('[photos.example.com](https://photos.example.com/ovens)')
+    expect(drafted(branch, 'README.md')).toContain('[Oven rota]')
+    expect(world.branches.main['work/projects/earlier-ovens/README.md']).not.toContain('photos')
+    // The next one goes in the same draft.
+    await user.click(await screen.findByRole('button', { name: 'Add' }))
+    await user.type(screen.getByLabelText('Web address'), 'https://till.example.com')
+    await user.click(screen.getByRole('button', { name: 'Add link' }))
+    await waitFor(() => expect(drafted(branch, 'README.md')).toContain('till.example.com'))
     expect(api.drafts.create).toHaveBeenCalledTimes(1)
-
-    await user.click(screen.getByRole('button', { name: 'See the Live Version' }))
-    const properties = await region('Properties')
-    expect(properties.getByText('AI-ify')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Start a draft' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Edit in draft' }))
-    expect(await screen.findByRole('button', { name: 'Stage: Team Rollout' })).toBeTruthy()
   })
-  it('asks which draft when there are several', async () => {
-    for (const b of ['draft/one', 'draft/two']) { world.branches[b] = { ...world.branches.main, 'work/projects/earlier-ovens/notes.md': b }; world.folders.add(b) }
-    const user = open(OVENS)
-    await user.click(await screen.findByRole('button', { name: 'Edit in draft' }))
-    const menu = within(screen.getByRole('group', { name: 'Your drafts' }))
-    expect(menu.getAllByRole('button').map(b => b.textContent)).toEqual(['Two', 'One', 'Start another draft'])
-    await user.click(menu.getByRole('button', { name: 'One' }))
-    expect(where()).toContain(`draft=${encodeURIComponent('draft/one')}`)
-  })
-  it('opens the editor to send the draft for approval', async () => {
-    const user = open(OVENS)
-    const bar = await start(user)
-    await user.click(bar.getByRole('button', { name: 'Send for approval' }))
-    await waitFor(() => expect(where()).toBe(`/system/demo?open=${encodeURIComponent('work/projects/earlier-ovens/README.md')}&submit=1`))
-  })
-
-  it('can’t be extended without saying why, and sends that by itself, always the same way', async () => {
-    const user = open(OVENS)
-    await user.click(await screen.findByRole('button', { name: 'Ask for more time' }))
-    const send = () => screen.getByRole('button', { name: 'Send update' }) as HTMLButtonElement
-    expect(send().disabled).toBe(true)
-    await user.type(screen.getByLabelText(/How much more, why/), '   ')
-    expect(send().disabled).toBe(true)
-    await user.type(screen.getByLabelText(/How much more, why/), 'Mondays need another person.')
-    fireEvent.change(screen.getByLabelText(/New end date/), { target: { value: inDays(10) } })
-    await user.click(send())
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Ask for more time' })).toBeNull())
-    const [folder, title, body] = api.git.createPR.mock.calls[0]
-    const files = world.branches[Object.keys(world.branches).find(b => b !== 'main')!]
-    expect(folder).toMatch(/^\/demo\/drafts\/more-time/)
-    expect(title).toBe(`More time: Start the ovens earlier, ${shortDate(inDays(0))}`)
-    expect(body.split('\n\n').map(l => /^\*\*(.+?):\*\*/.exec(l)?.[1])).toEqual(['Project', 'Status', 'Decision', 'Why', 'From', 'What this changes'])
-    expect(files['work/projects/earlier-ovens/updates.md']).toContain(`**Decision:** More time, to ${longDate(inDays(10))}. Asked for by Casey Lin.\n**Why:** Mondays need another person.`)
-    expect(files['work/projects/earlier-ovens/updates.md']).toContain('Two people said yes')
-    expect(files['work/projects/earlier-ovens/README.md']).toContain(inDays(10))
-    expect(api.server.ask).not.toHaveBeenCalledWith('publishUpdate', expect.anything(), expect.anything())
-    expect(world.branches.main['work/projects/earlier-ovens/README.md']).not.toContain(inDays(10))
-  })
-  const write = async (user: ReturnType<typeof open>) => {
-    await user.click(await screen.findByRole('button', { name: 'Write an update' }))
-    await user.type(screen.getByLabelText(/What changed since/), 'All three start at five.')
-    await user.click(screen.getByRole('button', { name: 'Send update' }))
-  }
-  it('publishes an owner’s update right away when the company’s server says it can', async () => {
-    api.server.ask.mockImplementation(async call => call === 'publishUpdate' ? { ok: true, value: { published: true, why: null } } : { ok: false, reason: 'not_connected', error: '' })
-    await write(open(OVENS))
-    expect(await screen.findByText('Your update is live.')).toBeTruthy()
-    expect(api.server.ask).toHaveBeenCalledWith('publishUpdate', 'demo', 7)
-    expect(Object.keys(world.branches)).toEqual(['main'])
-  })
-  it('waits for approval otherwise, and says so instead of asking for another', async () => {
-    const user = open(OVENS)
-    api.git.createPR.mockImplementationOnce(async (_folder, title) => {
-      review('draft/update-ovens', title)
-      return { ok: true, url: 'https://github.com/demo/system/pull/7' }
-    })
-    await write(user)
-    expect(await screen.findByText(/It’s waiting for Riley Stone/)).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Write an update' })).toBeNull()
-  })
-  it('keeps what was written when it couldn’t be sent, and leaves no draft behind', async () => {
-    api.git.publish.mockResolvedValueOnce({ ok: false, error: 'No connection.' } as never)
-    await write(open(OVENS))
-    expect(await screen.findByText('No connection.')).toBeTruthy()
-    expect((screen.getByLabelText(/What changed since/) as HTMLTextAreaElement).value).toBe('All three start at five.')
-    expect(Object.keys(world.branches)).toEqual(['main'])
-  })
-  it('never sends a key', async () => {
-    api.system.submitCheck.mockResolvedValueOnce({ ok: true, check: { files: [], plan: null, checks: [], found: [{ level: 'key', file: 'a', line: 1, what: 'A key', starts: 'sk' }] } } as never)
-    await write(open(OVENS))
-    expect(await screen.findByText(/password or key/)).toBeTruthy()
-    expect(api.git.publish).not.toHaveBeenCalled()
-  })
-  it('asks for the same reason when it’s finished from its status in a draft', async () => {
-    const user = open(OVENS, 'admin', 'riley', 'Riley Stone')
-    await start(user)
-    await user.click(await screen.findByRole('button', { name: /^Status:/ }))
-    await user.click(screen.getByRole('option', { name: 'Completed' }))
-    await user.type(await screen.findByLabelText(/What changed, and who looks after it now/), 'All ovens start at five.')
-    await user.click(screen.getByRole('button', { name: 'Save in this draft' }))
-    await waitFor(() => expect(drafted(BRANCH, 'README.md')).toContain('status: Done'))
-    expect(drafted(BRANCH, 'updates.md')).toContain('Finished. Decided by Riley Stone.')
-    expect(api.git.createPR).not.toHaveBeenCalled()
-  })
-  it('lets an owner confirm an update', async () => {
-    const user = open(OVENS)
-    await user.click(await screen.findByRole('button', { name: 'Looks right' }))
-    await waitFor(() => expect(api.git.createPR).toHaveBeenCalled())
-    const files = world.branches[Object.keys(world.branches).find(b => b !== 'main')!]
-    expect(files['work/projects/earlier-ovens/updates.md'].match(/Confirmed by/g)).toHaveLength(2)
+  it('makes a missing plan in the draft, and opens it in the editor', async () => {
+    delete world.branches.main['work/projects/earlier-ovens/plan.md']
+    working('draft/one')
+    const user = open(`${OVENS}?tab=plan`)
+    await user.click(await screen.findByRole('button', { name: 'Write the plan' }))
+    await waitFor(() => expect(where()).toContain('plan.md'))
+    expect(drafted('draft/one', 'plan.md')).toContain('# Plan: Start the ovens earlier')
   })
   it('links a draft that’s already going, in that draft', async () => {
     world.branches['draft/opening-steps'] = { ...world.branches.main, 'readmes/opening.md': '# Opening' }
@@ -273,15 +208,11 @@ describe('a breakthrough', () => {
     expect(await screen.findByText('Bread that’s left at closing is thrown away.')).toBeTruthy()
     expect((await region(/^Projects/)).getAllByRole('row')).toHaveLength(3)
   })
-  it('changes its number in a draft', async () => {
+  it('is changed in the editor', async () => {
     const user = open(NOON)
     await user.click(await screen.findByRole('button', { name: 'Start a draft' }))
-    expect(screen.queryByRole('button', { name: 'Now: 72%' })).toBeNull()
     await user.type(screen.getByLabelText('What are you changing?'), 'New number{Enter}')
-    await user.click(await screen.findByRole('button', { name: 'Now: 72%' }))
-    await user.clear(screen.getByLabelText('Now'))
-    await user.type(screen.getByLabelText('Now'), '75%{Enter}')
-    expect(await screen.findByRole('button', { name: 'Now: 75%' })).toBeTruthy()
-    expect(world.branches['draft/new-number']['work/breakthroughs/sell-out-by-noon/breakthrough.md']).toContain('now: 75%')
+    await waitFor(() => expect(where()).toBe(`/system/demo?open=${encodeURIComponent('work/breakthroughs/sell-out-by-noon/breakthrough.md')}`))
+    expect(rememberedDraft('demo')).toBe('draft/new-number')
   })
 })

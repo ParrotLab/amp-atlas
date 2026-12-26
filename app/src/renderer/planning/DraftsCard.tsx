@@ -10,7 +10,7 @@ import { PersonShape } from '../ui/Shapes'
 import { fileLink } from '../utils/links'
 import { count, when } from '../utils/when'
 import { placeOf, type AllWork, type PublishedItem, type WorkItem } from '../utils/workItems'
-import { longDate, type ProjectDraft } from './planItems'
+import { longDate, type ProjectDraft, type ProjectPlan } from './planItems'
 
 function Row({ title, about, by, pill, at, action }: { title: string; about: string; by: string; pill: ReactNode; at: string; action?: ReactNode }) {
   return (
@@ -23,14 +23,14 @@ function Row({ title, about, by, pill, at, action }: { title: string; about: str
   )
 }
 
-function OpenRow({ item }: { item: WorkItem }) {
+function OpenRow({ item, file }: { item: WorkItem; file?: string }) {
   const open = useOpenWork()
   const review = item.number !== undefined && !item.mine
   return (
     <Row title={item.title} by={item.by} pill={<StatePill item={item} />}
       about={`${placeOf(item.system, item.subSystems)} · ${item.files ? count(item.files, 'file') : 'nothing changed yet'}`}
       at={item.changedAt ? `Changed ${when(item.changedAt)}` : ''}
-      action={<Button size="sm" variant="outline" aria-label={`${review ? 'Review' : 'Open'} ${item.title}`} onClick={() => void open(item)}>{review ? 'Review' : 'Open'}</Button>} />
+      action={<Button size="sm" variant="outline" aria-label={`${review ? 'Review' : 'Open'} ${item.title}`} title={review ? undefined : 'Open it in the editor'} onClick={() => void open(item, file)}>{review ? 'Review' : 'Open'}</Button>} />
   )
 }
 
@@ -62,7 +62,7 @@ function LinkedRow({ draft: { link, system }, work, whole }: { draft: Extract<Pr
 }
 
 /** The record of a project's work: every draft that's part of it. */
-export default function DraftsCard({ drafts, work, whole, onLink, onStart }: { drafts: ProjectDraft[]; work: AllWork; whole: WholeCompany; onLink?: () => void; onStart?: () => void }) {
+export default function DraftsCard({ drafts, project, work, whole, onLink, onStart }: { drafts: ProjectDraft[]; project: ProjectPlan; work: AllWork; whole: WholeCompany; onLink?: () => void; onStart?: () => void }) {
   const [all, setAll] = useState(false)
   const shown = all ? drafts : drafts.slice(0, 8)
   return (
@@ -74,7 +74,7 @@ export default function DraftsCard({ drafts, work, whole, onLink, onStart }: { d
       </div>
       {!drafts.length && <p className="card-empty">No work yet. Start a draft, or link one that’s already going.</p>}
       <ul>
-        {shown.map(d => d.kind === 'open' ? <OpenRow key={d.key} item={d.item} /> : d.kind === 'published' ? <PublishedRow key={d.key} item={d.item} /> : <LinkedRow key={d.key} draft={d} work={work} whole={whole} />)}
+        {shown.map(d => d.kind === 'open' ? <OpenRow key={d.key} item={d.item} file={d.item.system.id === project.system.id ? project.open : undefined} /> : d.kind === 'published' ? <PublishedRow key={d.key} item={d.item} /> : <LinkedRow key={d.key} draft={d} work={work} whole={whole} />)}
       </ul>
       {drafts.length > shown.length && <button type="button" className="quiet-link" onClick={() => setAll(true)}>Show {drafts.length - shown.length} more</button>}
     </section>

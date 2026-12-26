@@ -64,7 +64,7 @@ const ProjectCard = ({ project, plans }: { project: ProjectPlan; plans: AllPlans
   )
 }
 
-/** The one thing to do first. An admin gets the newest leadership brief, and a manager their own updates. */
+/** The one thing to do first. An admin gets the newest leadership brief, and a manager the updates they owe. */
 function Banner({ whole, work, plans }: { whole: WholeCompany; work: AllWork; plans: AllPlans }) {
   const { login } = useProfile()
   const [brief] = useBriefs(whole, work)
@@ -73,11 +73,9 @@ function Banner({ whole, work, plans }: { whole: WholeCompany; work: AllWork; pl
     return <div className="plan-banner"><b>The {longDate(brief.date)} leadership brief is ready</b><span>It opens in the editor.</span><button type="button" onClick={() => openBrief(brief)}>Open the brief</button></div>
   }
   const mine = plans.projects.filter(p => p.phase === 'progress' && p.state !== 'paused' && p.path !== p.open && p.owners.some(o => isPerson(whole, o, login)))
-  const written = mine.find(p => p.latest && !p.latest.confirmedBy && !p.latest.says.some(s => s.label === 'Decision'))
-  if (written) return <div className="plan-banner"><b>The update for {written.title} is ready</b><span>Check that it’s right.</span><Link to={projectLink(written.system.id, written.path)}>Read it</Link></div>
   const quiet = mine.filter(p => !p.latest?.date || daysBetween(p.latest.date, today()) >= 7)
   if (!quiet.length) return null
-  return <div className="plan-banner"><b>{quiet.length === 1 ? `${quiet[0].title} needs an update` : `${quiet.length} of your projects need an update`}</b><span>It’s been a week or more.</span><Link to={projectLink(quiet[0].system.id, quiet[0].path)}>{quiet.length === 1 ? 'Write it' : 'Start with the first'}</Link></div>
+  return <div className="plan-banner"><b>{quiet.length === 1 ? `${quiet[0].title} needs an update` : `${quiet.length} of your projects need an update`}</b><span>It’s been a week or more. Add one in a draft.</span><Link to={projectLink(quiet[0].system.id, quiet[0].path)}>{quiet.length === 1 ? 'Open it' : 'Open the first'}</Link></div>
 }
 
 const quarterAt = (quarter: string | null): number => { const [, q, year] = /Q([1-4])\D*(\d{4})/i.exec(quarter ?? '') ?? []; return q ? Number(year) * 4 + Number(q) : 0 }
@@ -141,7 +139,7 @@ export default function Planning() {
           </>}
         </div>
         {only && <p className="plan-only" role="status">Only showing <b>{only.title}</b><Link to={breakthroughLink(only.system.id, only.path)}>Open it</Link><button type="button" onClick={() => setParams({}, { replace: true })}>Show all</button></p>}
-        {which === 'not-set-up' && view.show !== 'board' && <p className="plan-hint">These folders don’t say who owns them, how they’re going or what they’re for. Open one to fill that in, and it moves to the right list.</p>}
+        {which === 'not-set-up' && view.show !== 'board' && <p className="plan-hint">These folders don’t say who owns them, how they’re going or what they’re for. Open one and start a draft to fill that in, and it moves to the right list.</p>}
         {active > most && <p className="plan-hint">You own {active} projects in progress. {most} is the most that usually works well.</p>}
         {view.show === 'board' ? (
           <div className="board plan-board">

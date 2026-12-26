@@ -46,7 +46,7 @@ export function shortDate(iso: string, now = new Date()): string {
 /** Whole days from one ISO date to another. */
 export const daysBetween = (from: string, to: string): number => Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000)
 
-/** A project past its end date that nobody has finished, extended or stopped. */
+/** A project past its end date that isn't done. */
 export const isOverdue = (p: PlannedProject, now = today()): boolean => p.phase === 'progress' && !!p.ends && p.ends < now
 
 /** The one word that says how a project is doing. */
@@ -99,10 +99,6 @@ export function isPerson(whole: WholeCompany, written: string, login: string): b
   return same(written, login) || same(written, name) || same(written, name.split(' ')[0])
 }
 
-/** Everyone who can own something, by the name to write down. */
-export const ownerNames = (whole: WholeCompany, now: string[]): string[] =>
-  [...new Set([...now, ...whole.people.filter(p => !now.some(o => isPerson(whole, o, p.login))).map(p => p.name)])]
-
 /** How many projects in progress someone owns. */
 export const activeFor = (whole: WholeCompany, plans: AllPlans, owner: string): number => {
   const login = whole.people.find(p => isPerson(whole, owner, p.login))?.login
@@ -149,7 +145,8 @@ const RULES = (path: string, isProject: boolean) => [
   '- Never change the Live Version (the main branch) directly. Keep going in the open draft that fits, or start a new branch from main in its own folder.',
   ...(isProject ? [
     `- When you start a new branch, link it to this project: add a small file at ${path}/drafts/<short-name>.md with the lines “---”, “draft: <branch name>”, “title: <what it does>”, “---”.`,
-    `- When something moves, add an entry at the top of ${path}/updates.md with today’s date as its heading, then **Status:**, **What changed:** and **Next:**.`,
+    `- When something moves, add an entry at the top of ${path}/updates.md with today’s date as its heading, then **Status:** (On track, At risk or Stuck), **What changed:** and **Next:**.`,
+    '- The project’s status, end date and other properties are at the top of its main document. To ask for more time, change “ends” and say why in the update.',
   ] : []),
   '- Ask me before you send anything for approval, and never publish it yourself.',
 ]

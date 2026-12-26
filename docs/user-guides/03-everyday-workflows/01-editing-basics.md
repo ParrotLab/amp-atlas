@@ -72,6 +72,9 @@ matter most:
 - **Status:** a grade that says how much to trust it. See
   [what the grades mean](../04-reference/01-templates-guide.md#a-playbooks-status).
 
+A project's main page has its own: status, owner, breakthrough, stage and dates. See
+[Planning](10-planning.md#change-the-status-owner-or-dates).
+
 Atlas updates the date by itself when you change the file.
 
 ---

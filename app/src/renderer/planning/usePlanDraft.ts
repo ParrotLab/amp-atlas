@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import type { ReadFrom } from '../../shared/planning/planning'
+import type { PlanLink, ReadFrom } from '../../shared/planning/planning'
 import { useToast } from '../components/Toast'
 import type { OpenSystem } from '../hooks/useEverySystem'
 import { useFileDocument } from '../hooks/useFileDocument'
@@ -11,28 +11,31 @@ import { getDraft, registerDraft } from '../utils/draftStore'
 import { fileLink } from '../utils/links'
 import { openVersion } from '../utils/openVersion'
 import type { AllWork, WorkItem } from '../utils/workItems'
-import { changeFile } from './planWrite'
+import { addLink, changeFile } from './planWrite'
+
+/** What the address says when someone picked the Live Version over their draft. */
+const LIVE = 'live'
 
 /** Drafts started here that don't change anything yet, by what they're for. Later, reading the system finds them. */
 const started = new Map<string, ReadFrom[]>()
 export const forgetStarted = (): void => { started.clear() }
 
 interface Item { key: string; title: string; system: OpenSystem; from: ReadFrom }
-export interface OpenDraft { branch: string; title: string; item: WorkItem | undefined }
+export interface OpenDraft { branch: string; from: ReadFrom; title: string; item: WorkItem | undefined }
 
 /**
- * The version of a project or breakthrough that's on the page: the Live Version, which can only be read,
- * or one of this person's own drafts. Which draft is in the page's address, so going back works.
+ * The version of a project or breakthrough that's on the page: this person's newest draft of it, or the Live Version
+ * when they have none. Another choice is in the page's address, so going back works.
  */
 export function useVersion<T extends Item>(live: T, mine: T[], work: AllWork) {
   const [params, setParams] = useSearchParams()
   const [, setGone] = useState(0)
   const versions = mine.filter(m => m.key === live.key)
   const fresh = (started.get(live.key) ?? []).filter(f => !versions.some(v => v.from.branch === f.branch))
-  const all = [...versions, ...fresh.map(from => ({ ...live, from }))]
+  const all = [...fresh.map(from => ({ ...live, from })), ...versions]
   const wanted = params.get('draft')
   // Something that isn't published yet is only in its draft.
-  const shown = all.find(v => v.from.branch === wanted) ?? live
+  const shown = all.find(v => v.from.branch === wanted) ?? (wanted === LIVE ? live : all[0] ?? live)
 
   // One that was just started may have been deleted somewhere else since.
   useEffect(() => {
@@ -47,20 +50,22 @@ export function useVersion<T extends Item>(live: T, mine: T[], work: AllWork) {
 
   const drafts = all.map(({ from }): OpenDraft => {
     const item = work.items.find(i => i.system.id === live.system.id && i.branch === from.branch)
-    return { branch: from.branch!, title: item?.title ?? getDraft(live.system.id, from.branch!)?.title ?? humanize(from.branch!), item }
+    return { branch: from.branch!, from, title: item?.title ?? getDraft(live.system.id, from.branch!)?.title ?? humanize(from.branch!), item }
   })
   const show = (branch: string | null) => {
     const next = new URLSearchParams(params)
-    if (branch) next.set('draft', branch)
-    else next.delete('draft')
+    next.set('draft', branch ?? LIVE)
     setParams(next)
   }
+  const current = drafts.find(d => d.branch === shown.from.branch) ?? null
+  const open = drafts.filter(d => d.item?.number === undefined || d.item.state === 'changes')
   return {
     shown,
     /** The draft on the page. */
-    current: drafts.find(d => d.branch === shown.from.branch) ?? null,
-    /** The ones to keep going in. What's waiting for approval already isn't one of them. */
-    open: drafts.filter(d => d.item?.number === undefined || d.item.state === 'changes'),
+    current,
+    drafts,
+    /** The one to put something new in. What's waiting for approval already isn't one of them. */
+    goOn: open.find(d => d === current) ?? open[0] ?? null,
     /** False while it's only in a draft, so there's no Live Version to go back to. */
     published: !live.from.branch,
     show,
@@ -83,16 +88,14 @@ export function useStartDraft() {
   }
 }
 
-/** One document of the version on the page, and changes to the rest of it. The Live Version is never changed. */
+/** One document of the version on the page, to read. `change` adds something to the draft on it, such as a link to another draft. */
 export function usePlanDraft({ from, system }: Item, file: string | undefined, reload: (system: OpenSystem) => Promise<void>) {
   const { showToast } = useToast()
-  const navigate = useNavigate()
-  const before = useRef<Promise<unknown>>(Promise.resolve())
-  const doc = useFileDocument(file && `${from.folder}/${file}`, !from.branch)
+  const doc = useFileDocument(file && `${from.folder}/${file}`, true)
   const now = useRef(doc)
   useEffect(() => { now.current = doc })
 
-  // Someone may be changing the same draft with their own Claude, so what it writes shows up here.
+  // Someone may be changing the draft in the editor or with their own Claude, so what's written shows up here.
   const { folder, branch } = from
   useEffect(() => {
     if (!branch) return
@@ -106,35 +109,41 @@ export function usePlanDraft({ from, system }: Item, file: string | undefined, r
     return () => { clearTimeout(soon); stop(); void window.api.fs.unwatch() }
   }, [branch, folder, reload, system])
 
-  /** Change files one after the other. Stops at the first that doesn't work, and says why. */
-  const change = (files: { path: string; edit: (source: string) => string | null }[]): Promise<boolean> => {
-    const run = async () => {
-      if (!branch) return false
-      // What was just typed goes first, so this doesn't pass over it.
-      await now.current.flush()
-      let ok = true
-      for (const { path, edit } of files) {
-        const r = await changeFile(from, path, edit)
-        if (!r.ok) { showToast(r.error); ok = false; break }
-      }
-      await now.current.reconcile()
-      await reload(system)
-      return ok
-    }
-    const turn = before.current.then(run, run)
-    before.current = turn.catch(() => {})
-    return turn
+  /** Change one file in a draft, and say why when that doesn't work. */
+  const change = async (to: ReadFrom, path: string, edit: (source: string) => string | null): Promise<boolean> => {
+    const r = await changeFile(to, path, edit)
+    if (!r.ok) showToast(r.error)
+    await now.current.reconcile()
+    await reload(system)
+    return r.ok
   }
-
-  /** Go on in the editor, where all of the draft's files are. With `submit`, it asks who approves it right away. */
-  const openEditor = async (path: string, submit = false) => {
-    await doc.flush()
-    if (!branch) return
-    const r = await openVersion({ id: system.id, folderPath: system.folder }, branch)
-    if (!r.ok) { showToast(`Couldn’t open the draft. ${r.error ?? ''}`); return }
-    void navigate(`${fileLink(system.id, path)}${submit ? '&submit=1' : ''}`)
-  }
-
-  return { from, doc, change, openEditor }
+  return { from, doc, change }
 }
 export type PlanDraft = ReturnType<typeof usePlanDraft>
+
+/** Open a file of a draft in the editor. */
+export function useOpenEditor() {
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+  return async (system: OpenSystem, branch: string, path: string) => {
+    const r = await openVersion({ id: system.id, folderPath: system.folder }, branch)
+    if (!r.ok) { showToast(`Couldn’t open the draft. ${r.error ?? ''}`); return }
+    void navigate(fileLink(system.id, path))
+  }
+}
+
+/** Add a link in the draft that's open, or in a new one. The Live Version is never changed. */
+export function useAddLink() {
+  const { showToast } = useToast()
+  const start = useStartDraft()
+  return async (link: PlanLink, { item, version, path, change, fill }: {
+    item: Item & { links: PlanLink[] }; version: Pick<ReturnType<typeof useVersion>, 'goOn' | 'show'>; path: string
+    change: PlanDraft['change']; fill?: Parameters<ReturnType<typeof useStartDraft>>[3]
+  }): Promise<boolean> => {
+    const to = version.goOn?.from ?? await start(item.system, `Link ${link.name}`.slice(0, 48), item.key, fill)
+    if (!to?.branch || !await change(to, path, source => addLink(source || `# ${item.title}\n`, link, item.links))) return false
+    version.show(to.branch)
+    showToast('The link is in your draft. Everyone sees it once it’s approved.')
+    return true
+  }
+}

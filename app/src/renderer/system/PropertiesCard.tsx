@@ -1,8 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { System } from '../../shared/system/readSystem'
 import Select from '../components/Select'
 import AgentOwner from './AgentOwner'
 import { PropertyChip } from '../ui/Pill'
+import { Row } from './PropertyRow'
+import PlanRows, { planKeys, type PlanKind } from './PlanRows'
 import type { FileDescription } from '../utils/describeFile'
 import { readPropertiesText } from '../utils/fileDocument'
 import { STATUS_OPTIONS } from '../utils/frontmatterSchemas'
@@ -11,6 +13,7 @@ import { asText, readSubSystem, statusLabel, subSystemKey, updatedLabel } from '
 
 interface Props {
   about: FileDescription
+  plan?: PlanKind
   system?: System
   systemName: string
   /** The system's own folder. */
@@ -24,13 +27,6 @@ interface Props {
   onOpen: (path: string) => void
   onClose: () => void
 }
-
-const Row = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
-  <div className="prop-row">
-    <div className="prop-row-label">{label}</div>
-    <div className="prop-row-value">{children}{hint && <small>{hint}</small>}</div>
-  </div>
-)
 
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(v => typeof v === 'string')
 const withCurrent = (options: string[], current: string): string[] => !current || options.includes(current) ? options : [current, ...options]
@@ -54,7 +50,7 @@ export default function PropertiesCard(p: Props) {
   const status = asText(data.status)
   const runMode = asText(data['run-mode'])
   const runModeWord = /^(interactive|autonomous)\b/i.exec(runMode)?.[1].toLowerCase() ?? runMode
-  const shown = new Set([...(isAgent && p.folder ? ['owner', 'project'] : []), 'name', 'description', 'system', subSystemKey(data), 'run-mode', 'status', 'last-updated'])
+  const shown = new Set([...(isAgent && p.folder ? ['owner', 'project'] : []), 'name', 'description', 'system', subSystemKey(data), 'run-mode', 'status', 'last-updated', ...(p.plan ? planKeys(p.plan, data) : [])])
   const others = Object.keys(data).filter(key => !shown.has(key))
 
   return (
@@ -100,7 +96,8 @@ export default function PropertiesCard(p: Props) {
           </Row>
         )}
         {isAgent && p.folder && <AgentOwner folder={p.folder} data={data} readOnly={readOnly} onSet={set} />}
-        {(isPlaybook || 'status' in data) && (
+        {p.plan && <PlanRows kind={p.plan} data={data} readOnly={readOnly} onSet={set} />}
+        {!p.plan && (isPlaybook || 'status' in data) && (
           <Row label="Status">
             <Select
               label="Status" value={status} disabled={readOnly} options={withCurrent(STATUS_OPTIONS, status)}

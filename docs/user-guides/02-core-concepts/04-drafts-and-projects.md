@@ -80,11 +80,12 @@ status: In progress
 | Paused, On hold or Parked | Paused | No |
 | Done, Complete or Shipped | Done | No |
 
-- **A project has its own page.** Open it from **Work** or **Planning** to see how it's going, write an
-  update or change its properties. You don't have to edit the files yourself. See
-  [Planning: breakthroughs and projects](../03-everyday-workflows/10-planning.md).
-- **Changing a project is a draft too.** Press **Start a draft** on the project's page. Its
-  properties can only be changed there too. Everyone else sees it once it's approved and published, so they know it was agreed.
+- **A project has its own page, and it's for reading.** Open it from **Work** or **Planning** to see how it's going.
+  It shows your open draft if you have one, and the Live Version if you don't.
+- **Changing a project is a draft too.** Press **Start a draft** on its page, and change its files and properties in
+  the editor. That includes updates, a new end date and finishing it. Everyone else sees the change once it's approved
+  and published, so they know it was agreed. The steps are in
+  [Work on a project, from start to finish](../03-everyday-workflows/10-planning.md#work-on-a-project-from-start-to-finish).
 - **Planning is stricter than the table.** A project that isn't approved yet is under **Planned** there.
 - **New agents and jobs need an approved project**, if your company turned that on. It keeps
   anything that runs by itself tied to work somebody said yes to.

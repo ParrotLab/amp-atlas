@@ -1,7 +1,5 @@
-import type { NewUpdate, ReadFrom } from '../../shared/planning/planning'
-import { addUpdate, GOING, STATUS, type Going } from '../../shared/planning/planning'
+import { GOING, writeLink, type PlanLink, type ReadFrom } from '../../shared/planning/planning'
 import { composeDocument, parseDocument } from '../utils/fileDocument'
-import { longDate } from './planItems'
 
 /** Properties to change. Null takes one out. */
 export type PropertyChange = Record<string, string | string[] | null>
@@ -18,36 +16,12 @@ export function setProperties(source: string, change: PropertyChange): string | 
   return composeDocument(next, body, head)
 }
 
-/** What an update is for. The last three change the project too, so they always say why. */
-export type UpdateKind = 'progress' | 'finish' | 'more' | 'stop'
-
-export interface UpdateAnswers {
-  kind: UpdateKind
-  going: Going
-  /** What changed, or why. */
-  why: string
-  next: string
-  /** The new end date, when asking for more time. */
-  ends: string
+/** Add a link after the ones a file has. `known` are the ones it shows from somewhere else, such as the pitch. */
+export function addLink(source: string, link: PlanLink, known: PlanLink[]): string | null {
+  const { links } = parseDocument(source).data
+  const now = Array.isArray(links) ? links.map(String) : typeof links === 'string' && links ? [links] : known.map(writeLink)
+  return setProperties(source, { links: [...now, writeLink(link)] })
 }
-
-/** The entry an answer becomes, and what it changes on the project. */
-export function updateFrom(answers: UpdateAnswers, { by, admin, date }: { by: string; admin: boolean; date: string }): { entry: NewUpdate; change: PropertyChange } {
-  const { kind, going, why, next, ends } = answers
-  const who = `${admin ? 'Decided' : 'Asked for'} by ${by}.`
-  const says = {
-    progress: [{ label: 'What changed', text: why }],
-    finish: [{ label: 'Decision', text: `Finished. ${who}` }, { label: 'What changed', text: why }],
-    more: [{ label: 'Decision', text: `More time${ends && `, to ${longDate(ends)}`}. ${who}` }, { label: 'Why', text: why }],
-    stop: [{ label: 'Decision', text: `Stopped early. ${who}` }, { label: 'Why', text: why }],
-  }[kind]
-  return {
-    entry: { date, by, status: kind === 'finish' ? 'Finished' : kind === 'stop' ? 'Stopped' : GOING[going], says: [...says, { label: 'Next', text: next }] },
-    change: kind === 'finish' ? { status: STATUS.completed } : kind === 'stop' ? { status: STATUS.stopped } : { status: STATUS.progress, ...(ends && { ends }) },
-  }
-}
-
-export { addUpdate }
 
 export const newPitch = (title: string): string => `# Pitch: ${title}\n\n## Problem\n\n## What will be different\n\n## Not in this project\n`
 
@@ -62,6 +36,10 @@ const BLANK_PLAN = `## Approach
 ## Not in this project
 `
 export const newPlan = (title: string): string => `# Plan: ${title}\n\n${BLANK_PLAN}`
+
+/** The first entry of a project's updates, with the lines Atlas reads. */
+export const newUpdates = (title: string, date: string): string =>
+  `# Updates: ${title}\n\n## ${date}\n\n**Status:** ${GOING['on-track']}\n**What changed:** \n**Next:** \n`
 
 /** The headings every breakthrough has, in the order people talk them through. */
 export const newBreakthrough = (title: string, sentence: string, properties: PropertyChange): string => setProperties([

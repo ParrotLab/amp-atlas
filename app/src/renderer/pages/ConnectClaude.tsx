@@ -26,8 +26,8 @@ export default function ConnectClaude({ company }: { company: string }) {
         <b>{here ? 'Claude is on this computer' : 'Get Claude'}</b>
         <small>
           {here
-            ? `“Work with Claude” opens your drafts in it. Use your ${company} Claude account.`
-            : `Install the Claude app and sign in with your ${company} account, so “Work with Claude” can open your drafts. You can also do this later.`}
+            ? `Paste what “Copy for Claude” gives you into it. Use your ${company} Claude account.`
+            : `Install the Claude app and sign in with your ${company} account, so it can help you with your drafts. You can also do this later.`}
         </small>
       </span>
       {here ? <Pill tone="good">Ready</Pill> : <Button variant="outline" onClick={() => window.open(GET_CLAUDE_URL)}>Get Claude</Button>}

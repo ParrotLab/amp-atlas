@@ -11,7 +11,6 @@ import './NewItemDialog.css'
 export interface NewItemAnswers extends NewItem {
   /** The id of the agent that runs it, or ''. */
   agent: string
-  askClaude: boolean
 }
 
 interface NewItemDialogProps {
@@ -48,7 +47,7 @@ const Field = ({ label, hint, wide, children }: { label: string; hint?: ReactNod
 export default function NewItemDialog({ start, contents, draftName, onCreate, onClose }: NewItemDialogProps) {
   const { subSystems, agents } = contents.system
   const [item, setItem] = useState<NewItemAnswers>({
-    kind: start.kind, subSystem: start.subSystem, name: '', runMode: 'interactive', agent: '', purpose: '', askClaude: false,
+    kind: start.kind, subSystem: start.subSystem, name: '', runMode: 'interactive', agent: '', purpose: '',
   })
   const [working, setWorking] = useState(false)
   const set = (change: Partial<NewItemAnswers>) => setItem(i => ({ ...i, ...change }))
@@ -66,7 +65,7 @@ export default function NewItemDialog({ start, contents, draftName, onCreate, on
   const create = async () => {
     if (!ready) return
     setWorking(true)
-    const made = await onCreate({ ...item, askClaude: item.askClaude && !!item.purpose.trim(), agent: item.kind === 'playbook' ? item.agent : '' })
+    const made = await onCreate({ ...item, agent: item.kind === 'playbook' ? item.agent : '' })
     setWorking(false)
     if (made) onClose()
   }
@@ -129,10 +128,6 @@ export default function NewItemDialog({ start, contents, draftName, onCreate, on
         <Field label={isProject ? 'What problem does it solve?' : 'What should it do?'} wide>
           <textarea className="input" aria-label={isProject ? 'What problem does it solve?' : 'What should it do?'} rows={3} value={item.purpose} onChange={e => set({ purpose: e.target.value })} />
         </Field>
-        <label className={`new-item-claude wide${item.purpose.trim() ? '' : ' off'}`}>
-          <input type="checkbox" checked={item.askClaude && !!item.purpose.trim()} disabled={!item.purpose.trim()} onChange={e => set({ askClaude: e.target.checked })} />
-          <span><b>Write it with Claude.</b> Opens your Claude in this draft with what you wrote above, ready to send.</span>
-        </label>
         {place && !needsSubSystem && <code className="wide">{isProject ? `${place.folder}/` : place.files[0]}</code>}
       </div>
     </Modal>

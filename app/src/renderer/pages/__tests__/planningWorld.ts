@@ -1,6 +1,7 @@
 import type { SystemAbout } from '../../../shared/company/about'
 import { forgetEverySystem } from '../../hooks/useEverySystem'
 import { forgetWork } from '../../hooks/useWork'
+import { forgetStarted } from '../../planning/usePlanDraft'
 import { forgetPlanning } from '../../planning/usePlanning'
 import { saveSystems } from '../../utils/systemStore'
 import { forgetLook } from '../Planning'
@@ -33,7 +34,7 @@ export const PLANS = (): Record<string, string> => ({
 
 export function planningWorld() {
   localStorage.clear()
-  forgetEverySystem(); forgetWork(); forgetPlanning(); forgetLook()
+  forgetEverySystem(); forgetWork(); forgetPlanning(); forgetLook(); forgetStarted()
   saveSystems([{ id: 'demo', name: 'Demo System', folderPath: ROOT, icon: 'book', gradient: '' }])
   const { api, world } = createFakeApi()
   Object.assign(world.branches.main, PLANS())

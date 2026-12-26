@@ -41,25 +41,32 @@ afterEach(() => rmSync(root, { recursive: true, force: true }))
 describe('a system’s plans', () => {
   const oven = 'work/baking/projects/new-oven'
   const options = () => ({ drafts: join(root, 'Drafts') })
-  const plan = async () => (await listPlanning(system)).projects.find((p) => p.path === oven)!
+  const plan = async () => {
+    const { projects, mine } = await listPlanning(system)
+    return { live: projects.find((p) => p.path === oven)!, mine: mine.projects.filter((p) => p.path === oven) }
+  }
   const UPDATE = '# Updates\n\n## 2027-01-04\n\n**Status:** On track\n**What changed:** It’s here.\n'
 
-  it('shows a person’s own draft until it’s published, and then what others publish after it', async () => {
+  it('keeps the Live Version apart from what a person’s own drafts say, until they’re published', async () => {
     const { folder, branch } = await createDraft(system, 'Oven update', options())
-    expect((await plan()).from).toEqual({ branch: null, folder: system })
+    expect(await plan()).toMatchObject({ live: { from: { branch: null, folder: system } }, mine: [] })
     write(folder, `${oven}/updates.md`, UPDATE)
-    expect(await plan()).toMatchObject({ from: { branch, folder }, latest: { date: '2027-01-04', going: 'on-track' } })
+    expect(await plan()).toMatchObject({ live: { latest: null }, mine: [{ from: { branch, folder }, latest: { date: '2027-01-04', going: 'on-track' } }] })
+    const second = await createDraft(system, 'Oven costs', options())
+    write(second.folder, `${oven}/costs.md`, 'Too much')
+    expect((await plan()).mine.map((p) => p.from.branch).sort()).toEqual([second.branch, branch].sort())
+    rmSync(join(second.folder, `${oven}/costs.md`))
 
     // Published with all its changes in one, as GitHub does it. The draft is still on this computer.
     await save(folder, 'Say how it’s going', daysAgo(1))
     write(system, `${oven}/updates.md`, UPDATE)
     await save(system, 'Oven update (#5)', daysAgo(1))
     await simpleGit(system).push('origin', 'main')
-    expect((await plan()).from.branch).toBeNull()
+    expect((await plan()).mine).toEqual([])
     write(system, `${oven}/updates.md`, UPDATE.replace('On track', 'Stuck'))
     await save(system, 'Oven update (#6)', daysAgo(0))
     await simpleGit(system).push('origin', 'main')
-    expect(await plan()).toMatchObject({ from: { branch: null }, latest: { going: 'stuck' } })
+    expect(await plan()).toMatchObject({ live: { from: { branch: null }, latest: { going: 'stuck' } }, mine: [] })
   })
 
   it('finds breakthroughs, and the drafts that link themselves to a project', async () => {
@@ -68,8 +75,8 @@ describe('a system’s plans', () => {
     write(folder, `${oven}/drafts/oven-rota.md`, `---\ndraft: ${branch}\ntitle: Oven rota\n---\n`)
     write(folder, 'work/breakthroughs/more-bread/breakthrough.md', '---\nstatus: Proposed\n---\n\n# Bake more bread\n')
     expect((await listPlanning(system)).breakthroughs).toMatchObject([{ id: 'more-bread', title: 'Bake more bread', phase: 'planned', from: { branch } }])
-    // The record of a draft isn't a change to the project itself.
-    expect(await plan()).toMatchObject({ from: { branch: null }, linkedDrafts: [{ branch, title: 'Oven rota' }] })
+    const linked = { linkedDrafts: [{ branch, title: 'Oven rota' }] }
+    expect(await plan()).toMatchObject({ live: { from: { branch: null }, ...linked }, mine: [{ from: { branch }, ...linked }] })
   })
 })
 

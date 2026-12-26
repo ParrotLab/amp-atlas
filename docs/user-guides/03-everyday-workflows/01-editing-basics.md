@@ -55,8 +55,7 @@ The **Add something new** button above the file list offers:
 The **+** next to a section's name adds the kind of thing that belongs there.
 
 For a playbook, SOP or project, a window asks for its name, where it belongs and what it's for. Atlas then fills in the
-right [template](../04-reference/01-templates-guide.md). Tick **Write it with Claude** to have Claude write the first
-version. If you're looking at the Live Version, Atlas starts a new Draft for it.
+right [template](../04-reference/01-templates-guide.md). If you're looking at the Live Version, Atlas starts a new Draft for it.
 
 To rename, move, copy or delete a file, right-click it.
 

@@ -67,7 +67,6 @@ describe('adding something to a system', () => {
     await userEvent.click(dialog().getByLabelText('Autonomous'))
     await pick(/^Run by/, 'Oven agent')
     await userEvent.type(dialog().getByLabelText('What should it do?'), 'Fridays: plan bakes.')
-    await userEvent.click(dialog().getByRole('checkbox'))
     await userEvent.click(dialog().getByRole('button', { name: 'Create draft' }))
 
     const branch = 'draft/add-plan-bakes'
@@ -77,7 +76,6 @@ describe('adding something to a system', () => {
     expect(files[PLAYBOOK]).toMatch(/run-mode: autonomous[\s\S]*last-updated: \d{4}-\d\d-\d\d \(Casey\)/)
     expect(files[AGENT]).toContain('  - baking__plan-bakes-playbook\n---')
     expect(fake.world.branches.main[PLAYBOOK]).toBeUndefined()
-    expect(fake.api.claude.open).toHaveBeenCalledWith(folderOf(branch), 'desktop', expect.stringContaining('Fridays: plan bakes.'))
   })
 
   it('adds to the draft that’s open', async () => {
@@ -88,7 +86,6 @@ describe('adding something to a system', () => {
     await userEvent.click(dialog().getByRole('button', { name: 'Create project' }))
     await showing(`${folderOf(DRAFT)}/work/projects/new-oven/pitch.md`)
     expect(fake.api.drafts.create).not.toHaveBeenCalled()
-    expect(fake.api.claude.open).not.toHaveBeenCalled()
   })
 
   it('won’t use a name that’s taken', async () => {

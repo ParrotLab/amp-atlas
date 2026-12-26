@@ -1,19 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { WHOLE_COMPANY, writeLink, type PlanLink, type ReadFrom } from '../../shared/planning/planning'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { WHOLE_COMPANY, writeLink, type PlanLink } from '../../shared/planning/planning'
 import Button from '../components/Button'
 import Input from '../components/Input'
-import { SparkleIcon } from '../components/SystemIcons'
-import { useToast } from '../components/Toast'
+import { copyText } from '../hooks/useCopy'
 import { nameOf, type WholeCompany } from '../hooks/useEverySystem'
-import { useAskClaude } from '../system/useAskClaude'
 import Card from '../ui/Card'
 import { PersonShape, SystemShape } from '../ui/Shapes'
 import { fileLink } from '../utils/links'
 import { useOpenWork } from '../system/useOpenWork'
 import { useNavigate } from 'react-router-dom'
-import type { WorkItem } from '../utils/workItems'
 import { longDate, ownerNames, type Brief, type PlanPlace } from './planItems'
 import './Planning.css'
+
+/** Whether the page shows a draft. The Live Version's properties are plain text. */
+export const Editing = createContext(false)
+const Plain = ({ children }: { children: ReactNode }) => <span className="plan-pick-value plain">{children}</span>
 
 /** The systems something belongs to, as their icons. */
 export const PlaceShapes = ({ places, size = 26 }: { places: PlanPlace[]; size?: number }) => (
@@ -29,6 +30,7 @@ export const OwnerShapes = ({ owners }: { owners: string[] }) => owners.length
 export function Pick({ label, options, chosen, many, onPick, children }: {
   label: string; options: string[]; chosen: string[]; many?: boolean; onPick: (chosen: string[]) => void; children: ReactNode
 }) {
+  const editing = useContext(Editing)
   const [open, setOpen] = useState(false)
   // Several ticks are one change, saved when the list closes.
   const [ticked, setTicked] = useState(chosen)
@@ -37,6 +39,7 @@ export function Pick({ label, options, chosen, many, onPick, children }: {
     setOpen(false)
     if (many && ticked.join('\n') !== chosen.join('\n')) onPick(ticked)
   }
+  if (!editing) return <Plain>{children}</Plain>
   return (
     <span className="plan-pick" onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
       <button type="button" className="plan-pick-value" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${chosen.join(', ') || 'not set yet'}`} onClick={open ? close : show}>{children}</button>
@@ -63,7 +66,9 @@ export function Pick({ label, options, chosen, many, onPick, children }: {
 
 /** A date that saves once the person is done with it, not on every key. */
 export function DateProperty({ label, value, onChange }: { label: string; value: string | null; onChange: (value: string | null) => void }) {
+  const canEdit = useContext(Editing)
   const [editing, setEditing] = useState<string | null>(null)
+  if (!canEdit) return <Plain>{value ? longDate(value) : <NotSet />}</Plain>
   if (editing === null) return <button type="button" className="plan-pick-value" aria-label={`${label}: ${value ? longDate(value) : 'not set yet'}`} onClick={() => setEditing(value ?? '')}>{value ? longDate(value) : <NotSet />}</button>
   const done = () => { setEditing(null); if (editing !== (value ?? '')) onChange(editing || null) }
   return <input autoFocus type="date" className="plan-date" aria-label={label} value={editing} onChange={e => setEditing(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') setEditing(null) }} />
@@ -77,6 +82,7 @@ const siteOf = (url: string): string => { try { return new URL(url).hostname.rep
 
 /** Links to anything outside the system: a dashboard, a thread, a doc. */
 export function LinksCard({ links, onChange }: { links: PlanLink[]; onChange: (links: string[]) => void }) {
+  const editing = useContext(Editing)
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
@@ -87,13 +93,13 @@ export function LinksCard({ links, onChange }: { links: PlanLink[]; onChange: (l
     setAdding(false); setName(''); setUrl('')
   }
   return (
-    <Card title="Links" action={!adding && <button type="button" className="plan-text-button" onClick={() => setAdding(true)}>Add</button>}>
-      {!links.length && !adding && <p className="card-empty">Dashboards, threads and docs people need for this.</p>}
+    <Card title="Links" action={editing && !adding && <button type="button" className="plan-text-button" onClick={() => setAdding(true)}>Add</button>}>
+      {!links.length && !adding && <p className="card-empty">{editing ? 'Dashboards, threads and docs people need for this.' : 'No links yet.'}</p>}
       <ul className="plan-links">
         {links.map((l, i) => (
           <li key={`${l.url} ${i}`}>
             <a href={l.url} onClick={e => { e.preventDefault(); window.open(l.url) }}><i aria-hidden="true">{initials(l.name)}</i><span><b>{l.name}</b><small>{siteOf(l.url)}</small></span></a>
-            <button type="button" aria-label={`Remove ${l.name}`} title="Remove" onClick={() => onChange(links.filter((_, n) => n !== i).map(writeLink))}>✕</button>
+            {editing && <button type="button" aria-label={`Remove ${l.name}`} title="Remove" onClick={() => onChange(links.filter((_, n) => n !== i).map(writeLink))}>✕</button>}
           </li>
         ))}
       </ul>
@@ -128,10 +134,6 @@ export function BriefsCard({ briefs }: { briefs: Brief[] }) {
   )
 }
 
-async function copyText(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true } catch { return false }
-}
-
 /** Copies what Claude needs to work on this, and shows what was copied. */
 export function CopyForClaude({ text }: { text: () => Promise<string> }) {
   const [copied, setCopied] = useState<{ text: string; ok: boolean } | null>(null)
@@ -144,7 +146,7 @@ export function CopyForClaude({ text }: { text: () => Promise<string> }) {
   const copy = async () => { const said = await text(); setCopied({ text: said, ok: await copyText(said) }) }
   return (
     <span className="plan-copy">
-      <Button variant="primary" onClick={() => void copy()}>Copy for Claude</Button>
+      <Button variant="outline" onClick={() => void copy()}>Copy for Claude</Button>
       {copied && (
         <span className="plan-copied" role="status">
           <span className="plan-copied-head"><b>{copied.ok ? 'Copied. Paste it into Claude.' : 'Atlas couldn’t copy this. Select it and copy it yourself.'}</b><button type="button" className="quiet-link" onClick={() => setCopied(null)}>Close</button></span>
@@ -155,39 +157,11 @@ export function CopyForClaude({ text }: { text: () => Promise<string> }) {
   )
 }
 
-export function useCopy() {
-  const { showToast } = useToast()
-  return async (text: string, done: string) => { showToast(await copyText(text) ? done : 'Atlas couldn’t copy this. Try again.') }
-}
-
-/** Ask the person's own Claude for a change. It works in their draft, so what it changes shows up here. */
-export function AskForChange({ about, home, onDraft, context }: { about: string; home: string; onDraft: () => Promise<string | null>; context: () => Promise<string> }) {
-  const ask = useAskClaude()
-  const [text, setText] = useState('')
-  const [opening, setOpening] = useState(false)
-  const send = async () => {
-    const request = text.trim()
-    if (!request || opening) return
-    setOpening(true)
-    // Without the Claude app there's nothing to open, so no draft is made for it either.
-    const { desktop } = await window.api.claude.installed()
-    const folder = desktop ? await onDraft() : home
-    if (folder !== null) await ask(folder, 'desktop', `${request}\n\n${await context()}`)
-    setOpening(false)
-    if (folder && desktop) setText('')
-  }
-  return (
-    <form className="plan-ask" onSubmit={e => { e.preventDefault(); void send() }}>
-      <SparkleIcon size={16} />
-      <input aria-label={`Ask Claude to change ${about}`} placeholder={`Ask Claude to change ${about}`} maxLength={2000} value={text} onChange={e => setText(e.target.value)} />
-      <Button variant="primary" type="submit" disabled={!text.trim() || opening}>{opening ? 'Opening…' : 'Ask'}</Button>
-    </form>
-  )
-}
-
 /** A short text that saves once the person is done with it. */
 export function TextProperty({ label, value, placeholder, onChange }: { label: string; value: string | null; placeholder?: string; onChange: (value: string | null) => void }) {
+  const canEdit = useContext(Editing)
   const [editing, setEditing] = useState<string | null>(null)
+  if (!canEdit) return <Plain>{value ?? <NotSet />}</Plain>
   if (editing === null) return <button type="button" className="plan-pick-value" aria-label={`${label}: ${value ?? 'not set yet'}`} onClick={() => setEditing(value ?? '')}>{value ?? <NotSet />}</button>
   const done = () => { setEditing(null); if (editing.trim() !== (value ?? '')) onChange(editing.trim() || null) }
   return <input autoFocus className="plan-date" aria-label={label} placeholder={placeholder} maxLength={200} value={editing} onChange={e => setEditing(e.target.value)} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') setEditing(null) }} />
@@ -215,17 +189,5 @@ export function OwnersProperty({ whole, owners, onChange }: { whole: WholeCompan
     <Pick label="Owners" many options={ownerNames(whole, owners)} chosen={owners} onPick={onChange}>
       {owners.length ? owners.map(o => <span key={o} className="plan-named"><PersonShape name={nameOf(whole.people, o)} size={24} />{nameOf(whole.people, o)}</span>) : <NotSet />}
     </Pick>
-  )
-}
-
-/** Where the changes on this page are, or how to start changing it. */
-export function DraftNote({ item, from, onEdit, onReview }: { item: WorkItem | undefined; from: ReadFrom; onEdit?: () => void; onReview: () => void }) {
-  if (!from.branch) return onEdit ? <p className="plan-draft-note">This is the Live Version. <button type="button" className="quiet-link" onClick={onEdit}>Edit</button></p> : null
-  const sent = item?.number !== undefined
-  return (
-    <p className="plan-draft-note" role="status">
-      {sent ? 'Your changes are waiting for approval.' : 'Your changes are saved in your draft. Everyone else sees them once they’re approved.'}{' '}
-      <button type="button" className="quiet-link" onClick={onReview}>{sent ? 'Open it' : 'Review and send for approval'}</button>
-    </p>
   )
 }

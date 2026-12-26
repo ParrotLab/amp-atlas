@@ -17,7 +17,7 @@ async function readPlanning(system: OpenSystem): Promise<void> {
   const r = await window.api.system.planning(system.folder).catch(() => null)
   if (turns.get(system.id) !== mine) return
   // What it saw last is better than nothing when a system can't be read for a moment.
-  latest.set(system.id, r?.planning ?? latest.get(system.id) ?? { projects: [], breakthroughs: [] })
+  latest.set(system.id, r?.planning ?? latest.get(system.id) ?? { projects: [], breakthroughs: [], mine: { projects: [], breakthroughs: [] } })
 }
 
 export interface Planning {
@@ -44,12 +44,16 @@ export function usePlanning(): Planning {
     return () => { gone = true; stop() }
   }, [whole])
 
-  const plans = useMemo((): AllPlans | null => whole && whole.systems.every(s => read.has(s.id)) ? {
-    projects: whole.systems.flatMap(system => read.get(system.id)!.projects.map(p => ({ ...p, key: `${system.id} ${p.path}`, system, places: placesOf(whole, { ...p, system }) })))
-      .sort((a, b) => a.title.localeCompare(b.title)),
-    breakthroughs: whole.systems.flatMap(system => read.get(system.id)!.breakthroughs.map(b => ({ ...b, key: `${system.id} ${b.path}`, system, places: placesOf(whole, { ...b, system }) })))
-      .sort((a, b) => ORDER[a.phase] - ORDER[b.phase] || a.title.localeCompare(b.title)),
-  } : null, [whole, read])
+  const plans = useMemo((): AllPlans | null => {
+    if (!whole || !whole.systems.every(s => read.has(s.id))) return null
+    const gather = <P extends { path: string; systems: string[] | null }>(of: (p: SystemPlanning) => P[]) =>
+      whole.systems.flatMap(system => of(read.get(system.id)!).map(p => ({ ...p, key: `${system.id} ${p.path}`, system, places: placesOf(whole, { ...p, system }) })))
+    return {
+      projects: gather(p => p.projects).sort((a, b) => a.title.localeCompare(b.title)),
+      breakthroughs: gather(p => p.breakthroughs).sort((a, b) => ORDER[a.phase] - ORDER[b.phase] || a.title.localeCompare(b.title)),
+      mine: { projects: gather(p => p.mine.projects), breakthroughs: gather(p => p.mine.breakthroughs) },
+    }
+  }, [whole, read])
   return { whole, work, plans, reload }
 }
 const ORDER = { progress: 0, planned: 1, completed: 2 }

@@ -120,8 +120,6 @@ interface ElectronAPI {
     create: (system: string, name: string) => Promise<{ ok: boolean; error?: string; branch?: string; folder?: string; pulled?: boolean }>
     moveChanges: (system: string, name: string) => Promise<{ ok: boolean; error?: string; branch?: string; folder?: string; pulled?: boolean }>
     putAway: (system: string, branch: string) => Promise<{ ok: boolean; error?: string }>
-    /** Look on GitHub for what Claude made in the cloud, and give it a folder here. */
-    findCloudWork: (system: string, work: import('../shared/drafts/cloud').CloudWork[]) => Promise<{ ok: boolean; error?: string; found?: import('../shared/drafts/cloud').FoundWork[] }>
     /** These three take the draft's own folder. `apply` false only looks for a clash. */
     bringIn: (folder: string, apply: boolean) => Promise<{ ok: boolean; error?: string; update?: import('../shared/drafts/liveUpdate').LiveUpdate }>
     clash: (folder: string) => Promise<{ ok: boolean; error?: string; clash?: import('../shared/drafts/liveUpdate').Clash }>
@@ -129,10 +127,6 @@ interface ElectronAPI {
   }
   claude: {
     installed: () => Promise<{ desktop: boolean; terminal: boolean }>
-    open: (folder: string, which: 'desktop' | 'terminal', text: string) => Promise<{ ok: boolean; missing?: boolean; error?: string }>
-    /** Opens the browser on a new Claude session. `id` is how its work is recognized later. */
-    startInCloud: (folder: string, request: string, path?: string) => Promise<{ ok: boolean; error?: string; id?: string }>
-    showFolder: (folder: string) => Promise<{ ok: boolean; error?: string }>
   }
   system: {
     adoptFolders: (paths: string[]) => Promise<{ ok: boolean }>

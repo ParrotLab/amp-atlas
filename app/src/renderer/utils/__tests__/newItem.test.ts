@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readProperties, readSystem } from '../../../shared/system/readSystem'
-import { addToAgent, askClaudeFor, draftNameFor, filesFor, placeFor, type NewItem } from '../newItem'
+import { addToAgent, draftNameFor, filesFor, placeFor, type NewItem } from '../newItem'
 
 const item = (change: Partial<NewItem> = {}): NewItem => ({
   kind: 'playbook', name: 'Plan the week’s bakes', subSystem: 'baking', runMode: 'autonomous', purpose: 'Every Friday: plan next week’s bakes.', ...change,
@@ -46,9 +46,6 @@ describe('what a new item starts with', () => {
   it('uses the company’s own version when there is one', () => {
     const [file] = filesFor(item(), { ...facts, standards: { playbook: '---\nname: {{id}}\n---\n# {{name}} for {{system}} {{other}}\n' } })
     expect(file.content).toBe('---\nname: baking__plan-the-week-s-bakes-playbook\n---\n# Plan the week’s bakes for kitchen {{other}}\n')
-  })
-  it('asks Claude about the right file', () => {
-    expect(askClaudeFor(item(), 'a/SKILL.md')).toContain('a/SKILL.md')
   })
 })
 

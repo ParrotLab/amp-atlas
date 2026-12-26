@@ -3,9 +3,8 @@ import { updatedToday } from '../../shared/system/updated'
 import { useToast } from '../components/Toast'
 import { logCrumb } from '../utils/breadcrumb'
 import { describeFile } from '../utils/describeFile'
-import { addToAgent, askClaudeFor, draftNameFor, filesFor, type NewItemKind } from '../utils/newItem'
+import { addToAgent, draftNameFor, filesFor, type NewItemKind } from '../utils/newItem'
 import type { NewItemAnswers } from './NewItemDialog'
-import { useAskClaude } from './useAskClaude'
 import type { DraftActions } from './useDraftActions'
 import type { SystemContents } from './useSystemContents'
 import type { Tabs } from './useTabs'
@@ -26,7 +25,6 @@ interface Options {
 /** Adding a playbook, SOP or project, in the open draft or in a new one of its own. */
 export function useNewItem({ rootPath, isMain, contents, systemName, by, tabs, drafts, flush, onChanged }: Options) {
   const { showToast } = useToast()
-  const askClaude = useAskClaude()
   const [asking, setAsking] = useState<{ kind: NewItemKind; subSystem: string } | null>(null)
 
   /** Start with the sub-system of the file that's open, because that's usually the one. */
@@ -73,7 +71,6 @@ export function useNewItem({ rootPath, isMain, contents, systemName, by, tabs, d
       tabs.open(`${folder}/${path}`)
     }
     logCrumb(`added a ${item.kind}`)
-    if (path && item.askClaude) await askClaude(folder, 'desktop', askClaudeFor(item, path))
     return true
   }
 

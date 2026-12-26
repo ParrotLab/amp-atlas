@@ -67,7 +67,7 @@ function Panel({ from, onClose }: { from: AskedFrom | null; onClose: () => void 
             )}
           </>
         )}
-        {chat?.messages.map(m => <Answer key={m.id} message={m} systems={systems} onLeave={onClose} />)}
+        {chat?.messages.map(m => <Answer key={m.id} message={m} systems={systems} />)}
         {asking && <p className="ask-question">{asking}</p>}
         {working && <p className="ask-working" role="status">{chat?.doing ?? 'Thinking…'}</p>}
         {(problem || (looked.failure && !chat)) && <p className="ask-error" role="alert">{problem || looked.failure!.error}</p>}

@@ -70,9 +70,8 @@ describe('drafts in folders of their own', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Guide' }))
     await showing(`${ROOT}/readmes/guide.md`)
     await userEvent.click((await menu()).getByText(/new draft/i))
-    await userEvent.click(dialog().getByRole('radio', { name: 'Edit it myself' }))
-    await userEvent.type(dialog().getByLabelText('Name your draft'), 'Spring Update')
-    await userEvent.click(dialog().getByRole('button', { name: 'Create draft' }))
+    await userEvent.type(dialog().getByLabelText('What are you changing?'), 'Spring Update')
+    await userEvent.click(dialog().getByRole('button', { name: 'Start' }))
     await showing(`${folderOf(DRAFT)}/readmes/guide.md`)
     await onVersion('Draft: Spring Update')
     expect(text().readOnly).toBe(false)
@@ -205,40 +204,27 @@ describe('cleaning up', () => {
   })
 })
 
-describe('working with Claude on a draft', () => {
-  const withClaude = async (item: RegExp) => {
-    await userEvent.click(await screen.findByRole('button', { name: /Work with Claude/ }))
-    await userEvent.click(screen.getByRole('menuitem', { name: item }))
-  }
-  const openDraft = async (setup?: (f: typeof fake) => void) => {
+describe('copying a draft for Claude', () => {
+  it('says where the draft is and which file is open, with what was just typed saved first', async () => {
+    const user = userEvent.setup()
     twoDrafts()
     rememberDraft('demo', DRAFT)
-    open({ branches: [DRAFT] }, f => { f.world.folders.add(DRAFT); setup?.(f) })
+    open({ branches: [DRAFT] }, f => { f.world.folders.add(DRAFT) })
     await showing(`${folderOf(DRAFT)}/README.md`)
     await onVersion('Draft: Spring Update')
-  }
-
-  it('opens the draft’s own folder, with what was just typed', async () => {
-    await openDraft()
     await waitFor(() => expect(text().value).not.toBe(''))
     await new Promise(r => setTimeout(r, 20))
     fireEvent.change(text(), { target: { value: '# Just typed\n' } })
-    await withClaude(/Claude app/)
-    await waitFor(() => expect(fake.api.claude.open).toHaveBeenCalledWith(folderOf(DRAFT), 'desktop', 'Help me change README.md: '))
+    const copied = vi.spyOn(navigator.clipboard, 'writeText')
+    await user.click(screen.getByRole('button', { name: 'Copy for Claude' }))
+    await waitFor(() => expect(copied).toHaveBeenCalled())
+    expect(copied.mock.calls[0][0]).toMatch(new RegExp(`${folderOf(DRAFT)}\\nBranch: ${DRAFT}\\nThe file I have open: README.md`))
     expect(fake.world.branches[DRAFT]['README.md']).toContain('Just typed')
-  })
-
-  it('says what to do when Claude isn’t there', async () => {
-    await openDraft(f => { f.api.claude.open.mockResolvedValue({ ok: false, missing: true }) })
-    await withClaude(/Claude app/)
-    expect(await screen.findByRole('button', { name: 'Get Claude' })).toBeTruthy()
-    await withClaude(/Claude Code/)
-    await screen.findByText(/Open it once, send it a message/)
   })
 
   it('is not offered on the Live Version', async () => {
     open()
     await onVersion('Live Version')
-    expect(screen.queryByRole('button', { name: /Work with Claude/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy for Claude' })).toBeNull()
   })
 })

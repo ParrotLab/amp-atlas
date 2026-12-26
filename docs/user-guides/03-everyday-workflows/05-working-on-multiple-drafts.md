@@ -22,6 +22,22 @@ files come back when you switch.
 
 Home and **Work** also list your Drafts from every System.
 
+**What's in the list:** every Draft that you started or opened on this computer. Someone else's Draft is there after you
+open it, once they've sent it for approval. For work that was made outside Atlas, choose **Add existing work…**.
+
+---
+
+## Where a Draft is kept
+
+Each Draft has a folder of its own on your computer, inside Atlas's **Drafts** folder. Other people can't see it until
+you send it for approval.
+
+**If that folder gets deleted**, the Draft isn't gone. Open it again from **Work**, and Atlas makes the folder again
+with everything up to your last **Save**. What you typed after that was only in the folder, so look for it in your
+computer's trash.
+
+If your computer is lost, so are Drafts you never sent. Send the ones that matter.
+
 ---
 
 ## Tidy up

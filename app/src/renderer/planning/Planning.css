@@ -5,7 +5,7 @@
 .plan-places > * + *, .plan-owners > * + * { margin-left: -7px; box-shadow: 0 0 0 2px #fff; }
 .plan-text-button, .plan-banner button, .plan-banner a, .plan-only button, .plan-only a { padding: 0; font: inherit; font-size: 14px; color: var(--at-violet-ink); text-decoration: none; cursor: pointer; background: none; border: 0; }
 .plan-text-button:hover, .plan-banner :is(a, button):hover, .plan-only :is(a, button):hover { text-decoration: underline; text-underline-offset: 3px; }
-.plan-hint, .plan-draft-note { font-size: 13px; line-height: 1.5; color: var(--at-ink-3); }
+.plan-hint { font-size: 13px; line-height: 1.5; color: var(--at-ink-3); }
 .plan-link-text { color: var(--at-violet-ink); }
 :is(.plan-segments, .plan-banner, .plan-only, .plan-links, .plan-breakthrough, .plan-table, .plan-pick, .plan-property) :is(a, button):focus-visible, .plan-card:focus-visible, .plan-text-button:focus-visible { outline: 2px solid var(--at-violet); outline-offset: 2px; border-radius: 6px; }
 
@@ -87,10 +87,9 @@
 .plan-update label, .plan-new > :is(label, div) { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .plan-update label small, .plan-new small { font-size: 12px; font-weight: 400; color: var(--at-ink-3); }
 .plan-update footer { margin-top: 0; }
-:is(.plan-update, .plan-new) textarea, .plan-message, .plan-update input[type='date'] { padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; background: #fff; border: 1px solid var(--at-line); border-radius: 12px; }
+:is(.plan-update, .plan-new) textarea, .plan-update input[type='date'] { padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; background: #fff; border: 1px solid var(--at-line); border-radius: 12px; }
 .plan-update input[type='date'] { width: 180px; }
-:is(.plan-update, .plan-new) textarea:focus, .plan-message:focus { border-color: var(--at-violet); outline: none; }
-.plan-message { width: 100%; font-size: 13px; }
+:is(.plan-update, .plan-new) textarea:focus { border-color: var(--at-violet); outline: none; }
 .plan-start { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--at-ink-2); }
 .plan-new { display: flex; flex-direction: column; gap: 16px; }
 .plan-new > :is(label, div) > span { font-weight: 600; }
@@ -112,9 +111,6 @@
 .plan-choose label { display: flex; gap: 12px; align-items: center; padding: 11px 14px; cursor: pointer; border: 1px solid var(--at-line); border-radius: 12px; }
 .plan-choose label:has(:checked) { background: var(--at-violet-soft); border-color: var(--at-violet); }
 
-.plan-ask { display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 16px; color: var(--at-violet); background: #fff; border: 1px solid #D9D1C5; border-radius: 16px; }
-.plan-ask input { flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--at-ink); background: none; border: 0; outline: none; }
-.plan-ask:focus-within { border-color: var(--at-violet); }
 .plan-document .file-viewer { overflow: visible; margin: 0; background: #fff; border: 1px solid var(--at-line); border-radius: 16px; box-shadow: none; }
 .plan-document .file-viewer-content { max-width: none; min-height: 0; padding: 24px 28px 8px; }
 .plan-document .file-viewer-body .tiptap { min-height: 160px; padding-bottom: 24px; }
@@ -135,7 +131,14 @@
 .plan-files { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--at-violet-ink); text-underline-offset: 3px; }
 .plan-pick { position: relative; display: block; }
 .plan-pick-value { display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: center; width: 100%; min-height: 30px; padding: 3px 8px; font: inherit; line-height: 1.3; color: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; background: none; border: 0; border-radius: 8px; }
+/* In a draft, what can be changed looks like it. */
+button.plan-pick-value { box-shadow: inset 0 0 0 1px var(--at-line); }
 .plan-pick-value:hover, .plan-pick-value[aria-expanded='true'] { background: #F7F4EF; }
+.plan-pick-value.plain, .plan-pick-value.plain:hover { cursor: default; background: none; }
+.plan-draft-pick .plan-pick-menu { z-index: 41; }
+.plan-draft-bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 12px 14px 12px 18px; font-size: 14px; line-height: 1.45; color: var(--at-ink-2); background: var(--at-violet-soft); border-radius: 14px; }
+.plan-draft-bar p { flex: 1 1 320px; margin: 0; }
+.plan-draft-bar b { color: var(--at-ink); }
 .plan-pick-away { position: fixed; inset: 0; z-index: 40; }
 .plan-pick-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 41; display: flex; flex-direction: column; min-width: 100%; width: max-content; max-width: 280px; max-height: 300px; padding: 4px; overflow-y: auto; background: #fff; border: 1px solid var(--at-line); border-radius: 12px; box-shadow: 0 8px 24px rgba(60, 50, 40, .12); }
 .plan-pick-menu button { display: flex; gap: 12px; justify-content: space-between; padding: 8px 10px; font: inherit; font-size: 14px; color: inherit; text-align: left; cursor: pointer; background: none; border: 0; border-radius: 8px; }

@@ -123,13 +123,3 @@ export function addToAgent(source: string, playbookId: string): string | null {
   }
   return lines.join(eol) + source.slice(head.length)
 }
-
-/** What Claude is asked when the person wants help writing it. */
-export function askClaudeFor(item: NewItem, path: string): string {
-  const what = { playbook: 'playbook', sop: 'SOP, which a person follows step by step', project: 'project pitch' }[item.kind]
-  return [
-    `Help me write a new ${what}: ${path}`,
-    `What it's for: ${item.purpose.trim()}`,
-    'Keep the headings that are there and fill in each part in plain language. Look at similar ones in this system first, and ask me about anything you’re not sure of. Don’t change any other files.',
-  ].join('\n\n')
-}

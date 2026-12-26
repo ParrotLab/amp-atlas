@@ -15,10 +15,12 @@ interface Props {
   start: { kind: UpdateKind; going?: Going; ends?: string }
   onSave: (answers: UpdateAnswers) => Promise<boolean>
   onClose: () => void
+  /** Goes to the people who approve it as soon as it's written. Otherwise it's saved in the draft on the page. */
+  sends: boolean
 }
 
 /** An update to a project. Finishing, extending and stopping it all start here, so there's always a reason written down. */
-export default function UpdateForm({ start, onSave, onClose }: Props) {
+export default function UpdateForm({ start, onSave, onClose, sends }: Props) {
   const { kind } = start
   const [going, setGoing] = useState<Going>(start.going ?? 'on-track')
   const [why, setWhy] = useState('')
@@ -41,9 +43,9 @@ export default function UpdateForm({ start, onSave, onClose }: Props) {
       {kind === 'more' && <label><span>New end date <small>Optional</small></span><input type="date" value={ends} onChange={e => setEnds(e.target.value)} /></label>}
       {(kind === 'progress' || kind === 'more') && <label><span>What’s next? <small>Optional</small></span><textarea rows={2} maxLength={1000} value={next} onChange={e => setNext(e.target.value)} /></label>}
       <footer>
-        <Button variant="primary" type="submit" disabled={!ready}>{saving ? 'Saving…' : 'Save the update'}</Button>
+        <Button variant="primary" type="submit" disabled={!ready}>{sends ? saving ? 'Sending…' : 'Send update' : saving ? 'Saving…' : 'Save in this draft'}</Button>
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <small>Everyone on the project sees why, so this can’t be empty.</small>
+        <small>{sends ? kind === 'progress' ? 'An owner’s update goes live right away. Anyone else’s waits for approval.' : 'It goes to the person who approves it. Everyone sees it once it’s approved.' : 'It’s sent together with the rest of this draft.'}</small>
       </footer>
     </form>
   )

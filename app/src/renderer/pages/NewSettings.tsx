@@ -60,7 +60,7 @@ function Account() {
         {claude && (
           <SettingsLine
             title="Claude"
-            note={claude.desktop || claude.terminal ? 'Used by “Work with Claude”. You sign in to it in Claude itself.' : 'Get the Claude app to use “Work with Claude”.'}
+            note={claude.desktop || claude.terminal ? 'Where you paste what “Copy for Claude” gives you. You sign in to it in Claude itself.' : 'Get the Claude app, so you have somewhere to paste what “Copy for Claude” gives you.'}
           >
             {claude.desktop || claude.terminal
               ? <Pill tone="good">On this computer</Pill>

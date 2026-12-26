@@ -62,7 +62,7 @@ function LinkedRow({ draft: { link, system }, work, whole }: { draft: Extract<Pr
 }
 
 /** The record of a project's work: every draft that's part of it. */
-export default function DraftsCard({ drafts, work, whole, onLink, onStart }: { drafts: ProjectDraft[]; work: AllWork; whole: WholeCompany; onLink?: () => void; onStart: () => void }) {
+export default function DraftsCard({ drafts, work, whole, onLink, onStart }: { drafts: ProjectDraft[]; work: AllWork; whole: WholeCompany; onLink?: () => void; onStart?: () => void }) {
   const [all, setAll] = useState(false)
   const shown = all ? drafts : drafts.slice(0, 8)
   return (
@@ -70,7 +70,7 @@ export default function DraftsCard({ drafts, work, whole, onLink, onStart }: { d
       <div className="plan-drafts-head">
         <div><h2>Drafts</h2><p>The work on this project, newest first</p></div>
         {onLink && <Button variant="outline" onClick={onLink}>Link a draft</Button>}
-        <Button variant="outline" onClick={onStart}>Start a draft</Button>
+        {onStart && <Button variant="outline" onClick={onStart}>Start another draft</Button>}
       </div>
       {!drafts.length && <p className="card-empty">No work yet. Start a draft, or link one that’s already going.</p>}
       <ul>

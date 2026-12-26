@@ -4,21 +4,23 @@ import { confirmUpdate, partOf, readUpdates, STAGES, STATUS, type Going, type Pl
 import Button from '../components/Button'
 import { useToast } from '../components/Toast'
 import { useCompanyNow } from '../hooks/useCompany'
-import type { WholeCompany } from '../hooks/useEverySystem'
+import { nameOf, type WholeCompany } from '../hooks/useEverySystem'
+import { useCopy } from '../hooks/useCopy'
 import { useProfile } from '../hooks/useProfile'
 import { workChanged } from '../hooks/useWork'
+import { DraftBar, DraftButton } from '../planning/DraftBar'
 import DraftsCard, { LinkDraft } from '../planning/DraftsCard'
 import {
-  aboutProject, draftsOf, isOverdue, isPerson, longDate, partForClaude, projectForClaude, projectStatus, slugOf, today, type AllPlans, type ProjectPlan,
+  draftsOf, isOverdue, isPerson, longDate, partForClaude, projectForClaude, projectStatus, slugOf, today, type AllPlans, type ProjectPlan,
 } from '../planning/planItems'
 import PlanDocument from '../planning/PlanDocument'
 import {
-  AskForChange, BriefsCard, CopyForClaude, DateProperty, DraftNote, LinksCard, NotSet, OwnersProperty, Pick, Property, SystemsProperty, useCopy,
+  BriefsCard, CopyForClaude, DateProperty, Editing, LinksCard, NotSet, OwnersProperty, Pick, Property, SystemsProperty,
 } from '../planning/PlanParts'
 import { addUpdate, changeFile, draftRecord, newPitch, newPlan, setProperties, updateFrom, type PropertyChange, type UpdateAnswers, type UpdateKind } from '../planning/planWrite'
-import SendToAssistant from '../planning/SendToAssistant'
+import { isUpdateTo, sendUpdate, updateBody, updateTitle, type Sending } from '../planning/sendUpdate'
 import UpdateForm from '../planning/UpdateForm'
-import { usePlanDraft } from '../planning/usePlanDraft'
+import { usePlanDraft, useStartDraft, useVersion } from '../planning/usePlanDraft'
 import { useBriefs, usePlanning } from '../planning/usePlanning'
 import StartWork from '../start/StartWork'
 import Card, { Page } from '../ui/Card'
@@ -26,7 +28,7 @@ import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { SystemShape, WorkShape } from '../ui/Shapes'
 import { logCrumb } from '../utils/breadcrumb'
-import { registerDraft } from '../utils/draftStore'
+import { registerDraft, setDraftProject } from '../utils/draftStore'
 import { breakthroughLink, fileLink } from '../utils/links'
 import { rememberDraft } from '../utils/openVersion'
 import type { AllWork, WorkItem } from '../utils/workItems'
@@ -39,7 +41,7 @@ export function UpdateText({ update }: { update: PlanUpdate }) {
   return <>{update.says.map((s, i) => <p key={i}>{s.label && s.label !== 'What changed' && <b>{s.label}: </b>}{s.text}</p>)}</>
 }
 
-function Project({ project, plans, work, whole, reload }: { project: ProjectPlan; plans: AllPlans; work: AllWork; whole: WholeCompany; reload: ReturnType<typeof usePlanning>['reload'] }) {
+function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plans: AllPlans; work: AllWork; whole: WholeCompany; reload: ReturnType<typeof usePlanning>['reload'] }) {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const copy = useCopy()
@@ -48,9 +50,12 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
   const [params, setParams] = useSearchParams()
   const [asked, setAsked] = useState<Asked | null>(null)
   const [starting, setStarting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [linking, setLinking] = useState(false)
-  const [sending, setSending] = useState<string | null>(null)
 
+  const version = useVersion(live, plans.mine.projects, work)
+  const { shown: project, current } = version
+  const start = useStartDraft()
   const { path, open, system } = project
   const tab = TABS.find(([id]) => id === params.get('tab'))?.[0] ?? ''
   const single = path === open
@@ -65,12 +70,14 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
   const briefs = useBriefs(whole, work, project.title)
   const breakthrough = plans.breakthroughs.find(b => partOf(project, b))
   const drafts = draftsOf(project, work, whole)
-  const draftItem = work.items.find(i => i.system.id === system.id && i.branch === draft.from.branch)
   const status = projectStatus(project)
   const { latest } = project
   const mine = project.owners.some(o => isPerson(whole, o, login))
   const overdue = isOverdue(project)
   const by = name || login
+  // Sent already, so writing the same thing again would only be in the way.
+  const pending = current ? undefined : work.items.find(i => i.mine && i.number !== undefined && i.system.id === system.id && isUpdateTo(project.title, i.title))
+  const tabLink = (id: string) => { const next = new URLSearchParams(params); if (id) next.set('tab', id); else next.delete('tab'); return `?${next.toString()}` }
 
   const read = async (at: string | undefined) => {
     if (!at) return ''
@@ -87,12 +94,27 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
     ]
   }
   const set = (change: PropertyChange) => void draft.change(forProperties(change))
-  const ask = (next: Asked) => { setAsked(next); if (tab) setParams({}, { replace: true }) }
+  const ask = (next: Asked) => { setAsked(next); if (tab) setParams(new URLSearchParams(tabLink('')), { replace: true }) }
   const saveUpdate = async (answers: UpdateAnswers) => {
     const { entry, change } = updateFrom(answers, { by, admin: role === 'admin', date: today() })
     // A plan that hasn't started stays planned when someone only writes about it.
     const same = answers.kind === 'progress' && (project.phase === 'planned' || project.phase === 'progress' && project.state !== 'paused')
-    return draft.change([{ path: updatesPath, edit: source => addUpdate(source, project.title, entry) }, ...(same ? [] : forProperties(change))])
+    const files = [{ path: updatesPath, edit: (source: string) => addUpdate(source, project.title, entry) }, ...(same ? [] : forProperties(change))]
+    if (current) return draft.change(files)
+    return send(answers.kind, updateBody(answers.kind, project, entry, same ? [] : [answers.kind === 'more' && answers.ends ? 'end date' : 'status']), files)
+  }
+  const send = async (kind: Sending, body: string, files: { path: string; edit: (source: string) => string | null }[]): Promise<boolean> => {
+    const r = await sendUpdate(system, { kind, title: updateTitle(kind, project.title, today()), body, files })
+    if (!r.ok) { showToast(r.error); return false }
+    logCrumb('sent a project update')
+    const asked = r.asked.map(l => nameOf(whole.people, l))
+    showToast(r.live ? 'Your update is live.' : r.problem ?? [asked.length ? `Sent. ${asked.join(' and ')} will see it in Atlas.` : 'Sent for approval.', r.why].filter(Boolean).join(' '))
+    await reload(system)
+    return true
+  }
+  const confirm = () => {
+    const files = [{ path: updatesPath, edit: (source: string) => confirmUpdate(source, by) ?? source }]
+    return current ? draft.change(files) : send('confirm', updateBody('confirm', project, null, []), files)
   }
 
   const setStatus = (picked: string) => {
@@ -106,40 +128,57 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
   const active = project.phase === 'progress' && project.state !== 'paused'
   const statuses = single ? ['Planned', 'In progress', 'Paused'] : active ? ['On track', 'At risk', 'Stuck', 'Paused', 'Planned', 'Completed', 'Stopped'] : ['Planned', 'In progress', 'Paused', 'Completed', 'Stopped'].filter(s => s !== status.label)
 
-  const startDraft = async (systemId: string, title: string): Promise<string | null> => {
-    const where = whole.systems.find(s => s.id === systemId)!
-    const r = await window.api.drafts.create(where.folder, title)
-    if (!r.ok || !r.branch || !r.folder) { showToast(`Couldn’t create the draft. ${r.error ?? ''}`); return null }
-    logCrumb('created a draft from a project')
-    registerDraft(where.id, r.branch, title)
-    const record = draftRecord({ branch: r.branch, title, system: where.id === system.id ? undefined : where.companyId ?? where.name, by, started: today() })
-    if (!single) {
-      const at = recordPath(title, r.branch)
-      // In its own copy it's published together with the work. A draft in another system can't hold it.
-      if (where.id === system.id) await changeFile({ branch: r.branch, folder: r.folder }, at, source => source || record)
-      else await draft.change([{ path: at, edit: source => source || record }])
-    }
-    rememberDraft(where.id, r.branch)
-    workChanged()
-    void navigate(`/system/${where.id}`)
-    return r.folder
-  }
+  const here = { system: system.companyId ?? system.id, path, title: project.title }
   const recordPath = (title: string, branch: string) => {
     const slug = slugOf(title) || slugOf(branch)
     return `${path}/drafts/${project.linkedDrafts.some(l => l.path === `${path}/drafts/${slug}.md`) ? slugOf(branch) : slug}.md`
   }
-  const link = (item: WorkItem) => draft.change([{
-    path: recordPath(item.title, item.branch),
-    edit: source => source || draftRecord({ branch: item.branch, title: item.title, system: item.system.id === system.id ? undefined : item.system.companyId ?? item.system.name, by: item.by, started: today() }),
-  }])
+  /** A draft in this system says it's part of the project in its own copy, so that's published together with the work. */
+  const record = (branch: string, folder: string, title: string) => changeFile({ branch, folder }, recordPath(title, branch), source => source || draftRecord({ branch, title, by, started: today() }))
 
-  const assistant = whole.planning?.assistant
-  const selectionActions = [
-    ...(assistant ? [{ label: `Send to ${assistant.name}`, run: (text: string) => setSending(partForClaude(project, text)) }] : []),
-    { label: 'Copy for Claude', run: (text: string) => void copy(partForClaude(project, text), 'Copied. Paste it into Claude.') },
-  ]
+  const startDraft = async (systemId: string, title: string) => {
+    if (systemId === system.id) {
+      const made = await start(system, title, project.key, async ({ branch, folder }) => { if (!single) await record(branch, folder, title) })
+      if (!made) return null
+      await reload(system)
+      version.show(made.branch)
+      return made
+    }
+    const where = whole.systems.find(s => s.id === systemId)!
+    const made = await start(where, title, null)
+    if (!made) return null
+    setDraftProject(where.id, made.branch, here)
+    rememberDraft(where.id, made.branch)
+    void navigate(`/system/${where.id}`)
+    return made
+  }
+  const link = async (item: WorkItem) => {
+    if (item.mine && item.here && item.system.id === system.id) {
+      const at = await window.api.drafts.open(system.folder, item.branch)
+      const r = at.ok && at.folder ? await record(item.branch, at.folder, item.title) : { ok: false as const, error: `Couldn’t link the draft. ${at.error ?? ''}` }
+      if (!r.ok) { showToast(r.error); return false }
+      workChanged()
+      await reload(system)
+      return true
+    }
+    if (item.mine && item.here && item.number === undefined) {
+      registerDraft(item.system.id, item.branch, item.title)
+      setDraftProject(item.system.id, item.branch, here)
+      workChanged()
+      return true
+    }
+    return draft.change([{
+      path: recordPath(item.title, item.branch),
+      edit: source => source || draftRecord({ branch: item.branch, title: item.title, system: item.system.id === system.id ? undefined : item.system.companyId ?? item.system.name, by: item.by, started: today() }),
+    }])
+  }
+  // Someone else's draft is linked by a note in this project, and that takes a draft to write it in.
+  const canLink = (i: WorkItem) => i.branch !== current?.branch && !drafts.some(d => d.kind === 'open' && d.key === i.key)
+    && (!!current || (i.mine && i.here && (i.system.id === system.id || i.number === undefined)))
+
+  const selectionActions = [{ label: 'Copy for Claude', run: (text: string) => void copy(partForClaude(project, text), 'Copied. Paste it into Claude.') }]
+  const draftButton = <DraftButton open={version.open} quiet={project.phase === 'completed'} onOpen={version.show} onStart={() => setStarting(true)} />
   const places = project.places.flatMap(p => p.open ?? [])
-  const note = (at: string | undefined) => <DraftNote item={draftItem} from={draft.from} onEdit={at ? () => void draft.open() : undefined} onReview={() => void draft.review(at ?? open)} />
 
   return (
     <Page>
@@ -148,18 +187,18 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
         crumbs={[role === 'user' ? { label: 'Work', to: '/work' } : { label: 'Planning', to: '/planning' }, { label: 'Project' }]}
         shape={places.length === 1 ? <SystemShape color={places[0].color} icon={places[0].icon} size={40} label={places[0].name} /> : <WorkShape size={26} />}
         subtitle={breakthrough && <>Part of <Link className="plan-link-text" to={breakthroughLink(breakthrough.system.id, breakthrough.path)}>{breakthrough.title}</Link></>}
-        actions={<CopyForClaude text={async () => projectForClaude({ project: { ...project, from: draft.from }, breakthrough, plan: await read(inside('plan.md')), drafts })} />}
+        actions={<><CopyForClaude text={async () => projectForClaude({ project, breakthrough, plan: await read(inside('plan.md')), drafts })} />{!current && draftButton}</>}
       />
+      {current && <DraftBar draft={current} published={version.published} onLive={() => version.show(null)} onEditor={() => void draft.openEditor(file ?? open)} onSend={() => void draft.openEditor(file ?? open, true)} />}
       <div className="page-columns plan-columns">
         <div className="page-column">
           <nav className="page-tabs" aria-label="Project">
-            {TABS.map(([id, label]) => <Link key={id} to={id ? `?tab=${id}` : '?'} replace className={id === tab ? 'active' : ''} aria-current={id === tab ? 'page' : undefined}>{label}</Link>)}
+            {TABS.map(([id, label]) => <Link key={id} to={tabLink(id)} replace className={id === tab ? 'active' : ''} aria-current={id === tab ? 'page' : undefined}>{label}</Link>)}
           </nav>
 
           {tab === '' && (
             <>
-              {note(undefined)}
-              {asked ? <UpdateForm key={`${asked.kind} ${asked.going} ${asked.ends}`} start={asked} onSave={saveUpdate} onClose={() => setAsked(null)} /> : overdue && !single && (
+              {asked ? <UpdateForm key={`${asked.kind} ${asked.going} ${asked.ends}`} start={asked} sends={!current} onSave={saveUpdate} onClose={() => setAsked(null)} /> : overdue && !single && !pending && (
                 <section className="plan-overdue" aria-label="Past its end date">
                   <p><b>This was due to end on {longDate(project.ends!)}.</b> What should happen?</p>
                   <Button variant="outline" onClick={() => ask({ kind: 'finish' })}>Finish it</Button>
@@ -172,23 +211,22 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
                 {latest ? <UpdateText update={latest} /> : <p className="card-empty">{single ? 'This project is one document, so it has no updates. Give it a folder of its own to add them.' : 'No update yet.'}</p>}
                 {!single && (
                   <footer>
-                    {latest && !latest.confirmedBy && mine && !latest.says.some(s => s.label === 'Decision')
-                      && <Button variant="outline" onClick={() => void draft.change([{ path: updatesPath, edit: source => confirmUpdate(source, by) ?? source }])}>Looks right</Button>}
-                    {!asked && <Button variant="outline" onClick={() => ask({ kind: 'progress', going: latest?.going ?? undefined })}>Write an update</Button>}
-                    {latest && <small>{latest.confirmedBy ? `Confirmed by ${latest.confirmedBy}` : 'Nobody has confirmed this yet.'}</small>}
+                    {latest && !latest.confirmedBy && mine && !pending && !latest.says.some(s => s.label === 'Decision')
+                      && <Button variant="outline" disabled={confirming} onClick={() => { setConfirming(true); void confirm().finally(() => setConfirming(false)) }}>Looks right</Button>}
+                    {!asked && !pending && <Button variant="outline" onClick={() => ask({ kind: 'progress', going: latest?.going ?? undefined })}>Write an update</Button>}
+                    {pending ? (
+                      <small role="status">You sent an update. It’s waiting for {pending.waitingOn.join(' and ') || 'approval'}. <Link className="plan-link-text" to={`/review/${system.id}/${pending.number}`}>See it</Link></small>
+                    ) : latest && <small>{latest.confirmedBy ? `Confirmed by ${latest.confirmedBy}` : 'Nobody has confirmed this yet.'}</small>}
                   </footer>
                 )}
               </section>
-              <DraftsCard drafts={drafts} work={work} whole={whole} onLink={single ? undefined : () => setLinking(true)} onStart={() => setStarting(true)} />
+              <DraftsCard drafts={drafts} work={work} whole={whole} onLink={single ? undefined : () => setLinking(true)} onStart={version.open.length ? () => setStarting(true) : undefined} />
             </>
           )}
 
           {(tab === 'pitch' || tab === 'plan') && file && (
             <>
-              <AskForChange about={tab === 'plan' ? 'the plan' : 'the pitch'} home={system.folder} onDraft={async () => { await draft.doc.flush(); return (await draft.open())?.folder ?? null }}
-                context={async () => `The file to change: ${file}\n\n${aboutProject(project)}`} />
-              {note(file)}
-              {tab === 'plan' && <p className="plan-hint">Highlight any part of the plan to {assistant && `send it to ${assistant.name} or `}copy it for your own Claude.</p>}
+              {tab === 'plan' && <p className="plan-hint">Highlight any part of the plan to copy it for Claude.</p>}
               <PlanDocument draft={draft} path={file} selectionActions={tab === 'plan' ? selectionActions : undefined} />
             </>
           )}
@@ -196,7 +234,7 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
             <section className="card plan-start" aria-label="Pitch">
               <h2>No pitch yet</h2>
               <p>The pitch says what problem this solves and what will be different when it’s done.</p>
-              <Button variant="primary" onClick={() => void draft.change([{ path: `${path}/pitch.md`, edit: source => source || newPitch(project.title) }])}>Write the pitch</Button>
+              {current ? <Button variant="primary" onClick={() => void draft.change([{ path: `${path}/pitch.md`, edit: source => source || newPitch(project.title) }])}>Write the pitch</Button> : draftButton}
             </section>
           )}
           {tab === 'plan' && !file && (
@@ -204,57 +242,58 @@ function Project({ project, plans, work, whole, reload }: { project: ProjectPlan
               <h2>No plan yet</h2>
               {single ? <p>This project is one document. Give it a folder of its own to add a plan.</p> : <>
                 <p>The plan says how you’ll do it, what has to get done, and what isn’t part of it.</p>
-                <Button variant="primary" onClick={() => void draft.change([{ path: `${path}/plan.md`, edit: source => source || newPlan(project.title) }])}>Write the plan</Button>
+                {current ? <Button variant="primary" onClick={() => void draft.change([{ path: `${path}/plan.md`, edit: source => source || newPlan(project.title) }])}>Write the plan</Button> : draftButton}
               </>}
             </section>
           )}
           {tab === 'updates' && (
-            <>
-              {note(undefined)}
-              <Updates source={draft.doc.body} single={single} onWrite={() => ask({ kind: 'progress', going: latest?.going ?? undefined })} />
-            </>
+            <Updates source={draft.doc.body} single={single} onWrite={pending || single ? undefined : () => ask({ kind: 'progress', going: latest?.going ?? undefined })} />
           )}
         </div>
 
         <aside className="page-column">
-          <Card title="Properties">
-            <dl className="plan-properties">
-              <Property name="Status"><Pick label="Status" options={statuses} chosen={[status.label]} onPick={([picked]) => { if (picked) setStatus(picked) }}><Pill tone={status.tone}>{status.label}</Pill></Pick></Property>
-              <Property name="Breakthrough">
-                <Pick label="Breakthrough" options={plans.breakthroughs.map(b => b.title)} chosen={breakthrough ? [breakthrough.title] : []} onPick={([picked]) => set({ breakthrough: plans.breakthroughs.find(b => b.title === picked)?.id ?? null })}>
-                  {breakthrough?.title ?? project.breakthrough ?? <NotSet />}
-                </Pick>
-              </Property>
-              <Property name="System"><SystemsProperty whole={whole} places={project.places} onChange={systems => set({ systems })} /></Property>
-              <Property name="Owners"><OwnersProperty whole={whole} owners={project.owners} onChange={owners => set({ owner: owners.join(', ') || null, owners: null })} /></Property>
-              <Property name="Stage"><Pick label="Stage" options={STAGES} chosen={project.stage ? [project.stage] : []} onPick={([picked]) => set({ stage: picked ?? null })}>{project.stage ?? <NotSet />}</Pick></Property>
-              <Property name="Started"><DateProperty label="Started" value={project.started} onChange={started => set({ started })} /></Property>
-              <Property name="Ends"><DateProperty label="Ends" value={project.ends} onChange={ends => {
-                // Moving an end date that people were counting on needs a reason.
-                if (project.ends && active && !single && ends && ends > project.ends) ask({ kind: 'more', ends })
-                else set({ ends })
-              }} /></Property>
-            </dl>
-            <Link className="plan-files" to={fileLink(system.id, open)}>Open its files in {system.name}</Link>
-          </Card>
-          <LinksCard links={project.links} onChange={links => set({ links })} />
+          <Editing.Provider value={!!current}>
+            <Card title="Properties">
+              <dl className="plan-properties">
+                <Property name="Status"><Pick label="Status" options={statuses} chosen={[status.label]} onPick={([picked]) => { if (picked) setStatus(picked) }}><Pill tone={status.tone}>{status.label}</Pill></Pick></Property>
+                <Property name="Breakthrough">
+                  <Pick label="Breakthrough" options={plans.breakthroughs.map(b => b.title)} chosen={breakthrough ? [breakthrough.title] : []} onPick={([picked]) => set({ breakthrough: plans.breakthroughs.find(b => b.title === picked)?.id ?? null })}>
+                    {breakthrough?.title ?? project.breakthrough ?? <NotSet />}
+                  </Pick>
+                </Property>
+                <Property name="System"><SystemsProperty whole={whole} places={project.places} onChange={systems => set({ systems })} /></Property>
+                <Property name="Owners"><OwnersProperty whole={whole} owners={project.owners} onChange={owners => set({ owner: owners.join(', ') || null, owners: null })} /></Property>
+                <Property name="Stage"><Pick label="Stage" options={STAGES} chosen={project.stage ? [project.stage] : []} onPick={([picked]) => set({ stage: picked ?? null })}>{project.stage ?? <NotSet />}</Pick></Property>
+                <Property name="Started"><DateProperty label="Started" value={project.started} onChange={started => set({ started })} /></Property>
+                <Property name="Ends"><DateProperty label="Ends" value={project.ends} onChange={ends => {
+                  // Moving an end date that people were counting on needs a reason.
+                  if (project.ends && active && !single && ends && ends > project.ends) ask({ kind: 'more', ends })
+                  else set({ ends })
+                }} /></Property>
+              </dl>
+              <Link className="plan-files" to={fileLink(system.id, open)}>Open its files in {system.name}</Link>
+            </Card>
+            <LinksCard links={project.links} onChange={links => set({ links })} />
+          </Editing.Provider>
           <BriefsCard briefs={briefs} />
         </aside>
       </div>
       {starting && (
-        <StartWork systems={[system, ...whole.systems.filter(s => s.id !== system.id)]} context={aboutProject(project)} onCreate={startDraft} onClose={() => setStarting(false)} />
+        <StartWork
+          systems={[system, ...whole.systems.filter(s => s.id !== system.id)]} about={`It’s your own private copy, and it’s part of “${project.title}” from the start.`}
+          onCreate={startDraft} onClose={() => setStarting(false)}
+        />
       )}
-      {linking && <LinkDraft items={work.items.filter(i => i.branch !== draft.from.branch && !drafts.some(d => d.kind === 'open' && d.key === i.key))} onLink={link} onClose={() => setLinking(false)} />}
-      {sending !== null && assistant && <SendToAssistant assistant={assistant} message={sending} onClose={() => setSending(null)} />}
+      {linking && <LinkDraft items={work.items.filter(canLink)} onLink={link} onClose={() => setLinking(false)} />}
     </Page>
   )
 }
 
-function Updates({ source, single, onWrite }: { source: string; single: boolean; onWrite: () => void }) {
+function Updates({ source, single, onWrite }: { source: string; single: boolean; onWrite?: () => void }) {
   const updates = readUpdates(source)
   return (
     <section className="card plan-updates" aria-label="Updates">
-      <div className="card-head"><h2>Updates</h2>{!single && <Button variant="outline" onClick={onWrite}>Write an update</Button>}</div>
+      <div className="card-head"><h2>Updates</h2>{onWrite && <Button variant="outline" onClick={onWrite}>Write an update</Button>}</div>
       {!updates.length && <p className="card-empty">{single ? 'This project is one document. Give it a folder of its own to add updates.' : 'No update yet.'}</p>}
       <ol>
         {updates.map((u, i) => (
@@ -276,5 +315,5 @@ export default function ProjectPage() {
   if (!whole || !work || !plans) return <Page><p className="card-empty" role="status">Loading…</p></Page>
   const project = plans.projects.find(p => p.system.id === systemId && p.path === path)
   if (!project) return <Page><PageHeader title="This project isn’t here" subtitle="It may have been renamed, moved or deleted. Projects that aren’t published yet only show for the person who’s writing them." crumbs={[{ label: 'Work', to: '/work' }, { label: 'Project' }]} /></Page>
-  return <Project key={project.key} project={project} plans={plans} work={work} whole={whole} reload={reload} />
+  return <Project key={project.key} live={project} plans={plans} work={work} whole={whole} reload={reload} />
 }

@@ -7,4 +7,4 @@
 .system-tab-map .map-tools { right: 16px; }
 .system-document > .page { flex: 1; min-width: 0; padding: 26px 28px 48px; }
 .system-document .people-line { font-size: 14px; }
-.half-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
+.system-tab-kind { display: grid; flex: none; place-items: center; width: 26px; color: var(--at-violet); }

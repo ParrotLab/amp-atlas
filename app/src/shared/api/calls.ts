@@ -19,6 +19,10 @@ export interface ServerCalls {
   inbox: (query: InboxQuery) => Page<InboxItem>
   inboxCount: () => { needsMe: number; fyi: number }
   inboxItem: (id: string) => InboxItemDetail
+  /** What waits on anyone in one system, for its manager and admins. */
+  systemInbox: (system: string) => Page<InboxItem>
+  /** Publish an update to a project that its own owner wrote. The server looks at it first, and says why when it has to wait for approval. */
+  publishUpdate: (system: string, number: number) => { published: boolean; why: string | null }
   decide: (id: string, decision: DecideRequest) => InboxItemDetail
   agent: (system: string, id: string) => Agent
   pauseAgent: (system: string, id: string, paused: boolean) => Agent

@@ -33,7 +33,7 @@ export interface PlanUpdate {
   says: { label: string | null; text: string }[]
 }
 
-/** Where something in a system was read. A person's own draft wins over the Live Version. */
+/** Where something in a system was read. */
 export interface ReadFrom {
   /** The draft it's in. Null when it's the Live Version. */
   branch: string | null
@@ -86,8 +86,10 @@ export interface Breakthrough extends Planned {
   measure: string | null
 }
 
-/** Everything the Planning pages need from one system. */
-export interface SystemPlanning { projects: PlannedProject[]; breakthroughs: Breakthrough[] }
+export interface Plans { projects: PlannedProject[]; breakthroughs: Breakthrough[] }
+
+/** Everything the Planning pages need from one system. `mine` is how this person's own drafts have it, the newest draft first. */
+export interface SystemPlanning extends Plans { mine: Plans }
 
 const text = (value: unknown): string | null =>
   (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '') || null

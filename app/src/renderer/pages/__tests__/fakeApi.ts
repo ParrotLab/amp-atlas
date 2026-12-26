@@ -1,9 +1,8 @@
 import { vi } from 'vitest'
 import { readSystem } from '../../../shared/system/readSystem'
 import type { CompanyTeam, SystemAbout } from '../../../shared/company/about'
-import type { CloudWork, FoundWork } from '../../../shared/drafts/cloud'
 import { friendlyFileName } from '../../../shared/system/fileName'
-import { breakthroughId, planProject, readBreakthrough, type ReadFrom, type SystemPlanning } from '../../../shared/planning/planning'
+import { breakthroughId, planProject, readBreakthrough, type Plans, type ReadFrom, type SystemPlanning } from '../../../shared/planning/planning'
 import { findProjects, projectOf, readProject, type LocalDraft, type Project, type Published } from '../../../shared/work/work'
 import type { DraftReadRequest } from '../../../shared/api/ask'
 import type { SubmitCheck } from '../../../shared/drafts/submitCheck'
@@ -142,7 +141,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     listFiles: vi.fn(async (path: string) => ({ ok: true, files: Object.keys(filesAt(path)) })),
   }
 
-  const plansAt = (from: ReadFrom, only: (path: string) => boolean): SystemPlanning => {
+  const plansAt = (from: ReadFrom, only: (path: string) => boolean): Plans => {
     const files = filesAt(from.folder)
     return {
       projects: findProjects(Object.keys(files)).filter(p => only(p.path)).map(({ path, open }) => planProject(
@@ -151,17 +150,24 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       breakthroughs: Object.keys(files).filter(f => breakthroughId(f) && only(f)).map(f => readBreakthrough(f, files[f], from)),
     }
   }
-  /** What the main process does: a draft's own version of what it changes wins over the Live Version. */
+  /** What the main process does: the Live Version, and beside it how each draft has what it changes. */
   const planning = (): SystemPlanning => {
     const found = plansAt({ branch: null, folder: ROOT }, () => true)
-    for (const branch of world.folders) {
+    const mine: Plans = { projects: [], breakthroughs: [] }
+    for (const branch of [...world.folders].reverse()) {
       const now = world.branches[branch]
-      const mine = Object.keys(now).filter(f => now[f] !== world.branches.main[f]).map(f => breakthroughId(f) ? f : projectOf(f))
-      const own = plansAt({ branch, folder: folderOf(branch) }, path => mine.includes(path))
-      found.projects = [...found.projects.filter(p => !own.projects.some(o => o.path === p.path)), ...own.projects]
-      found.breakthroughs = [...found.breakthroughs.filter(b => !own.breakthroughs.some(o => o.path === b.path)), ...own.breakthroughs]
+      const changed = Object.keys(now).filter(f => now[f] !== world.branches.main[f]).map(f => breakthroughId(f) ? f : projectOf(f))
+      const own = plansAt({ branch, folder: folderOf(branch) }, path => changed.includes(path))
+      mine.projects.push(...own.projects)
+      mine.breakthroughs.push(...own.breakthroughs)
     }
-    return found
+    for (const p of mine.projects) {
+      const known = found.projects.find(k => k.path === p.path)
+      if (known) known.linkedDrafts = [...known.linkedDrafts, ...p.linkedDrafts.filter(l => !known.linkedDrafts.some(k => k.branch === l.branch))]
+      else found.projects.push(p)
+    }
+    found.breakthroughs.push(...mine.breakthroughs.filter(b => !found.breakthroughs.some(k => k.path === b.path)))
+    return { ...found, mine }
   }
 
   const git = {
@@ -252,7 +258,6 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       world.update = { state: 'current' }
       return { ok: true }
     }),
-    findCloudWork: vi.fn(async (_home: string, _work: CloudWork[]): Promise<{ ok: boolean; found: FoundWork[] }> => ({ ok: true, found: [] })),
     putAway: vi.fn(async (_home: string, branch: string): Promise<{ ok: boolean; error?: string }> => {
       world.folders.delete(branch)
       delete world.saved[branch]
@@ -266,9 +271,6 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     drafts,
     claude: {
       installed: vi.fn(async () => ({ desktop: true, terminal: false })),
-      open: vi.fn(async (_folder: string, _which: string, _text: string): Promise<{ ok: boolean; missing?: boolean; error?: string }> => ({ ok: true })),
-      startInCloud: vi.fn(async (_folder: string, _request: string, _path?: string): Promise<{ ok: boolean; error?: string; id?: string }> => ({ ok: true, id: 'abc123abc123' })),
-      showFolder: vi.fn(async (_folder: string) => ({ ok: true })),
     },
     dialog: { selectFolder: vi.fn(async (): Promise<{ ok: boolean; path?: string }> => ({ ok: true, path: ROOT })) },
     auth: { identity: vi.fn(async () => ({ identity: { login: 'casey', name: 'Casey Lin', avatarUrl: '' } })) },

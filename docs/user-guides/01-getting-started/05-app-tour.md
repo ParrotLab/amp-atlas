@@ -64,8 +64,9 @@ Click a System in the sidebar to open it.
 
 - **The file list** is on the left, with sections such as Playbooks, Agents, Reference and Work.
   The **Arrange files** button changes how it's grouped, only for you.
-- **The Map and Overview tabs** are always there. **Map** shows how the System fits together.
-  **Overview** shows its sub-systems, what's waiting on a person, Drafts and projects, and agents.
+- **The Overview and Map tabs** are always there. **Overview** shows its sub-systems with their
+  playbooks and agents, what's waiting in an inbox, and the active projects. **Map** shows how the
+  System fits together.
   Managers and admins see its numbers too, or the steps to set them up.
 - **The editor** opens when you click a file. See
   [Editing basics](../03-everyday-workflows/01-editing-basics.md).
@@ -75,7 +76,7 @@ Click a System in the sidebar to open it.
 The bar at the bottom says which version you're looking at.
 
 - **Live Version** is what everyone shares. It's **Read only**. **Refresh** gets the latest.
-- **Draft: (name)** is your own private copy. Here you can **Save**, **Work with Claude**, and submit
+- **Draft: (name)** is your own private copy. Here you can **Save**, **Copy for Claude**, and submit
   it for review.
 
 Click the name of the version to switch, or to start a new Draft.

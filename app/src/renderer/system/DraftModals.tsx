@@ -4,6 +4,8 @@ import type { System } from '../../shared/system/readSystem'
 import StartWork from '../start/StartWork'
 import SubmitDialog from './SubmitDialog'
 import { humanize } from '../utils/draftName'
+import { withProject } from '../utils/draftProject'
+import { getDraft } from '../utils/draftStore'
 import type { DraftActions } from './useDraftActions'
 import type { DraftStatus } from './useDraftStatus'
 import type { ReviewActions } from './useReviewActions'
@@ -32,7 +34,7 @@ export default function DraftModals({ open, onClose, home, file, rootPath, statu
   const { prStatus, branch } = status
   return (
     <>
-      {open === 'new-draft' && <StartWork systems={[home]} file={file} onCreate={(_, name) => drafts.create(name)} onClose={onClose} />}
+      {open === 'new-draft' && <StartWork systems={[home]} about={file && `You’ll keep reading ${file.name}, on your own private copy. Nobody else sees a change until it’s approved.`} onCreate={(_, name) => drafts.create(name)} onClose={onClose} />}
       <MoveChangesModal isOpen={open === 'move-changes'} onClose={onClose} onMove={drafts.createFromChanges} />
       {open === 'submit' && (
         <SubmitDialog
@@ -41,7 +43,7 @@ export default function DraftModals({ open, onClose, home, file, rootPath, statu
           system={system}
           review={prStatus.hasPR && prStatus.state === 'OPEN' ? prStatus : undefined}
           flush={flush}
-          onSubmit={review.submit}
+          onSubmit={(title, description, reviewers) => review.submit(title, withProject(description, getDraft(home.id, branch)?.project), reviewers)}
           onOpenFile={path => { onClose(); onOpenFile(path) }}
           onClose={onClose}
         />

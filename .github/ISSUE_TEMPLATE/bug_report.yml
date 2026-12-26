@@ -34,7 +34,7 @@ body:
     attributes:
       label: Atlas version
       description: Find it in Settings (or the app menu).
-      placeholder: 1.1.1
+      placeholder: 2.0.0
     validations:
       required: true
   - type: dropdown

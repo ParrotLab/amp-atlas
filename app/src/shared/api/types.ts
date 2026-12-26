@@ -195,6 +195,8 @@ export interface Run extends RunSummary {
   retriedBy: string | null
   /** The run whose session had ended, when this one carries on from it. */
   continues: string | null
+  /** Someone said a failed run is fine after all. Its error stays. Older servers leave this out. */
+  markedDone?: { by: PersonRef; at: string; note: string | null } | null
   toolCalls: ToolCall[]
   inboxItems: { id: string; type: InboxType; title: string; status: InboxStatus }[]
   /** Admins only: the full session in the Claude Console. */
@@ -234,7 +236,7 @@ export type InboxAction =
   | 'approve' | 'reject'                    // approve_action
   | 'answer'                                // needs_input
   | 'done' | 'cannot'                       // take_action
-  | 'fix' | 'run_again' | 'pause_agent' | 'resolve' // agent_issue
+  | 'fix' | 'run_again' | 'complete' | 'pause_agent' | 'resolve' // agent_issue
   | 'mark_read'                             // notice
 
 /**
@@ -256,6 +258,8 @@ export interface InboxItem {
   dueAt: string | null
   decision: { action: InboxAction; text: string | null; by: PersonRef; at: string } | null
   closedAt: string | null
+  /** Whether this person has read it, which says nothing about it being done. Older servers leave this out. */
+  read?: boolean
 }
 
 /** GET /v1/inbox/:item */
@@ -267,8 +271,10 @@ export interface InboxItemDetail extends InboxItem {
   details: InboxDetails
   /** What happened after the decision, such as why sending failed. */
   result: string | null
-  /** The run that a fix or running it again started. Older servers leave this out. */
+  /** The new run, when deciding this started one. A fix carries on in the same run. Older servers leave this out. */
   startedRun?: string | null
+  /** Why the run can't carry on with a fix, in a sentence for people. */
+  resumeProblem?: string | null
 }
 
 export type InboxDetails =

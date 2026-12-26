@@ -92,7 +92,7 @@ month's limit isn't used up, and that nobody pressed **Stop all agents**.
 Look in your **Inbox** or in **Work → Runs**, under **Needs you**.
 
 **"A run failed. Can I fix it without starting over?"**
-Yes. Press **Send a fix and carry on**. See
+Yes. Press **Send a fix and resume**. See
 [When a run fails](../03-everyday-workflows/07-agents-jobs-and-runs.md#when-a-run-fails).
 
 **"How do I stop it?"**

@@ -121,7 +121,7 @@ describe('the inbox', () => {
   it('approves an action exactly as shown, or with what was changed', async () => {
     open('/inbox/approve')
     const it = await detail(/late birthday cake/)
-    expect(it.getByText('Goes to 1 person')).toBeTruthy()
+    expect(it.getByText('1 person')).toBeTruthy()
     expect(it.getByText(/The next delivery is on us/)).toBeTruthy()
     expect(it.getByText('casey@larkspur.example')).toBeTruthy()
     await userEvent.click(it.getByRole('button', { name: 'Edit first' }))
@@ -161,70 +161,127 @@ describe('the inbox', () => {
       Object.assign(server.items.find(i => i.id === 'issue')!, { status: 'done', actions: [], decision: { action: 'resolve', text: null, by: PEOPLE.riley, at: new Date().toISOString() } })
       return { ok: false, reason: 'already_decided', error: 'Riley Ash already closed this.' }
     })
-    await userEvent.click((await detail(/didn’t work/)).getByRole('button', { name: 'Run it again as is' }))
+    await userEvent.click((await detail(/didn’t work/)).getByRole('button', { name: 'Send a fix and resume' }))
+    await userEvent.type((await detail(/didn’t work/)).getByLabelText(/What should the agent do differently/), 'Again{Enter}')
+    await userEvent.click((await detail(/didn’t work/)).getByRole('button', { name: 'Send and resume' }))
     expect(await screen.findByText('Riley Ash already closed this.')).toBeTruthy()
     expect(await (await detail(/didn’t work/)).findByText('Riley Ash closed this')).toBeTruthy()
   })
 
-  it('marks all the news read', async () => {
+  it('marks all the news done', async () => {
     open('/inbox')
-    await userEvent.click(await screen.findByRole('button', { name: 'Mark all FYI read' }))
-    expect(await screen.findByText('Marked 2 updates as read.')).toBeTruthy()
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark all FYI read' })).toBeNull())
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark all FYI done' }))
+    expect(await screen.findByText('Marked 2 updates as done.')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark all FYI done' })).toBeNull())
     expect(server.items.filter(i => i.status === 'open' && i.type !== 'notice')).toHaveLength(4)
   })
 
-  it('sends a fix, and then links to the run that carries on with it', async () => {
+  const choose = async (of: ReturnType<typeof within>, name: string) => {
+    await userEvent.click(await of.findByRole('button', { name: 'More choices' }))
+    await userEvent.click(of.getByRole('menuitem', { name }))
+  }
+
+  it('sends a fix, and the same run carries on', async () => {
     open('/inbox/issue')
     const it = await detail(/didn’t work/)
     // The server repeats the error in its text. People read it once.
     expect(it.getAllByText(/The shop’s till didn’t answer/)).toHaveLength(1)
     expect(it.getByText(/may already have changed or sent something/)).toBeTruthy()
-    await userEvent.click(it.getByRole('button', { name: 'Send a fix and carry on' }))
-    const send = it.getByRole('button', { name: 'Send it and carry on' }) as HTMLButtonElement
+    await userEvent.click(it.getByRole('button', { name: 'Send a fix and resume' }))
+    const send = it.getByRole('button', { name: 'Send and resume' }) as HTMLButtonElement
     expect(send.disabled).toBe(true)
     await userEvent.type(it.getByLabelText(/What should the agent do differently/), 'Use the till in the back')
     await userEvent.click(send)
     expect(asked('decide')).toEqual([['issue', { action: 'fix', text: 'Use the till in the back' }]])
-    expect(await it.findByText('Carrying on with the fix.')).toBeTruthy()
-    expect(it.getByText('You sent a fix')).toBeTruthy()
+    expect(await it.findByText('You sent a fix')).toBeTruthy()
     // It's done, but stays on screen, because there's something to watch.
-    await userEvent.click(it.getByRole('button', { name: 'Watch the new run' }))
+    await userEvent.click(it.getByRole('button', { name: 'Watch the run' }))
+    expect(where()).toBe('/operations/runs/run-refund')
+  })
+
+  it('restarts it as a new run, and links to that one', async () => {
+    open('/inbox/issue')
+    const it = await detail(/didn’t work/)
+    await choose(it, 'Restart the run')
+    expect(asked('decide')).toEqual([['issue', { action: 'run_again' }]])
+    await userEvent.click(await it.findByRole('button', { name: 'Watch the new run' }))
     expect(where()).toBe('/operations/runs/run-refund-next')
+  })
+
+  it.each([['Mark the run as complete', 'complete'], ['Do nothing', 'resolve'], ['Pause the agent', 'pause_agent']])('“%s” is done with it, and goes on to the next', async (name, action) => {
+    open('/inbox/issue')
+    await choose(await detail(/didn’t work/), name)
+    expect(asked('decide')).toEqual([['issue', { action }]])
+    await waitFor(() => expect(where()).toBe('/inbox/todo'))
+  })
+
+  it('says why a run can’t be resumed, and starts with the next best choice', async () => {
+    open('/inbox/issue')
+    Object.assign(server.items.find(i => i.id === 'issue')!, { actions: ['run_again', 'complete', 'resolve'], resumeProblem: 'It failed too long ago to resume.' })
+    serverChanged()
+    const it = await detail(/didn’t work/)
+    expect(await it.findByRole('button', { name: 'Restart the run' })).toBeTruthy()
+    await userEvent.click(it.getByRole('button', { name: 'More choices' }))
+    const fix = it.getByRole('menuitem', { name: 'Send a fix and resume' }) as HTMLButtonElement
+    expect(fix.disabled).toBe(true)
+    expect(fix.textContent).toContain('It failed too long ago to resume.')
+    await userEvent.keyboard('{Escape}')
+    expect(it.queryByRole('menu')).toBeNull()
+  })
+
+  it('counts an item as read once it’s opened, and can put that back without deciding anything', async () => {
+    open('/inbox')
+    const row = async () => within(await screen.findByRole('button', { name: /Refund order 1038.*didn’t work/ }))
+    expect(await (await row()).findByRole('img', { name: 'Unread' })).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: /Refund order 1038.*didn’t work/ }))
+    await waitFor(async () => expect((await row()).queryByRole('img', { name: 'Unread' })).toBeNull())
+    await userEvent.click(await (await detail('“Refund order 1038” didn’t work')).findByRole('button', { name: 'Mark as unread' }))
+    expect(await (await row()).findByRole('img', { name: 'Unread' })).toBeTruthy()
+    press('u')
+    await waitFor(() => expect(asked('markRead')).toEqual([['issue', true], ['issue', false], ['issue', true]]))
+    expect(asked('decide')).toEqual([])
+  })
+
+  it('leaves read and unread out when the server doesn’t keep it', async () => {
+    open('/inbox/issue')
+    for (const i of server.items) delete i.read
+    serverChanged()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Mark as (un)?read$/ })).toBeNull())
+    expect(screen.queryByRole('img', { name: 'Unread' })).toBeNull()
   })
 
   it('keeps the note when the fix couldn’t be sent', async () => {
     open('/inbox/issue')
     const it = await detail(/didn’t work/)
-    await userEvent.click(it.getByRole('button', { name: 'Send a fix and carry on' }))
+    await userEvent.click(it.getByRole('button', { name: 'Send a fix and resume' }))
     await userEvent.type(it.getByLabelText(/What should the agent do differently/), 'Use the till in the back')
     const real = server.ask.getMockImplementation()!
     server.ask.mockImplementation(async (name, ...args) => name === 'decide' ? { ok: false, reason: 'conflict', error: 'Every agent is stopped.' } : real(name, ...args))
-    await userEvent.click(it.getByRole('button', { name: 'Send it and carry on' }))
+    await userEvent.click(it.getByRole('button', { name: 'Send and resume' }))
     expect(await screen.findByText('Every agent is stopped.')).toBeTruthy()
     expect((it.getByLabelText(/What should the agent do differently/) as HTMLTextAreaElement).value).toBe('Use the till in the back')
   })
 
   it('offers only what the server can do', async () => {
     open('/inbox/issue')
-    // A server from before fixes, and a person who isn't an admin.
+    // An older server, and a person who isn't an admin.
     server.items.find(i => i.id === 'issue')!.actions = ['run_again', 'resolve']
     serverChanged()
     const it = await detail(/didn’t work/)
-    expect(await it.findByRole('button', { name: 'Run it again' })).toBeTruthy()
-    expect(it.queryByRole('button', { name: 'Send a fix and carry on' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Close, nothing more to do' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Pause the agent' })).toBeNull()
+    expect(await it.findByRole('button', { name: 'Restart the run' })).toBeTruthy()
+    await userEvent.click(it.getByRole('button', { name: 'More choices' }))
+    expect(it.getAllByRole('menuitem').map(m => m.getAttribute('aria-label'))).toEqual(['Restart the run', 'Do nothing'])
   })
 
-  it('has a way to the run, job, playbook and sub-system, but runs and jobs only for people who may see them', async () => {
+  it('links to the run, job, playbook and sub-system, but runs and jobs only for people who may see them', async () => {
     open('/inbox/approve')
-    const doors = async () => (await detail('Look closer')).getAllByRole('button').map(b => b.textContent)
-    await waitFor(async () => expect(await doors()).toEqual(['Open the run', 'Open the job', 'Open the playbook', 'Open the sub-system']))
-    expect(screen.queryByText('What happened so far')).toBeNull()
+    const links = async () => (await detail(/late birthday cake/)).getAllByRole('link').map(l => l.getAttribute('href'))
+    await waitFor(async () => expect(await links()).toEqual([
+      '/agent/demo/care-agent', '/operations/runs/run-reply', '/operations/jobs/orders/answer', expect.stringContaining('/system/demo?open='), '/system/demo', '/system/demo/sub/customer-care',
+    ]))
     cleanup(); forgetServer()
     open('/inbox/approve', 'user')
-    await waitFor(async () => expect(await doors()).toEqual(['Open the sub-system']))
+    await waitFor(async () => expect(await links()).toEqual(['/agent/demo/care-agent', '/system/demo', '/system/demo/sub/customer-care']))
     expect(asked('run')).toEqual([])
     expect(asked('jobs')).toEqual([])
   })
@@ -395,18 +452,22 @@ describe('operations', () => {
     // The box is open already, and the error isn't said twice.
     await userEvent.type(needs.getByLabelText(/What should the agent do differently/), 'Use the till in the back')
     expect(screen.queryByRole('region', { name: 'What came out of it' })).toBeNull()
-    await userEvent.click(needs.getByRole('button', { name: 'Send it and carry on' }))
+    await userEvent.click(needs.getByRole('button', { name: 'Send and resume' }))
     expect(asked('decide')).toEqual([['issue', { action: 'fix', text: 'Use the till in the back' }]])
-    await userEvent.click(await (await detail('What happened next')).findByRole('button', { name: 'Watch the new run' }))
-    expect(where()).toBe('/operations/runs/run-refund-next')
+    // It's the same run, going again.
+    expect(await screen.findByText('Running', { selector: '.stat b' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'It needs you' })).toBeNull()
   })
 
-  it('closes a failed run from its own page, and then shows what came out of it', async () => {
+  it('marks a failed run as complete, and says who did', async () => {
     open('/operations/runs/run-refund', 'manager')
-    await userEvent.click(await (await detail('It needs you')).findByRole('button', { name: 'Close, nothing more to do' }))
-    expect(asked('decide')).toEqual([['issue', { action: 'resolve' }]])
+    const needs = await detail('It needs you')
+    await userEvent.click(await needs.findByRole('button', { name: 'More choices' }))
+    await userEvent.click(needs.getByRole('menuitem', { name: 'Mark the run as complete' }))
+    expect(asked('decide')).toEqual([['issue', { action: 'complete' }]])
+    expect(await screen.findByText('Marked complete by Morgan Vale')).toBeTruthy()
+    // What went wrong is still there to read.
     expect((await (await detail('What came out of it')).findByRole('note')).textContent).toBe('The shop’s till didn’t answer.')
-    expect(screen.queryByRole('region', { name: 'It needs you' })).toBeNull()
   })
 
   it('groups runs by day, system or job', async () => {

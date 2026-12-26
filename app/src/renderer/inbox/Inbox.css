@@ -67,11 +67,16 @@
 .fine { font-size: 12px; line-height: 1.5; color: var(--at-ink-3); }
 .question { font-size: 15px; font-weight: 500; }
 
-/* What an item is about, each with a way in */
-.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
-.doors li { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 14px 16px; font-size: 14px; border: 1px solid var(--at-line); border-radius: 12px; }
-.doors small { flex: 1; font-size: 13px; line-height: 1.45; color: var(--at-ink-3); overflow-wrap: anywhere; }
-.doors .btn { margin-top: 8px; }
+/* What an item is about: its properties, two beside each other when there's room */
+.detail-head .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0 28px; border-bottom: 1px solid var(--at-line-soft); }
+.detail-head .facts > div { grid-template-columns: 76px minmax(0, 1fr); align-items: baseline; padding: 8px 0; }
+.detail-head .facts a { color: var(--at-violet-ink); text-decoration: none; }
+.detail-head .facts a:hover { text-decoration: underline; }
+.detail-head .facts .name-cell { flex-wrap: wrap; gap: 4px 6px; }
+.detail-head .read-toggle { margin-left: auto; font: inherit; font-size: 12px; cursor: pointer; background: none; border: 0; }
+
+.inbox-row.read .inbox-row-text b { font-weight: 400; }
+.unread { display: inline-block; width: 8px; height: 8px; margin: 0 7px 1px 0; background: var(--at-violet); border-radius: 50%; }
 
 .options { display: flex; flex-direction: column; gap: 8px; }
 .options label { display: flex; gap: 12px; align-items: center; padding: 13px 14px; font-size: 14px; cursor: pointer; border: 1px solid var(--at-line); border-radius: 12px; }

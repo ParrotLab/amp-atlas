@@ -207,9 +207,11 @@ export default function DraftReview({ place, number, item, onDecided }: DraftRev
   return (
     <>
       <section className="card detail" aria-label={title}>
-        <DetailHead type="review_draft" title={title} when={pr ? `Draft, sent ${ago(pr.createdAt)}` : item ? `Draft, sent ${ago(item.createdAt)}` : ''} dueAt={item?.status === 'open' ? item.dueAt : null}>
-          <span>{place.name}</span>
-          {author && <span className="with-shape"><PersonShape name={author.name || author.login} size={18} />{mine ? 'Your draft' : author.name || author.login}</span>}
+        <DetailHead type="review_draft" title={title} when={pr ? `Draft, sent ${ago(pr.createdAt)}` : item ? `Draft, sent ${ago(item.createdAt)}` : ''} dueAt={item?.status === 'open' ? item.dueAt : null} item={item}>
+          <div className="detail-from">
+            <span>{place.name}</span>
+            {author && <span className="with-shape"><PersonShape name={author.name || author.login} size={18} />{mine ? 'Your draft' : author.name || author.login}</span>}
+          </div>
         </DetailHead>
         {item && <Decided item={item} />}
         {over && <GitHubLink url={details?.url} />}

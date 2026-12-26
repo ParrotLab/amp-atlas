@@ -42,7 +42,7 @@ export function stepsOf(events: RunEvent[]): Step[] {
   for (const e of events) {
     const base = { id: e.id, at: e.at, detail: '', tone: 'plain' as Step['tone'] }
     if (e.type === 'request') {
-      steps.push(asked ? { ...base, title: 'Got an answer', detail: e.text } : { ...base, title: 'Started', detail: e.text })
+      steps.push(asked ? { ...base, title: 'Got an answer', detail: e.text } : steps.length ? { ...base, title: 'Picked up again', detail: e.text } : { ...base, title: 'Started', detail: e.text })
       asked = true
     } else if (e.type === 'message') {
       if (e.text.trim()) steps.push({ ...base, ...said(e.text) })

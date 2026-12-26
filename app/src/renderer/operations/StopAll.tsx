@@ -9,7 +9,7 @@ import { count, when } from '../utils/when'
 
 const by = ({ at, by }: NonNullable<StopState['stopped']>) => `${by.name} stopped them ${when(at)}`
 
-/** Said on every page of Operations while everything is stopped, so nobody wonders why nothing runs. */
+/** Said on every page about agents while everything is stopped, so nobody wonders why nothing runs. */
 export function StoppedNote() {
   const { value } = useServer('stop', [], 60_000)
   if (!value?.stopped) return null

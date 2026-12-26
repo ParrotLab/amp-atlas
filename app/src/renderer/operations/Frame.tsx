@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import Select from '../components/Select'
 import { useCompanyNow } from '../hooks/useCompany'
 import type { Places } from '../hooks/usePlaces'
@@ -8,19 +8,27 @@ import PageHeader from '../ui/PageHeader'
 import { StoppedNote } from './StopAll'
 import './Operations.css'
 
-/** The heading and tabs every part of Operations shares. */
-export default function Frame({ subtitle, actions, children }: { subtitle: ReactNode; actions?: ReactNode; children: ReactNode }) {
-  const admin = useCompanyNow()?.membership.person.role === 'admin'
+/** The heading and tabs of People & agents. Everyone has the first two. Managers and admins also see the agents' work. */
+export default function Frame({ about, actions, children }: { about?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  const role = useCompanyNow()?.membership.person.role ?? 'user'
+  const { pathname } = useLocation()
   return (
     <Page>
-      <PageHeader title="Operations" subtitle={subtitle} actions={actions} />
-      <nav className="page-tabs" aria-label="Operations">
-        <NavLink to="/operations" end>Runs</NavLink>
-        <NavLink to="/operations/jobs">Jobs</NavLink>
-        <NavLink to="/operations/log">Action log</NavLink>
-        {admin && <NavLink to="/operations/cost">Cost and usage</NavLink>}
+      <PageHeader title="People & agents" subtitle="Who runs what, who to ask, and the agents that help." actions={actions} />
+      <nav className="page-tabs" aria-label="People & agents">
+        <NavLink to="/people">People</NavLink>
+        <NavLink to="/agents">Agents</NavLink>
+        {role !== 'user' && (
+          <>
+            <NavLink to="/operations" end>Runs</NavLink>
+            <NavLink to="/operations/jobs">Jobs</NavLink>
+            <NavLink to="/operations/log">Action log</NavLink>
+          </>
+        )}
+        {role === 'admin' && <NavLink to="/operations/cost">Cost and usage</NavLink>}
       </nav>
-      <StoppedNote />
+      {role !== 'user' && !pathname.startsWith('/people') && <StoppedNote />}
+      {about && <p className="ops-note">{about}</p>}
       {children}
     </Page>
   )

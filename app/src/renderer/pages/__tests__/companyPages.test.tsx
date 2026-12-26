@@ -263,14 +263,15 @@ describe('a sub-system’s metrics', () => {
 })
 
 describe('people and agents', () => {
-  it('shows what someone runs, decides, and has waiting', async () => {
-    open('/people/riley')
+  it('shows what someone looks after, works on, approves, and has waiting', async () => {
+    open('/people/riley', 'admin')
     const top = await card('Riley Stone')
     expect(top.getByText(/works in|Manager/)).toBeTruthy()
-    expect((await card('Runs')).getByText('Baking')).toBeTruthy()
+    expect((await card('Looks after')).getByText('Baking')).toBeTruthy()
     // Riley runs the system, but the shop was given to Sam.
-    expect((await card('Runs')).queryByText('Shop')).toBeNull()
-    expect((await card('Decides')).getByText('Money')).toBeTruthy()
+    expect((await card('Looks after')).queryByText('Shop')).toBeNull()
+    expect((await card('Approves')).getByText('Money')).toBeTruthy()
+    expect(await (await card('Working on')).findByText('Sourdough')).toBeTruthy()
     expect(await (await card('Waiting on Riley')).findByText('Label the flour')).toBeTruthy()
   })
 

@@ -1,7 +1,6 @@
 import { Fragment, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { RunStatus, RunSummary, RunType } from '../../shared/api/types'
-import { useCompanyNow } from '../hooks/useCompany'
 import { usePlaces } from '../hooks/usePlaces'
 import { usePages, useServer } from '../hooks/useServer'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
@@ -35,7 +34,6 @@ function useNow(on: boolean, system: string) {
 /** Every time AI did some work: what needs this person, what's going on, then what's finished. */
 export default function Runs() {
   const [params] = useSearchParams()
-  const company = useCompanyNow()?.membership.company
   const places = usePlaces()
   const [period, setPeriod] = useState(params.get('agent') || params.get('job') ? '29' : '6')
   const [system, setSystem] = useState(params.get('system') ?? '')
@@ -64,7 +62,7 @@ export default function Runs() {
   const isPart = (at: number) => !!runs.more && (group !== 'day' || at === groups.length - 1)
 
   return (
-    <Frame subtitle={`Every time AI does work${company ? ` for ${company}` : ''}, whoever or whatever started it.`}>
+    <Frame about="Every time AI does work, whoever or whatever started it.">
       {!runs.value ? <NoAnswerYet of={runs} /> : (
         <>
           <MayBeOld of={runs} />

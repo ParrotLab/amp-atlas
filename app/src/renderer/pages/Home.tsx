@@ -101,7 +101,7 @@ function managerCards({ whole, work, login }: CardsProps) {
       <>
         <Card title="Company map" action={<Link className="quiet-link" to="/map">Open map</Link>}><MiniMap systems={whole.systems} /></Card>
         {agents.length > 0 && (
-          <Card title={theirs.length ? 'Your agents' : 'Agents'} action={<Link className="quiet-link" to="/people">See all</Link>}>
+          <Card title={theirs.length ? 'Your agents' : 'Agents'} action={<Link className="quiet-link" to="/agents">See all</Link>}>
             {agents.slice(0, FEW).map(a => <AgentRow key={`${a.system.id} ${a.agent.id}`} {...a} />)}
           </Card>
         )}

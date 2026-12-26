@@ -14,6 +14,7 @@ const REQUESTS: { [K in keyof ServerCalls]: (...args: Parameters<ServerCalls[K]>
   inboxItem: (id) => ({ path: `/v1/inbox/${part(id)}` }),
   systemInbox: (system) => ({ path: `/v1/systems/${part(system)}/inbox` }),
   decide: (id, body) => ({ method: 'POST', path: `/v1/inbox/${part(id)}/decide`, body }),
+  agents: (query) => ({ path: '/v1/agents', query }),
   agent: (system, id) => ({ path: named('agents', system, id) }),
   pauseAgent: (system, id, paused) => ({ method: 'POST', path: `${named('agents', system, id)}/${paused ? 'pause' : 'resume'}` }),
   jobs: (query) => ({ path: '/v1/jobs', query }),

@@ -15,8 +15,7 @@ says who has it.
 | **Scorecard** | The company's weekly numbers | Admins |
 | **Company map** | Every System, and how the parts fit together | Everyone |
 | **Inbox** | Everything waiting on you, with a count | Everyone |
-| **Operations** | What AI is doing: runs, jobs and the action log | Managers and admins |
-| **People & agents** | Who runs what, and the agents that help | Everyone |
+| **People & agents** | Who runs what, the agents that help, and what they're doing | Everyone. Some tabs are for managers and admins |
 | **Work** | Drafts, reviews and projects | Everyone |
 | **Systems** | A link to each of your Systems | Everyone |
 | **Settings** | Your account, and the company's settings for admins | Everyone |

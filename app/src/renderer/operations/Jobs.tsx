@@ -85,7 +85,7 @@ export default function Jobs() {
   const jobsIn = (section: JobSection) => section.groups.flatMap(g => g.jobs)
 
   return (
-    <Frame subtitle="A job is planned work: one agent, the playbooks it runs, when it runs, and who owns it." actions={<NewJobButton />}>
+    <Frame about="A job is planned work: one agent, the playbooks it runs, when it runs, and who owns it." actions={<NewJobButton />}>
       {!loaded.value ? <NoAnswerYet of={loaded} /> : (
         <>
           <MayBeOld of={loaded} />

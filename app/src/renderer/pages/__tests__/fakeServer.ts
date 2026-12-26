@@ -139,6 +139,8 @@ export function createFakeServer({ role = 'admin' as Role, me = morgan as Person
       Object.assign(i, { status: CLOSED[action] ?? 'done', actions: [], decision: { action, text: text ?? null, by: me, at: minutesAgo(0) }, closedAt: minutesAgo(0) })
       return i
     },
+    agents: () => agents,
+    systemInbox: system => page(items.filter(i => i.status === 'open' && i.system === system), {}),
     agent: (_system, id) => find(agents.find(a => a.id === id)),
     pauseAgent: (_system, id, paused) => Object.assign(find(agents.find(a => a.id === id)), { paused: paused ? { at: minutesAgo(0), by: me } : null }),
     jobs: () => jobs,

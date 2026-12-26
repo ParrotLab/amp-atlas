@@ -35,6 +35,7 @@ How to use Atlas, for people who aren't engineers.
 7. [Agents, jobs and runs](./03-everyday-workflows/07-agents-jobs-and-runs.md)
 8. [The scorecard and hours saved](./03-everyday-workflows/08-scorecard-and-hours-saved.md)
 9. [Ask Claude](./03-everyday-workflows/09-ask-claude.md)
+10. [Planning: breakthroughs and projects](./03-everyday-workflows/10-planning.md)
 
 ## 4. Reference
 1. [Templates guide](./04-reference/01-templates-guide.md)

@@ -12,7 +12,7 @@ import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { PersonShape, WorkShape } from '../ui/Shapes'
 import { stopWaiting, useCloudWork } from '../utils/cloudWork'
-import { fileLink } from '../utils/links'
+import { projectLink } from '../utils/links'
 import { getSystem } from '../utils/systemStore'
 import { count, when } from '../utils/when'
 import { placeOf, type PublishedItem, type WorkItem } from '../utils/workItems'
@@ -113,7 +113,7 @@ export default function Work() {
           <Card title="Projects" flush action={<small>From each system’s work folder. {count(whole!.stalledAfterDays, 'day')} without a change counts as stalled.</small>}>
             <DataTable
               label="Projects" rows={work.projects} rowKey={p => p.key} empty="No projects yet."
-              onOpen={p => void navigate(fileLink(p.system.id, p.open))}
+              onOpen={p => void navigate(projectLink(p.system.id, p.path))}
               columns={[
                 { key: 'name', header: 'Project', cell: p => <span className="name-cell"><WorkShape size={12} />{p.name}</span> },
                 { key: 'where', header: 'Where', cell: p => placeOf(p.system, p.subSystem ? [p.subSystem] : []) },

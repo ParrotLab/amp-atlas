@@ -11,6 +11,7 @@ says who has it.
 |---|---|---|
 | **Search** (⌘K) | Jump to anything by name | Everyone |
 | **Home** | What needs you, and where you left off | Everyone |
+| **Planning** | What the company is trying to do, and how its projects are going | Managers and admins |
 | **Scorecard** | The company's weekly numbers | Admins |
 | **Company map** | Every System, and how the parts fit together | Everyone |
 | **Inbox** | Everything waiting on you, with a count | Everyone |
@@ -84,8 +85,16 @@ Click the name of the version to switch, or to start a new Draft.
 ## Work
 
 **Work** is a board with every Draft and where it is: Draft, In review, Ready to publish, Stalled, or
-Published this week. Projects are listed below it. See
+Published this week. Projects are listed below it, and clicking one opens its page. See
 [Drafts and projects](../02-core-concepts/04-drafts-and-projects.md).
+
+---
+
+## Planning
+
+**Planning** has the quarter's breakthroughs at the top and every project below them. Managers see the
+Systems they're in, and admins see all of them. See
+[Planning: breakthroughs and projects](../03-everyday-workflows/10-planning.md).
 
 ---
 

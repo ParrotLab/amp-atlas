@@ -6,7 +6,7 @@ import { keepOriginal } from '../utils/keepOriginal'
 import { toEditorMarkdown } from '../utils/placeholders'
 import { useFileWatchers } from '../hooks/useFileWatchers'
 import { EyeIcon } from './SystemIcons'
-import EditorBubbleMenu from './EditorBubbleMenu'
+import EditorBubbleMenu, { type SelectionAction } from './EditorBubbleMenu'
 import EditorLinkMenu from './EditorLinkMenu'
 import { SlashCommand } from './slashCommand'
 import './FileViewer.css'
@@ -25,11 +25,13 @@ interface FileViewerProps {
   onSaveAgain?: () => void
   /** The file's name and details, shown above the text. */
   header?: ReactNode
+  /** What else people can do with text they select, while reading too. */
+  selectionActions?: SelectionAction[]
 }
 
 export default function FileViewer({
   filePath, rootPath, readOnly, body, onBodyChange, focusMode,
-  clash, onSettleClash, saveError, onSaveAgain, header,
+  clash, onSettleClash, saveError, onSaveAgain, header, selectionActions,
 }: FileViewerProps) {
   const [tableMenu, setTableMenu] = useState<{ x: number; y: number } | null>(null)
 
@@ -157,7 +159,7 @@ export default function FileViewer({
           </div>
         )}
         {header}
-        {editor && !readOnly && <EditorBubbleMenu editor={editor} />}
+        {editor && (!readOnly || !!selectionActions?.length) && <EditorBubbleMenu editor={editor} actions={selectionActions} />}
         {editor && !readOnly && <EditorLinkMenu editor={editor} />}
         <EditorContent editor={editor} className="file-viewer-body" />
         {tableMenu && editor && (

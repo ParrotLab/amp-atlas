@@ -35,6 +35,8 @@ export interface WorkItem {
   stalledFor: number | null
   subSystems: string[]
   files: number
+  /** The files it changes, by their path in the system. */
+  paths: string[]
   by: string
   mine: boolean
   /** The next step is this person's. */
@@ -103,7 +105,7 @@ export function allWork(whole: WholeCompany, read: SystemWork[], me: { login: st
       const mine = r.author.login === me.login
       items.push({
         key: `${system.id} #${r.number}`, system, title: r.title, branch: r.headRefName, number: r.number, state, changedAt, mine,
-        stalledFor: stalled(changedAt), subSystems: subSystemsOf(system, r.files), files: r.changedFiles,
+        stalledFor: stalled(changedAt), subSystems: subSystemsOf(system, r.files), files: r.changedFiles, paths: r.files,
         by: nameOf(whole.people, r.author.login),
         needsMe: !r.draft && (inbox.tab === 'review' || (mine && (state === 'ready' || state === 'changes'))),
         waitingOn: state === 'review' ? r.requestedReviewers.map(l => nameOf(whole.people, l)) : [], here: !!here,
@@ -116,7 +118,7 @@ export function allWork(whole: WholeCompany, read: SystemWork[], me: { login: st
       const changedAt = d.changedAt ?? known?.createdAt ?? null
       items.push({
         key: `${system.id} ${d.branch}`, system, title: known?.title || humanize(d.branch), branch: d.branch, state: 'draft', changedAt, mine: true,
-        stalledFor: stalled(changedAt), subSystems: subSystemsOf(system, d.files), files: d.files.length,
+        stalledFor: stalled(changedAt), subSystems: subSystemsOf(system, d.files), files: d.files.length, paths: d.files,
         by: me.name, needsMe: false, waitingOn: [], here: true,
       })
     }

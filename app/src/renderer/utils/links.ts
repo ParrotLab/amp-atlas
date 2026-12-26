@@ -11,3 +11,6 @@ export const jobLink = (system: string, jobId: string): string => `/operations/j
 export const jobRunsLink = (system: string, jobId: string): string => `/operations?system=${part(system)}&job=${part(jobId)}`
 export const personLink = (login: string): string => `/people/${part(login)}`
 export const mapLink = (systemId: string, subSystemId?: string): string => `/map/${systemId}${subSystemId ? `?show=${part(subSystemId)}` : ''}`
+const inSystem = (systemId: string, path: string): string => `${systemId}/${path.split('/').map(part).join('/')}`
+export const breakthroughLink = (systemId: string, path: string): string => `/planning/breakthrough/${inSystem(systemId, path)}`
+export const projectLink = (systemId: string, path: string, tab = ''): string => `/planning/project/${inSystem(systemId, path)}${tab && `?tab=${tab}`}`

@@ -6,7 +6,7 @@ import { dirname, join } from 'path'
 import { simpleGit } from 'simple-git'
 import { createDraft } from '../draftFolders'
 import { searchText } from '../searchText'
-import { listDrafts, listProjects, listPublished } from '../work'
+import { listDrafts, listPlanning, listProjects, listPublished } from '../work'
 
 let root: string, system: string
 const write = (folder: string, file: string, text: string) => {
@@ -37,6 +37,41 @@ beforeEach(async () => {
   await simpleGit(system).push('origin', 'main')
 })
 afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+describe('a system’s plans', () => {
+  const oven = 'work/baking/projects/new-oven'
+  const options = () => ({ drafts: join(root, 'Drafts') })
+  const plan = async () => (await listPlanning(system)).projects.find((p) => p.path === oven)!
+  const UPDATE = '# Updates\n\n## 2027-01-04\n\n**Status:** On track\n**What changed:** It’s here.\n'
+
+  it('shows a person’s own draft until it’s published, and then what others publish after it', async () => {
+    const { folder, branch } = await createDraft(system, 'Oven update', options())
+    expect((await plan()).from).toEqual({ branch: null, folder: system })
+    write(folder, `${oven}/updates.md`, UPDATE)
+    expect(await plan()).toMatchObject({ from: { branch, folder }, latest: { date: '2027-01-04', going: 'on-track' } })
+
+    // Published with all its changes in one, as GitHub does it. The draft is still on this computer.
+    await save(folder, 'Say how it’s going', daysAgo(1))
+    write(system, `${oven}/updates.md`, UPDATE)
+    await save(system, 'Oven update (#5)', daysAgo(1))
+    await simpleGit(system).push('origin', 'main')
+    expect((await plan()).from.branch).toBeNull()
+    write(system, `${oven}/updates.md`, UPDATE.replace('On track', 'Stuck'))
+    await save(system, 'Oven update (#6)', daysAgo(0))
+    await simpleGit(system).push('origin', 'main')
+    expect(await plan()).toMatchObject({ from: { branch: null }, latest: { going: 'stuck' } })
+  })
+
+  it('finds breakthroughs, and the drafts that link themselves to a project', async () => {
+    const { folder, branch } = await createDraft(system, 'Oven rota', options())
+    write(folder, 'rota.md', 'Monday')
+    write(folder, `${oven}/drafts/oven-rota.md`, `---\ndraft: ${branch}\ntitle: Oven rota\n---\n`)
+    write(folder, 'work/breakthroughs/more-bread/breakthrough.md', '---\nstatus: Proposed\n---\n\n# Bake more bread\n')
+    expect((await listPlanning(system)).breakthroughs).toMatchObject([{ id: 'more-bread', title: 'Bake more bread', phase: 'planned', from: { branch } }])
+    // The record of a draft isn't a change to the project itself.
+    expect(await plan()).toMatchObject({ from: { branch: null }, linkedDrafts: [{ branch, title: 'Oven rota' }] })
+  })
+})
 
 describe('what’s going on in a system', () => {
   it('lists projects with who owns them and when they last changed', async () => {

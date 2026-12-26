@@ -145,7 +145,25 @@ const guardrailsFile = z.strictObject({
   }),
 })
 
+/** How the company plans. Older versions of Atlas pass over this file. */
+const planningFile = z.strictObject({
+  version,
+  /** Owning more projects in progress than this shows a note. It never stops anyone. */
+  'most-active-projects': whole.min(1, { error: 'should be at least 1' }).default(5),
+  /** Where the leadership meeting's briefs are kept. Only admins see them. Each one is named by its date. */
+  briefs: z.strictObject({ system: id, folder: file }).optional(),
+  /** An AI teammate outside Atlas that can take on part of a plan. */
+  assistant: z.strictObject({
+    name: text,
+    /** Where to ask it, such as a Slack channel. */
+    link: secureUrl,
+    /** The only people who can send it work. */
+    people: z.array(login).min(1, { error: 'needs at least one GitHub username' }),
+  }).optional(),
+})
+
 export const SCHEMAS = {
+  planning: planningFile,
   company: companyFile,
   people: peopleFile,
   system: systemFile,
@@ -181,4 +199,6 @@ export type Company = FileOf<'company'> & {
   /** Null when the company hasn't set them. Nothing may run by itself without guardrails. */
   inbox: FileOf<'inbox'>['types'] | null
   guardrails: Guardrails | null
+  /** Left out when the company hasn't set any of it. */
+  planning?: FileOf<'planning'>
 }

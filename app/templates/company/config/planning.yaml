@@ -1,0 +1,15 @@
+version: 1
+
+# Owning more projects in progress than this shows a note. It never stops anyone.
+most-active-projects: 5
+
+# The leadership meeting's briefs, one file for each date, such as 2027-01-05.md. Only admins see them in Atlas.
+# briefs:
+#   system: orders
+#   folder: reference/briefs
+
+# An AI teammate outside Atlas. The people listed here can send it part of a project's plan.
+# assistant:
+#   name: Pip
+#   link: https://larkspur.example.com/ask-pip
+#   people: [larkspur-riley]

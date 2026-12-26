@@ -56,6 +56,10 @@ export function registerReviewHandlers(checks: DraftChecks): void {
     try { return { ok: true, prs: await github.listPRs(repoPath) } } catch (error) { logError('listPRs', error); return { ok: false, prs: [], error: plainError(error) } }
   })
 
+  handleSystem('git:publishedDraft', async (repoPath, branch: string) => {
+    try { return { ok: true, published: await github.publishedDraft(repoPath, String(branch)) } } catch (error) { return { ok: false, published: null, error: plainError(error) } }
+  })
+
   handleSystem('git:prDiff', async (repoPath, prNumber: number) => {
     try { return { ok: true, files: await github.prFiles(repoPath, prNumber) } } catch (error) { return { ok: false, error: plainError(error), files: [] } }
   })

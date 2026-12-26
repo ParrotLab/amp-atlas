@@ -134,7 +134,7 @@ function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plan
     <Page>
       <PageHeader
         title={project.title}
-        crumbs={[role === 'user' ? { label: 'Work', to: '/work' } : { label: 'Planning', to: '/planning' }, { label: 'Project' }]}
+        crumbs={[role === 'user' ? { label: 'Projects', to: '/work/projects' } : { label: 'Planning', to: '/planning' }, { label: 'Project' }]}
         shape={places.length === 1 ? <SystemShape color={places[0].color} icon={places[0].icon} size={40} label={places[0].name} /> : <WorkShape size={26} />}
         subtitle={breakthrough && <>Part of <Link className="plan-link-text" to={breakthroughLink(breakthrough.system.id, breakthrough.path)}>{breakthrough.title}</Link></>}
         actions={<><CopyForClaude text={async () => projectForClaude({ project, breakthrough, plan: await read(inside('plan.md')), drafts })} />{startButton}</>}
@@ -234,6 +234,6 @@ export default function ProjectPage() {
   const { whole, work, plans, reload } = usePlanning()
   if (!whole || !work || !plans) return <Page><p className="card-empty" role="status">Loading…</p></Page>
   const project = plans.projects.find(p => p.system.id === systemId && p.path === path)
-  if (!project) return <Page><PageHeader title="This project isn’t here" subtitle="It may have been renamed, moved or deleted. Projects that aren’t published yet only show for the person who’s writing them." crumbs={[{ label: 'Work', to: '/work' }, { label: 'Project' }]} /></Page>
+  if (!project) return <Page><PageHeader title="This project isn’t here" subtitle="It may have been renamed, moved or deleted. Projects that aren’t published yet only show for the person who’s writing them." crumbs={[{ label: 'Projects', to: '/work/projects' }, { label: 'Project' }]} /></Page>
   return <Project key={project.key} live={project} plans={plans} work={work} whole={whole} reload={reload} />
 }

@@ -41,7 +41,7 @@ export default function JobPage() {
   const job = loaded.value?.find(j => j.id === jobId)
   const [inSystem, inSub] = places.parts(system, job && places.subSystemOf(system, job.playbooks))
   const crumbs = [
-    { label: 'Jobs', to: '/operations/jobs' },
+    { label: 'Work', to: '/work' }, { label: 'Jobs', to: '/operations/jobs' },
     { label: inSystem.name, to: inSystem.link ?? undefined },
     ...inSub ? [{ label: inSub.name, to: inSub.link ?? undefined }] : [],
     { label: job?.name ?? jobId },

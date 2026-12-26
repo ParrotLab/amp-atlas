@@ -117,7 +117,7 @@ You can't change your own role. Another admin has to do that.
 
 1. **If they manage a System or a sub-system**, choose a new manager first. That's in your company's
    settings files, in `config/systems`. Atlas won't take them out until it's done.
-2. **If they own a job**, give it a new owner: open it in **People & agents → Jobs**, press **Change it**, and
+2. **If they own a job**, give it a new owner: open it in **Work → Jobs**, press **Change it**, and
    publish the change. A job stops running if its owner isn't on the team.
 3. In **People & roles**, press **Change** next to their name, then **Take out of Atlas**.
 4. **Take away their access on GitHub.** Do this the same day. Until you do, they can still open the

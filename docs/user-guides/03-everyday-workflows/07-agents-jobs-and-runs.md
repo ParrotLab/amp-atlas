@@ -3,14 +3,15 @@
 Some playbooks can be run by AI, without anyone sitting there. This guide explains how that works, how
 to follow it, and how to stop it.
 
-It's all in **People & agents**. Everything about runs and jobs needs your company to have an Atlas server.
+**People & agents** says who the agents are. **Work** has what they do, next to what people are making.
+Everything about runs and jobs needs your company to have an Atlas server.
 
-| Tab | What it shows | Who sees it |
+| Where | What it shows | Who sees it |
 |---|---|---|
-| **People** | Who runs what, what they're working on, and what they approve | Everyone. Only admins see what's waiting on each person |
-| **Agents** | What each agent does, where it works, and who looks after it | Everyone. Managers and admins also see what it's doing now |
-| **Runs**, **Jobs**, **Action log** | The work agents do, for the Systems you can open | Managers and admins |
-| **Cost and usage** | What AI work costs | Admins |
+| **People & agents → People** | Who runs what, what they're working on, and what they approve | Everyone. Only admins see what's waiting on each person |
+| **People & agents → Agents** | What each agent does, where it works, and who looks after it | Everyone. Managers and admins also see what it's doing now |
+| **Work → Runs**, **Jobs**, **Action log** | The work agents do, for the Systems you can open | Managers and admins |
+| **Work → Cost and usage** | What AI work costs | Admins |
 
 ---
 
@@ -24,7 +25,7 @@ It's all in **People & agents**. Everything about runs and jobs needs your compa
 
 ## Plan a job
 
-1. Open **People & agents → Jobs** and press **+ New job**.
+1. Open **Work → Jobs** and press **+ New job**.
 2. Say what it does, and choose the **System**, the **agent** and the **playbooks it runs**.
 3. Choose **when it starts**: every day, on weekdays, once a week, when someone starts it, or when another
    app asks for it.
@@ -40,7 +41,7 @@ approved project.
 
 ## See and change a job
 
-**People & agents → Jobs** lists them all. Group them by System, by next run or by agent. Click one to open its
+**Work → Jobs** lists them all. Group them by System, by next run or by agent. Click one to open its
 page, with its next run, its last run, the playbooks it runs and everything it did before.
 
 - **Change it** opens the job's file. Changing it is a Draft, like any other change.
@@ -51,7 +52,7 @@ page, with its next run, its last run, the playbooks it runs and everything it d
 
 ## Follow a run
 
-**People & agents → Runs** has three parts:
+**Work → Runs** has three parts:
 
 1. **Needs you:** runs that are waiting for your answer.
 2. **In progress:** what's going on now.
@@ -59,6 +60,7 @@ page, with its next run, its last run, the playbooks it runs and everything it d
 
 Click a run to see what happened:
 
+- **It needs you:** what went wrong, and what you can do about it. Only on a run that failed.
 - **In the inbox:** what it asked a person, who has it, and what they decided.
 - **What came out of it:** the result. **Open the result** takes you to it.
 - **What it changed outside Atlas:** anything it sent or changed in another app.
@@ -80,10 +82,32 @@ Agents stop and ask when they need a person. You'll find it in your **Inbox**.
 - **Question:** pick an answer or write your own. The agent carries on with it.
 - **Yours to do:** do the step, then press **Done, carry on**. If you can't, press **I can't do this** and
   say why.
-- **Agent issue:** something failed. Read what went wrong, then run it again or close it.
+- **Agent issue:** something failed. See [When a run fails](#when-a-run-fails).
+
+Under **Look closer** there's a button for the run, its job, its playbook and its sub-system.
 
 Some actions can only be approved by an admin, such as a message with sensitive information. Atlas says
 so when that's the case.
+
+---
+
+## When a run fails
+
+It shows up in the **Inbox** of whoever owns the job. The run's own page has the same buttons.
+
+| Button | What it does |
+|---|---|
+| **Send a fix and carry on** | You write what the agent should do differently, such as the right link. A new run picks up from there. It gets your note, what went wrong, and what the first run already did |
+| **Run it again as is** | Starts over with the same instructions. Good when an app was only down for a while |
+| **Close, nothing more to do** | Takes it out of the inbox. The run stays failed, and the job keeps its schedule |
+| **Pause the agent** | The agent won't start anything new, in any job, until an admin turns it back on. Only admins have it, in the Inbox |
+
+After a fix, press **Watch the new run** to follow it. If that one fails too, you get a new item.
+
+**Open the run first if it might have sent something.** What it already changed is under
+**What it changed outside Atlas**.
+
+You only see the buttons that would work. For example, a run from another app can't be carried on from here.
 
 ---
 
@@ -92,7 +116,7 @@ so when that's the case.
 | To stop | Do this | Who can |
 |---|---|---|
 | One run | Open it and press **Stop this run** | Admins |
-| One job | Turn off its switch in **People & agents → Jobs** | Admins |
+| One job | Turn off its switch in **Work → Jobs** | Admins |
 | Everything | **Settings → Guardrails → Stop all agents** | Admins |
 
 What an agent already did stays done. After **Stop all agents**, nothing starts until an admin presses

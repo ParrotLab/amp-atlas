@@ -72,7 +72,7 @@ export default function App() {
             <Route path="/review/:systemId/:prNumber" element={<OpenSystem><Review /></OpenSystem>} />
             <Route path="/system/:systemId" element={<OpenSystem><SystemRoute /></OpenSystem>} />
             <Route path="/map/:systemId?" element={<CompanyMap />} />
-            <Route path="/work" element={<Work />} />
+            <Route path="/work/:tab?" element={<Work />} />
             <Route path="/operations/:tab?" element={<Operations />} />
             <Route path="/operations/jobs/:system/:jobId" element={<JobPage />} />
             <Route path="/operations/runs/:runId" element={<RunPage />} />

@@ -1,19 +1,22 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { daysSince } from '../../shared/work/work'
+import Button from '../components/Button'
 import { nameOf, useEverySystem } from '../hooks/useEverySystem'
 import { useWork } from '../hooks/useWork'
+import Frame, { Pick } from '../operations/Frame'
+import NewPlan from '../planning/NewPlan'
+import { usePlanning } from '../planning/usePlanning'
 import NewDraftButton from '../system/NewDraftButton'
 import { useOpenWork } from '../system/useOpenWork'
 import { ProjectPill } from '../system/WorkRow'
-import Card, { Filters, Page } from '../ui/Card'
+import { Filters } from '../ui/Card'
 import DataTable from '../ui/DataTable'
-import PageHeader from '../ui/PageHeader'
 import Pill from '../ui/Pill'
 import { PersonShape, WorkShape } from '../ui/Shapes'
 import { projectLink } from '../utils/links'
 import { count, when } from '../utils/when'
-import { placeOf, type PublishedItem, type WorkItem } from '../utils/workItems'
+import { placeOf, type ProjectItem, type PublishedItem, type WorkItem } from '../utils/workItems'
 import './Work.css'
 
 const MOST = 5
@@ -65,50 +68,80 @@ const PublishedCard = ({ item }: { item: PublishedItem }) => (
   </div>
 )
 
-/** Every draft, review and project in the systems this person can see. */
-export default function Work() {
+type Shown = 'active' | 'planned' | 'done' | 'all'
+const SHOWN: Record<Shown, (p: ProjectItem) => boolean> = {
+  active: p => p.state !== 'planned' && p.state !== 'done', planned: p => p.state === 'planned', done: p => p.state === 'done', all: () => true,
+}
+
+/** Every draft, where it is on its way to being published, and what just was. */
+function Drafts() {
   const whole = useEverySystem()
   const work = useWork(whole)
-  const navigate = useNavigate()
   const [whose, setWhose] = useState<Whose>('all')
   const items = work?.items.filter(i => whose === 'all' || i.mine) ?? []
   const published = work?.published.filter(p => daysSince(p.at) < 7) ?? []
 
   return (
-    <Page>
-      <PageHeader
-        title="Work"
-        subtitle="Your drafts, everyone’s reviews, and the projects in your systems."
-        actions={
-          <>
-            <Filters label="Whose work" value={whose} onChange={setWhose} options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'Mine' }]} />
-            <NewDraftButton systems={whole?.systems ?? []} />
-          </>
-        }
-      />
+    <Frame actions={
+      <>
+        <Filters label="Whose work" value={whose} onChange={setWhose} options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'Mine' }]} />
+        <NewDraftButton systems={whole?.systems ?? []} />
+      </>
+    }>
       {work?.offline && <p className="work-note" role="status">Atlas couldn’t reach GitHub for every system, so some reviews may be missing.</p>}
       {!work ? <p className="card-empty" role="status">Loading…</p> : (
+        <div className="board">
+          {COLUMNS.map(({ holds, ...c }) => <Column key={c.name} {...c} items={items.filter(holds)} card={i => <WorkCard item={i} />} />)}
+          <Column name="Published this week" color="#C6BDB0" none="Nothing published this week." items={published} card={p => <PublishedCard item={p} />} />
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+/** The projects in every system. The ones still going come first, because the finished ones only pile up. */
+function Projects() {
+  const { whole, work, plans } = usePlanning()
+  const navigate = useNavigate()
+  const [shown, setShown] = useState<Shown>('active')
+  const [system, setSystem] = useState('')
+  const [adding, setAdding] = useState(false)
+  const inSystem = work?.projects.filter(p => !system || p.system.id === system) ?? []
+  const label = (which: Shown, name: string) => ({ value: which, label: `${name} ${inSystem.filter(SHOWN[which]).length}` })
+
+  return (
+    <Frame actions={!!whole?.systems.length && plans && <Button variant="primary" onClick={() => setAdding(true)}>New project</Button>}>
+      {!whole || !work ? <p className="card-empty" role="status">Loading…</p> : (
         <>
-          <div className="board">
-            {COLUMNS.map(({ holds, ...c }) => <Column key={c.name} {...c} items={items.filter(holds)} card={i => <WorkCard item={i} />} />)}
-            <Column name="Published this week" color="#C6BDB0" none="Nothing published this week." items={published} card={p => <PublishedCard item={p} />} />
+          <div className="ops-filters">
+            <Filters label="Which projects" value={shown} onChange={setShown} options={[label('active', 'Active'), label('planned', 'Planned'), label('done', 'Done'), label('all', 'All')]} />
+            {whole.systems.length > 1 && <Pick label="System" all="All systems" value={system} options={whole.systems.map(s => [s.id, s.name])} onChange={setSystem} />}
           </div>
-          <Card title="Projects" flush action={<small>From each system’s work folder. {count(whole!.stalledAfterDays, 'day')} without a change counts as stalled.</small>}>
+          <div className="ops-table">
             <DataTable
-              label="Projects" rows={work.projects} rowKey={p => p.key} empty="No projects yet."
+              label="Projects" rows={inSystem.filter(SHOWN[shown])} rowKey={p => p.key} empty={inSystem.length ? 'No projects like that.' : 'No projects yet.'}
               onOpen={p => void navigate(projectLink(p.system.id, p.path))}
               columns={[
                 { key: 'name', header: 'Project', cell: p => <span className="name-cell"><WorkShape size={12} />{p.name}</span> },
                 { key: 'where', header: 'Where', cell: p => placeOf(p.system, p.subSystem ? [p.subSystem] : []) },
-                { key: 'owner', header: 'Owner', cell: p => p.owner ? nameOf(whole!.people, p.owner) : '—' },
+                { key: 'owner', header: 'Owner', cell: p => p.owner ? nameOf(whole.people, p.owner) : '—' },
                 { key: 'drafts', header: 'Drafts', cell: p => p.drafts },
                 { key: 'changed', header: 'Last change', cell: p => p.changedAt ? when(p.changedAt) : '—' },
                 { key: 'status', header: 'Status', cell: p => <ProjectPill project={p} /> },
               ]}
             />
-          </Card>
+          </div>
+          <p className="ops-note">Read from the published project files in each system’s work folder. Checked again whenever you come back to Atlas. {count(whole.stalledAfterDays, 'day')} without a change counts as stalled.</p>
         </>
       )}
-    </Page>
+      {adding && whole && plans && <NewPlan kind="project" systems={whole.systems} plans={plans} onClose={() => setAdding(false)} />}
+    </Frame>
   )
+}
+
+/** What people are making. What the agents are doing has its own tabs beside these, in Operations. */
+export default function Work() {
+  const { tab } = useParams()
+  if (tab === 'projects') return <Projects />
+  return tab ? <Navigate to="/work" replace /> : <Drafts />
 }

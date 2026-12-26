@@ -20,6 +20,7 @@ import Inbox from '../Inbox'
 import Agents from '../Agents'
 import Operations from '../Operations'
 import People from '../People'
+import Work from '../Work'
 import { createFakeApi, ROOT } from './fakeApi'
 import { createFakeServer, ORDERS, ORDERS_ABOUT, PEOPLE, TEAM } from './fakeServer'
 
@@ -62,6 +63,7 @@ function open(path: string, role: Role = 'admin', connected = true) {
             <Route path="/operations/jobs/:system/:jobId" element={<JobPage />} />
             <Route path="/operations/runs/:runId" element={<RunPage />} />
             <Route path="/people/:login?" element={<People />} />
+            <Route path="/work/:tab?" element={<Work />} />
             <Route path="/agents" element={<Agents />} />
             <Route path="/agent/:systemId/:agentId" element={<AgentPage />} />
             <Route path="*" element={null} />
@@ -159,7 +161,7 @@ describe('the inbox', () => {
       Object.assign(server.items.find(i => i.id === 'issue')!, { status: 'done', actions: [], decision: { action: 'resolve', text: null, by: PEOPLE.riley, at: new Date().toISOString() } })
       return { ok: false, reason: 'already_decided', error: 'Riley Ash already closed this.' }
     })
-    await userEvent.click((await detail(/didn’t work/)).getByRole('button', { name: 'Run it again' }))
+    await userEvent.click((await detail(/didn’t work/)).getByRole('button', { name: 'Run it again as is' }))
     expect(await screen.findByText('Riley Ash already closed this.')).toBeTruthy()
     expect(await (await detail(/didn’t work/)).findByText('Riley Ash closed this')).toBeTruthy()
   })
@@ -172,14 +174,59 @@ describe('the inbox', () => {
     expect(server.items.filter(i => i.status === 'open' && i.type !== 'notice')).toHaveLength(4)
   })
 
-  it('shows a run’s steps only to people who may see runs', async () => {
+  it('sends a fix, and then links to the run that carries on with it', async () => {
+    open('/inbox/issue')
+    const it = await detail(/didn’t work/)
+    // The server repeats the error in its text. People read it once.
+    expect(it.getAllByText(/The shop’s till didn’t answer/)).toHaveLength(1)
+    expect(it.getByText(/may already have changed or sent something/)).toBeTruthy()
+    await userEvent.click(it.getByRole('button', { name: 'Send a fix and carry on' }))
+    const send = it.getByRole('button', { name: 'Send it and carry on' }) as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+    await userEvent.type(it.getByLabelText(/What should the agent do differently/), 'Use the till in the back')
+    await userEvent.click(send)
+    expect(asked('decide')).toEqual([['issue', { action: 'fix', text: 'Use the till in the back' }]])
+    expect(await it.findByText('Carrying on with the fix.')).toBeTruthy()
+    expect(it.getByText('You sent a fix')).toBeTruthy()
+    // It's done, but stays on screen, because there's something to watch.
+    await userEvent.click(it.getByRole('button', { name: 'Watch the new run' }))
+    expect(where()).toBe('/operations/runs/run-refund-next')
+  })
+
+  it('keeps the note when the fix couldn’t be sent', async () => {
+    open('/inbox/issue')
+    const it = await detail(/didn’t work/)
+    await userEvent.click(it.getByRole('button', { name: 'Send a fix and carry on' }))
+    await userEvent.type(it.getByLabelText(/What should the agent do differently/), 'Use the till in the back')
+    const real = server.ask.getMockImplementation()!
+    server.ask.mockImplementation(async (name, ...args) => name === 'decide' ? { ok: false, reason: 'conflict', error: 'Every agent is stopped.' } : real(name, ...args))
+    await userEvent.click(it.getByRole('button', { name: 'Send it and carry on' }))
+    expect(await screen.findByText('Every agent is stopped.')).toBeTruthy()
+    expect((it.getByLabelText(/What should the agent do differently/) as HTMLTextAreaElement).value).toBe('Use the till in the back')
+  })
+
+  it('offers only what the server can do', async () => {
+    open('/inbox/issue')
+    // A server from before fixes, and a person who isn't an admin.
+    server.items.find(i => i.id === 'issue')!.actions = ['run_again', 'resolve']
+    serverChanged()
+    const it = await detail(/didn’t work/)
+    expect(await it.findByRole('button', { name: 'Run it again' })).toBeTruthy()
+    expect(it.queryByRole('button', { name: 'Send a fix and carry on' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Close, nothing more to do' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Pause the agent' })).toBeNull()
+  })
+
+  it('has a way to the run, job, playbook and sub-system, but runs and jobs only for people who may see them', async () => {
     open('/inbox/approve')
-    expect(await (await detail('What happened so far')).findByText('Used Desk mail, 2 times')).toBeTruthy()
+    const doors = async () => (await detail('Look closer')).getAllByRole('button').map(b => b.textContent)
+    await waitFor(async () => expect(await doors()).toEqual(['Open the run', 'Open the job', 'Open the playbook', 'Open the sub-system']))
+    expect(screen.queryByText('What happened so far')).toBeNull()
     cleanup(); forgetServer()
     open('/inbox/approve', 'user')
-    await detail(/late birthday cake/)
+    await waitFor(async () => expect(await doors()).toEqual(['Open the sub-system']))
     expect(asked('run')).toEqual([])
-    expect(screen.queryByText('What happened so far')).toBeNull()
+    expect(asked('jobs')).toEqual([])
   })
 
   it('has the drafts to review when there’s no server, and says what’s missing', async () => {
@@ -336,10 +383,30 @@ describe('operations', () => {
     // It needs a person, so it isn't in both.
     expect(going.queryByText('Answer the question about order 1042')).toBeNull()
 
-    await userEvent.click(await needs.findByRole('button', { name: 'Run it again' }))
-    expect(asked('decide')).toEqual([['issue', { action: 'run_again' }]])
-    await userEvent.click(needs.getByRole('button', { name: 'Look at it' }))
+    await userEvent.click(await needs.findByRole('button', { name: 'Look at it' }))
     expect(where()).toBe('/inbox/approve')
+  })
+
+  it('fixes a failed run from its own page', async () => {
+    open('/operations')
+    await userEvent.click(await (await detail('Needs you')).findByRole('button', { name: 'Send a fix' }))
+    expect(where()).toBe('/operations/runs/run-refund?fix=1')
+    const needs = await detail('It needs you')
+    // The box is open already, and the error isn't said twice.
+    await userEvent.type(needs.getByLabelText(/What should the agent do differently/), 'Use the till in the back')
+    expect(screen.queryByRole('region', { name: 'What came out of it' })).toBeNull()
+    await userEvent.click(needs.getByRole('button', { name: 'Send it and carry on' }))
+    expect(asked('decide')).toEqual([['issue', { action: 'fix', text: 'Use the till in the back' }]])
+    await userEvent.click(await (await detail('What happened next')).findByRole('button', { name: 'Watch the new run' }))
+    expect(where()).toBe('/operations/runs/run-refund-next')
+  })
+
+  it('closes a failed run from its own page, and then shows what came out of it', async () => {
+    open('/operations/runs/run-refund', 'manager')
+    await userEvent.click(await (await detail('It needs you')).findByRole('button', { name: 'Close, nothing more to do' }))
+    expect(asked('decide')).toEqual([['issue', { action: 'resolve' }]])
+    expect((await (await detail('What came out of it')).findByRole('note')).textContent).toBe('The shop’s till didn’t answer.')
+    expect(screen.queryByRole('region', { name: 'It needs you' })).toBeNull()
   })
 
   it('groups runs by day, system or job', async () => {
@@ -430,23 +497,27 @@ describe('operations', () => {
     expect(asked('costs')).toEqual([])
     cleanup(); forgetServer()
     open('/operations', 'user')
-    await waitFor(() => expect(where()).toBe('/people'))
+    await waitFor(() => expect(where()).toBe('/work'))
     expect(asked('runs')).toEqual([])
   })
 
   it('shows each role its own tabs, and only an admin what waits on someone', async () => {
-    const tabs = async () => within(await screen.findByRole('navigation', { name: 'People & agents' })).getAllByRole('link').map(l => l.textContent)
-    open(`/people/${PEOPLE.morgan.login}`, 'admin')
-    expect(await tabs()).toEqual(['People', 'Agents', 'Runs', 'Jobs', 'Action log', 'Cost and usage'])
-    const waiting = await detail('Waiting on Morgan')
-    expect((await waiting.findByRole('link', { name: /Which flour should the count use/ })).getAttribute('href')).toBe('/operations/runs/run-week')
-    for (const [role, names] of [['manager', ['People', 'Agents', 'Runs', 'Jobs', 'Action log']], ['user', ['People', 'Agents']]] as const) {
+    const tabs = async (of: string) => within(await screen.findByRole('navigation', { name: of })).getAllByRole('link').map(l => l.textContent)
+    for (const [role, more] of [['admin', ['Runs', 'Jobs', 'Action log', 'Cost and usage']], ['manager', ['Runs', 'Jobs', 'Action log']], ['user', []]] as const) {
+      open('/work', role)
+      expect(await tabs('Work')).toEqual(['Drafts', 'Projects', ...more])
       cleanup(); forgetServer()
       open(`/people/${PEOPLE.morgan.login}`, role)
-      expect(await tabs()).toEqual(names)
-      await detail('Approves')
-      expect(screen.queryByRole('region', { name: /^Waiting on/ })).toBeNull()
-      expect(asked('systemInbox')).toEqual([])
+      expect(await tabs('People & agents')).toEqual(['People', 'Agents'])
+      if (role === 'admin') {
+        const waiting = await detail('Waiting on Morgan')
+        expect((await waiting.findByRole('link', { name: /Which flour should the count use/ })).getAttribute('href')).toBe('/operations/runs/run-week')
+      } else {
+        await detail('Approves')
+        expect(screen.queryByRole('region', { name: /^Waiting on/ })).toBeNull()
+        expect(asked('systemInbox')).toEqual([])
+      }
+      cleanup(); forgetServer()
     }
   })
 

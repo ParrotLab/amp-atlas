@@ -3,7 +3,7 @@ import { useOpenWork } from './useOpenWork'
 import Pill, { type PillTone } from '../ui/Pill'
 import { WorkShape } from '../ui/Shapes'
 import { placeOf, STATE_LABEL, type ProjectItem, type WorkItem, type WorkState } from '../utils/workItems'
-import { fileLink } from '../utils/links'
+import { projectLink } from '../utils/links'
 import { count, when } from '../utils/when'
 
 const TONE: Record<WorkState, PillTone> = { draft: 'neutral', review: 'brand', changes: 'warning', ready: 'good' }
@@ -37,7 +37,7 @@ export function WorkRow({ item, place = true }: { item: WorkItem; place?: boolea
 }
 
 export const ProjectRow = ({ project }: { project: ProjectItem }) => (
-  <Link className="row" to={fileLink(project.system.id, project.open)}>
+  <Link className="row" to={projectLink(project.system.id, project.path)}>
     <WorkShape />
     <span className="row-text"><b>{project.name}</b><small>{[project.owner, project.changedAt && `changed ${when(project.changedAt)}`].filter(Boolean).join(' · ')}</small></span>
     <ProjectPill project={project} />

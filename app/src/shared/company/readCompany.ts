@@ -46,6 +46,7 @@ export function readCompany(files: Files): CompanyResult {
   const gates = has('config/gates.yaml') ? read('config/gates.yaml', SCHEMAS.gates) : null
   const inbox = has('config/inbox.yaml') ? read('config/inbox.yaml', SCHEMAS.inbox) : null
   const guardrails = has('config/guardrails.yaml') ? read('config/guardrails.yaml', SCHEMAS.guardrails) : null
+  const planning = has('config/planning.yaml') ? read('config/planning.yaml', SCHEMAS.planning) : null
 
   const systems = Object.keys(files).sort().flatMap((file) => {
     const name = SYSTEM_FILE.exec(file)?.[1]
@@ -122,6 +123,12 @@ export function readCompany(files: Files): CompanyResult {
     }
   })
 
+  if (planning?.value) {
+    const file = 'config/planning.yaml'
+    if (planning.value.briefs) needSystems([planning.value.briefs.system], file, () => planning.locate(['briefs', 'system']))
+    planning.value.assistant?.people.forEach((login, n) => needPerson(login, file, planning.locate(['assistant', 'people', n])))
+  }
+
   if (problems.some((p) => p.level === 'error')) return { company: null, problems }
 
   const { name, timeZone, logo, server, stalledAfterDays } = company!.value!
@@ -137,6 +144,7 @@ export function readCompany(files: Files): CompanyResult {
       approvals: { default: gates?.value?.default ?? 'manager', gates: gates?.value?.gates ?? [] },
       inbox: inbox?.value?.types ?? null,
       guardrails: guardrails?.value ? { spending: guardrails.value.spending, sending: guardrails.value.sending, agents: guardrails.value.agents } : null,
+      ...(planning?.value && { planning: { mostActiveProjects: planning.value.mostActiveProjects, briefs: planning.value.briefs, assistant: planning.value.assistant } }),
     },
   }
 }

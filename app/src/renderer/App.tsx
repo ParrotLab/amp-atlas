@@ -7,11 +7,14 @@ import SystemOverview from './pages/SystemOverview'
 import NewSettings from './pages/NewSettings'
 import ClosedSystem from './pages/ClosedSystem'
 import Inbox from './pages/Inbox'
+import BreakthroughPage from './pages/BreakthroughPage'
 import Operations from './pages/Operations'
 import JobPage from './operations/JobPage'
 import RunPage from './operations/RunPage'
 import Review from './pages/Review'
 import { FindCompany, GetSystems, SignIn } from './pages/Welcome'
+import Planning from './pages/Planning'
+import ProjectPage from './pages/ProjectPage'
 import ScorecardPage from './scorecard/ScorecardPage'
 import Work from './pages/Work'
 import SubSystem from './pages/SubSystem'
@@ -60,6 +63,9 @@ export default function App() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/planning" element={<Planning />} />
+            <Route path="/planning/project/:systemId/*" element={<OpenSystem><ProjectPage /></OpenSystem>} />
+            <Route path="/planning/breakthrough/:systemId/*" element={<OpenSystem><BreakthroughPage /></OpenSystem>} />
             <Route path="/scorecard" element={<ScorecardPage />} />
             <Route path="/inbox/:itemId?" element={<Inbox />} />
             <Route path="/review/:systemId/:prNumber" element={<OpenSystem><Review /></OpenSystem>} />

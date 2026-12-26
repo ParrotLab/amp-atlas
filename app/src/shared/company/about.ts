@@ -57,6 +57,16 @@ export interface CompanyTeam {
   stalledAfterDays: number
   /** Whether a new agent or job has to name an approved project. */
   jobsNeedProject: boolean
+  planning?: TeamPlanning
+}
+
+/** The company's planning settings, with only what the reader may use. */
+export interface TeamPlanning {
+  mostActiveProjects: number
+  /** Where the leadership briefs are. Null for everyone who isn't an admin. */
+  briefs: { system: string; folder: string } | null
+  /** The AI teammate this person can send work to. */
+  assistant: { name: string; link: string } | null
 }
 
 /** Everyone who shares a system with this person. Only an admin sees people they share nothing with. */
@@ -84,5 +94,11 @@ export function teamFor(company: Company, login: string): CompanyTeam {
       : [...new Set(systems.flatMap((s) => [s.manager, ...s.subSystems.flatMap((sub) => sub.manager ?? [])]))]
     return [{ name: g.name, why: g.why ?? null, systems: systems.map((s) => s.id), approvers }]
   })
-  return { people, gates, stalledAfterDays: company.stalledAfterDays, jobsNeedProject: !!company.guardrails?.agents.jobsNeedApprovedProject }
+  const { mostActiveProjects = 5, briefs, assistant } = company.planning ?? {}
+  const planning: TeamPlanning = {
+    mostActiveProjects,
+    briefs: reader?.role === 'admin' && briefs ? { system: briefs.system, folder: briefs.folder.replace(/\/+$/, '') } : null,
+    assistant: assistant?.people.some((p) => p.toLowerCase() === login.toLowerCase()) ? { name: assistant.name, link: assistant.link } : null,
+  }
+  return { people, gates, planning, stalledAfterDays: company.stalledAfterDays, jobsNeedProject: !!company.guardrails?.agents.jobsNeedApprovedProject }
 }

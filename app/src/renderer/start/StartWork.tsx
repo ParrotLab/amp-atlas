@@ -17,6 +17,8 @@ interface StartWorkProps {
   /** Make a draft and show it. Resolves to its folder, or null when that didn't work. */
   onCreate: (systemId: string, name: string) => Promise<string | null>
   onClose: () => void
+  /** More for Claude to know, such as which project this is part of. */
+  context?: string
 }
 
 const WAYS = [
@@ -25,7 +27,7 @@ const WAYS = [
 ] as const
 
 /** Start a change: ask Claude for it, or open an editor on a private copy. */
-export default function StartWork({ systems, file, onCreate, onClose }: StartWorkProps) {
+export default function StartWork({ systems, file, onCreate, onClose, context }: StartWorkProps) {
   const { showToast } = useToast()
   const askHere = useAskClaude()
   const [way, setWay] = useState<'claude' | 'myself'>('claude')
@@ -35,6 +37,7 @@ export default function StartWork({ systems, file, onCreate, onClose }: StartWor
   const [working, setWorking] = useState(false)
   const system = systems.find(s => s.id === chosen) ?? systems[0]
   const asked = request.trim()
+  const forClaude = context ? `${asked}\n\n${context}` : asked
 
   const run = async (start: () => Promise<boolean>) => {
     if (working) return
@@ -44,7 +47,7 @@ export default function StartWork({ systems, file, onCreate, onClose }: StartWor
     if (started) onClose()
   }
   const inCloud = () => run(async () => {
-    const r = await window.api.claude.startInCloud(system.folder, asked, file?.path)
+    const r = await window.api.claude.startInCloud(system.folder, forClaude, file?.path)
     if (!r.ok || !r.id) { showToast(r.error ?? 'Claude didn’t open. Try again.'); return false }
     waitFor({ id: r.id, systemId: system.id, title: titleFrom(asked) })
     logCrumb('started work with Claude in the cloud')
@@ -53,7 +56,7 @@ export default function StartWork({ systems, file, onCreate, onClose }: StartWor
   })
   const onThisComputer = () => run(async () => {
     const folder = await onCreate(system.id, titleFrom(asked))
-    if (folder) await askHere(folder, 'desktop', file ? `${asked}\n\nThe file to change: ${file.path}` : asked)
+    if (folder) await askHere(folder, 'desktop', file ? `${forClaude}\n\nThe file to change: ${file.path}` : forClaude)
     return !!folder
   })
   const myself = () => run(async () => !!await onCreate(system.id, name.trim()))

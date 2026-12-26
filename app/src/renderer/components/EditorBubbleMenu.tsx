@@ -4,8 +4,11 @@ import { Editor } from '@tiptap/core'
 import { CodeIcon, IndentIcon, LinkIcon, ListBulletIcon, ListOrderedIcon, OutdentIcon, QuoteIcon, TextIcon } from './SystemIcons'
 import './EditorBubbleMenu.css'
 
-/** Floating format toolbar shown on text selection (Medium/Notion-style). */
-export default function EditorBubbleMenu({ editor }: { editor: Editor }) {
+/** Something a page lets people do with the text they selected. */
+export interface SelectionAction { label: string; run: (text: string) => void }
+
+/** Floating format toolbar shown on text selection (Medium/Notion-style). While reading, it only has the page's own actions. */
+export default function EditorBubbleMenu({ editor, actions = [] }: { editor: Editor; actions?: SelectionAction[] }) {
   const [linkMode, setLinkMode] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
 
@@ -40,11 +43,13 @@ export default function EditorBubbleMenu({ editor }: { editor: Editor }) {
     </button>
   )
 
+  const selected = () => editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, '\n').trim()
+
   return (
     <BubbleMenu
       editor={editor}
       className="bubble-menu"
-      shouldShow={({ editor }) => editor.isEditable && !editor.state.selection.empty}
+      shouldShow={({ editor }) => (editor.isEditable || actions.length > 0) && !editor.state.selection.empty}
       options={{ placement: 'top', offset: 8 }}
     >
       {linkMode ? (
@@ -67,6 +72,9 @@ export default function EditorBubbleMenu({ editor }: { editor: Editor }) {
         </div>
       ) : (
         <>
+          {actions.map(a => <button key={a.label} type="button" className="bm-btn bm-action" onMouseDown={e => { e.preventDefault(); a.run(selected()) }}>{a.label}</button>)}
+          {editor.isEditable && actions.length > 0 && <span className="bm-sep" />}
+          {editor.isEditable && <>
           {btn(editor.isActive('bold'), () => editor.chain().focus().toggleBold().run(), 'Bold', <b>B</b>)}
           {btn(editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run(), 'Italic', <i>I</i>)}
           {btn(editor.isActive('strike'), () => editor.chain().focus().toggleStrike().run(), 'Strikethrough', <s>S</s>)}
@@ -88,6 +96,7 @@ export default function EditorBubbleMenu({ editor }: { editor: Editor }) {
               {btn(false, indent, 'Indent  (Tab)', <IndentIcon size={15} />)}
             </>
           )}
+          </>}
         </>
       )}
     </BubbleMenu>

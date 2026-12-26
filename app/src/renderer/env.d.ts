@@ -100,6 +100,7 @@ interface ElectronAPI {
     prStatus: (repoPath: string) => Promise<{ ok: boolean; hasPR: boolean; unknown?: boolean; pr?: { number: number; title: string; url: string; state: string; draft: boolean; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; requestedReviewers: string[]; reviewers: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; body: string } }>
     checkMerged: (repoPath: string) => Promise<{ ok: boolean; merged: boolean; branch?: string }>
     listPRs: (repoPath: string) => Promise<{ ok: boolean; error?: string; prs: Array<{ number: number; title: string; state: string; author: { login: string; name: string }; createdAt: string; updatedAt: string; draft: boolean; files: string[]; headRefName: string; canSkipApproval?: boolean; reviewState: 'in_review' | 'changes_requested' | 'approved'; approvedBy: string[]; changesRequestedBy: string[]; reviewDetails: Array<{ name: string; status: 'approved' | 'changes_requested' | 'pending'; at?: string }>; url: string; changedFiles: number; body: string; requestedReviewers: string[]; reviewers: string[] }> }>
+    publishedDraft: (repoPath: string, branch: string) => Promise<{ ok: boolean; published: { number: number; title: string; by: string; at: string } | null; error?: string }>
     prDiff: (repoPath: string, prNumber: number) => Promise<{ ok: boolean; files: string[]; error?: string }>
     fileWatchers: (repoPath: string, relPath: string) => Promise<{
       ok: boolean
@@ -141,6 +142,7 @@ interface ElectronAPI {
     /** Words inside a system's documents. */
     search: (folder: string, query: string) => Promise<{ ok: boolean; error?: string; hits?: { path: string; line: string }[] }>
     /** Its projects, the drafts on this computer, and what was published in the last 30 days. */
+    planning: (folder: string) => Promise<{ ok: boolean; error?: string; planning?: import('../shared/planning/planning').SystemPlanning }>
     work: (folder: string) => Promise<{ ok: boolean; error?: string; projects?: import('../shared/work/work').Project[]; published?: import('../shared/work/work').Published[]; drafts?: import('../shared/work/work').LocalDraft[] }>
     /** What a draft changes, who has to approve it, and anything to look at before it's sent. */
     draftChanges: (folder: string) => Promise<{ ok: boolean; error?: string; changes?: Omit<import('../shared/api/ask').DraftReadRequest, 'title'> | null }>

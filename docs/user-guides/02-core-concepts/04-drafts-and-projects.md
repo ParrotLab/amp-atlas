@@ -57,7 +57,10 @@ kitchen_system/
         └── projects/
             └── holiday-bread/
                 ├── README.md      ← the page Atlas reads
-                └── recipe-notes.md
+                ├── pitch.md       ← what problem it solves
+                ├── plan.md        ← what has to get done
+                ├── updates.md     ← how it's going, newest first
+                └── drafts/        ← one small file for each Draft that's part of it
 ```
 
 Atlas reads the **owner** and **status** at the top of that page:
@@ -77,8 +80,12 @@ status: In progress
 | Paused, On hold or Parked | Paused | No |
 | Done, Complete or Shipped | Done | No |
 
-- **Changing a project is a draft too.** To start one, approve one or mark one as done, change
-  its page in a draft and publish it. That's how everyone knows it was agreed.
+- **A project has its own page.** Open it from **Work** or **Planning** to see how it's going, write an
+  update or change its properties. You don't have to edit the files yourself. See
+  [Planning: breakthroughs and projects](../03-everyday-workflows/10-planning.md).
+- **Changing a project is a draft too.** Atlas makes the draft for you when you change something on the
+  project's page. Everyone else sees it once it's approved and published, so they know it was agreed.
+- **Planning is stricter than the table.** A project that isn't approved yet is under **Planned** there.
 - **New agents and jobs need an approved project**, if your company turned that on. It keeps
   anything that runs by itself tied to work somebody said yes to.
 - **Finished projects** can move to a folder whose name starts with `_` or `.`, such as
@@ -108,6 +115,7 @@ Riley, who runs Baking at Larkspur Bakery, wants a holiday bread line.
 - **Work** has every draft in review, your own drafts, what was published this week, and all
   projects. Drafts that other people haven't sent yet stay on their computers, so you won't
   see those.
+- **Planning** has every project by System, status or breakthrough, for managers and admins.
 - **Inbox** has only what needs *you*: drafts to approve, and your own to publish or fix.
 - **A System's Overview tab** has the same for that System. "Waiting on a person" lists the
   drafts that are in review or ready to publish.

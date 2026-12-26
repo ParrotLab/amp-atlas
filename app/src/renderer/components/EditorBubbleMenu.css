@@ -36,6 +36,8 @@
 .bm-btn:active { transform: scale(0.92); }
 .bm-btn.active { background: rgba(139, 43, 255, 0.1); color: #8B2BFF; }
 
+.bm-btn.bm-action { padding: 0 10px; font-size: 13px; font-weight: 500; white-space: nowrap; color: #6E17D6; }
+
 .bm-btn b, .bm-btn i, .bm-btn s { font-size: 14px; }
 .bm-h { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; }
 

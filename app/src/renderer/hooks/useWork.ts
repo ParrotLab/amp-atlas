@@ -10,6 +10,10 @@ export const forgetWork = (): void => { last = null }
 const CHANGED = 'amp:work-changed'
 /** Say that a draft was approved, sent back or published, so the pages that show work read it again. */
 export const workChanged = (): void => { window.dispatchEvent(new Event(CHANGED)) }
+export function onWorkChanged(read: () => void): () => void {
+  window.addEventListener(CHANGED, read)
+  return () => window.removeEventListener(CHANGED, read)
+}
 
 async function readWork(system: OpenSystem): Promise<SystemWork> {
   const before = last?.find(w => w.system.id === system.id)
@@ -41,8 +45,8 @@ export function useWork(whole: WholeCompany | null): AllWork | null {
       })
     }
     readAll()
-    window.addEventListener(CHANGED, readAll)
-    return () => { turn = -1; window.removeEventListener(CHANGED, readAll) }
+    const stop = onWorkChanged(readAll)
+    return () => { turn = -1; stop() }
   }, [whole])
 
   return useMemo(() => whole && read && login ? allWork(whole, read, { login, name }) : null, [whole, read, login, name])

@@ -2,7 +2,9 @@ import { vi } from 'vitest'
 import { readSystem } from '../../../shared/system/readSystem'
 import type { CompanyTeam, SystemAbout } from '../../../shared/company/about'
 import type { CloudWork, FoundWork } from '../../../shared/drafts/cloud'
-import type { LocalDraft, Project, Published } from '../../../shared/work/work'
+import { friendlyFileName } from '../../../shared/system/fileName'
+import { breakthroughId, planProject, readBreakthrough, type ReadFrom, type SystemPlanning } from '../../../shared/planning/planning'
+import { findProjects, projectOf, readProject, type LocalDraft, type Project, type Published } from '../../../shared/work/work'
 import type { DraftReadRequest } from '../../../shared/api/ask'
 import type { SubmitCheck } from '../../../shared/drafts/submitCheck'
 import type { Clash, ClashChoice, LiveUpdate } from '../../../shared/drafts/liveUpdate'
@@ -140,7 +142,31 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     listFiles: vi.fn(async (path: string) => ({ ok: true, files: Object.keys(filesAt(path)) })),
   }
 
+  const plansAt = (from: ReadFrom, only: (path: string) => boolean): SystemPlanning => {
+    const files = filesAt(from.folder)
+    return {
+      projects: findProjects(Object.keys(files)).filter(p => only(p.path)).map(({ path, open }) => planProject(
+        { path, open, name: friendlyFileName(path.split('/').pop()!), ...readProject(files[open]), changedAt: null },
+        Object.fromEntries(Object.entries(files).filter(([f]) => f === path || f.startsWith(`${path}/`)).map(([f, text]) => [f.slice(path.length + 1), text])), from)),
+      breakthroughs: Object.keys(files).filter(f => breakthroughId(f) && only(f)).map(f => readBreakthrough(f, files[f], from)),
+    }
+  }
+  /** What the main process does: a draft's own version of what it changes wins over the Live Version. */
+  const planning = (): SystemPlanning => {
+    const found = plansAt({ branch: null, folder: ROOT }, () => true)
+    for (const branch of world.folders) {
+      const now = world.branches[branch]
+      const mine = Object.keys(now).filter(f => now[f] !== world.branches.main[f]).map(f => breakthroughId(f) ? f : projectOf(f))
+      const own = plansAt({ branch, folder: folderOf(branch) }, path => mine.includes(path))
+      found.projects = [...found.projects.filter(p => !own.projects.some(o => o.path === p.path)), ...own.projects]
+      found.breakthroughs = [...found.breakthroughs.filter(b => !own.breakthroughs.some(o => o.path === b.path)), ...own.breakthroughs]
+    }
+    return found
+  }
+
   const git = {
+    fileWatchers: vi.fn(async (_root: string, _file: string) => ({ ok: true, watchers: [] })),
+    publishedDraft: vi.fn(async (_root: string, _branch: string): Promise<{ ok: boolean; published: { number: number; title: string; by: string; at: string } | null }> => ({ ok: true, published: null })),
     status: vi.fn(async (root: string) => ({ ok: true, status: { current: branchAt(root), ...changes(root), isClean: !dirty(root) } })),
     log: vi.fn(async () => ({ ok: true, log: [{ hash: 'a1', date: new Date().toISOString(), message: 'Saved', author_name: 'Sam' }] })),
     hasUnpublishedWork: vi.fn(async (root: string) => ({ ok: true, hasWork: dirty(root) || world.unpublished.has(branchAt(root)) })),
@@ -251,6 +277,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
       search: vi.fn(async (folder: string, query: string) => ({
         ok: true, hits: Object.entries(filesAt(folder)).flatMap(([path, text]) => text.toLowerCase().includes(query.toLowerCase()) ? [{ path, line: text.trim() }] : []),
       })),
+      planning: vi.fn(async (_folder: string) => ({ ok: true, planning: planning() })),
       work: vi.fn(async (_folder: string): Promise<{ ok: boolean; projects: Project[]; published: Published[]; drafts: LocalDraft[] }> => ({ ok: true, projects: [], published: [], drafts: [] })),
       draftChanges: vi.fn(async (_folder: string): Promise<{ ok: boolean; changes: Omit<DraftReadRequest, 'title'> | null }> => ({ ok: true, changes: null })),
       reviewCheck: vi.fn(async (_folder: string, _number: number): Promise<{ ok: boolean; error?: string; check?: Pick<SubmitCheck, 'files' | 'checks' | 'found'> }> => ({ ok: true, check: { files: [], checks: [], found: [] } })),

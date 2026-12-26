@@ -29,6 +29,17 @@ describe('who a person works with', () => {
   })
 })
 
+describe('planning settings', () => {
+  const planning = { briefs: { system: 'shop', folder: 'reference/briefs/' }, assistant: { name: 'Pip', link: 'https://chat.example.com/pip', people: ['casey'] } }
+  it('gives each person only what they may use', () => {
+    expect(teamFor({ ...company, planning } as Company, 'Casey').planning).toMatchObject({ mostActiveProjects: 5, assistant: { name: 'Pip', link: 'https://chat.example.com/pip' } })
+    const stranger = teamFor({ ...company, planning } as Company, 'nobody').planning
+    expect([stranger?.assistant, stranger?.briefs]).toEqual([null, null])
+    const admin = company.people.find((p) => p.role === 'admin')!
+    expect(teamFor({ ...company, planning } as Company, admin.github).planning?.briefs).toEqual({ system: 'shop', folder: 'reference/briefs' })
+  })
+})
+
 describe('icons', () => {
   it('gives every system its own, and never one that another system chose', () => {
     const icons = iconsOf([{ id: 'shop' }, { id: 'kitchen' }, { id: 'orders', icon: 'bolt' }])

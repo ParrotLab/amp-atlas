@@ -11,7 +11,7 @@ import { makeServer, type Server } from '../server'
 import { tokenStore } from '../tokenStore'
 import type { NewSystem } from '../../shared/company/newSystem'
 import type { Guardrails, Person } from '../../shared/company/schema'
-import { listDrafts, listProjects, listPublished } from '../work'
+import { listDrafts, listPlanning, listProjects, listPublished } from '../work'
 import { searchText } from '../searchText'
 import { loadSystem } from '../../shared/system/loadSystem'
 import { makeDraftChecks, type DraftChecks } from '../draftChecks'
@@ -119,6 +119,7 @@ export function registerCompanyHandlers(getWindow: () => BrowserWindow | null): 
       return { ok: false, error: plainError(error) }
     }
   })
+  handleSystem('system:planning', (folder) => answer('system:planning', async () => ({ planning: await listPlanning(folder) })))
   handleSystem('system:standards', async (folder) => {
     try { return { ok: true, standards: await company.standardsFor(folder) } } catch (error) {
       logError('system:standards', error)

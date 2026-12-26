@@ -1,5 +1,6 @@
 import { readFile, stat } from 'fs/promises'
 import { join } from 'path'
+import { breakthroughId, planFiles, planProject, readBreakthrough, type Breakthrough, type PlannedProject, type ReadFrom, type SystemPlanning } from '../shared/planning/planning'
 import { friendlyFileName } from '../shared/system/fileName'
 import { findProjects, projectOf, publishedTitle, readProject, type LocalDraft, type Project, type Published } from '../shared/work/work'
 import { listDraftFolders } from './draftFolders'
@@ -84,4 +85,74 @@ export async function listDrafts(system: string): Promise<LocalDraft[]> {
     } catch { return null } // removed a moment ago
   }))
   return drafts.flatMap((d) => d ?? [])
+}
+
+/** What one folder says about these projects and breakthroughs. Everything, when no paths are given. */
+async function readPlans(from: ReadFrom, changed: Map<string, string>, only?: Set<string>): Promise<SystemPlanning> {
+  const files = await listFiles(from.folder)
+  const read = (path: string) => readFile(join(from.folder, path), 'utf-8').catch(() => '')
+  const projects = findProjects(files).filter(({ path }) => !only || only.has(path)).map(async ({ path, open }): Promise<PlannedProject> => {
+    const own = files.filter((f) => /\.md$/i.test(f) && (f === path || f.startsWith(`${path}/`)))
+    const docs = Object.fromEntries(await Promise.all(own.map(async (f) => [f.slice(path.length + 1), planFiles({ path, open }, f) ? await read(f) : ''] as const)))
+    const main = docs[open.slice(path.length + 1)]
+    return planProject({ path, open, name: friendlyFileName(path.split('/').pop()!), ...readProject(main), changedAt: changed.get(path) ?? null }, docs, from)
+  })
+  const breakthroughs = files.filter((f) => breakthroughId(f) && (!only || only.has(f))).map(async (f): Promise<Breakthrough> => readBreakthrough(f, await read(f), from))
+  return { projects: await Promise.all(projects), breakthroughs: await Promise.all(breakthroughs) }
+}
+
+/** Whether a changed file is one the person writes on a project's page, and not only the record of a draft. */
+const plannedIn = (file: string): string | null => {
+  if (breakthroughId(file)) return file
+  const project = projectOf(file)
+  return project && (file === project || /^(readme|pitch|plan|updates)\.md$/i.test(file.slice(project.length + 1))) ? project : null
+}
+
+/** Every version a file in the work folder has had in the Live Version, as “its id, its path”. */
+async function everPublished(folder: string, live: string): Promise<Set<string>> {
+  const log = await openRepo(folder).raw(['-c', 'core.quotePath=false', 'log', live, '-m', '--raw', '--no-abbrev', '--no-renames', '--format=', '--', 'work'])
+  return new Set([...log.matchAll(/^:\S+ \S+ \S+ (\S+) \S+\t(.+)$/gm)].map(([, id, path]) => `${id} ${path}`))
+}
+
+/** The files a draft still has to publish. One that someone else published can be on this computer for a while. */
+async function notPublished(folder: string, files: string[], published: Set<string>): Promise<string[]> {
+  if (!files.length) return []
+  const there = (await Promise.all(files.map((f) => stat(join(folder, f)).then(() => f, () => null)))).flatMap((f) => f ?? [])
+  const ids = there.length ? (await openRepo(folder).raw(['hash-object', '--', ...there])).trim().split('\n') : []
+  return there.filter((f, i) => !published.has(`${ids[i]} ${f}`))
+}
+
+/**
+ * Every breakthrough and project in a system. One that this person is changing in a draft is shown
+ * as the draft has it, so an update is there as soon as it's written.
+ */
+export async function listPlanning(folder: string): Promise<SystemPlanning> {
+  const live = await liveVersion(folder)
+  const changed = await lastChanges(folder, live).catch(() => new Map<string, string>())
+  const [found, drafts, places, published] = await Promise.all([
+    readPlans({ branch: null, folder }, changed), listDrafts(folder), listDraftFolders(folder), everPublished(folder, live).catch(() => new Set<string>()),
+  ])
+  const seen = new Set<string>()
+  for (const draft of drafts.sort((a, b) => (b.changedAt ?? '').localeCompare(a.changedAt ?? ''))) {
+    const at = places.find((d) => d.branch === draft.branch)?.folder
+    if (!at) continue
+    const files = await notPublished(at, draft.files.filter(plannedIn), published)
+    const mine = new Set(files.flatMap((f) => plannedIn(f) ?? []).filter((path) => !seen.has(path)))
+    if (!mine.size) continue
+    mine.forEach((path) => seen.add(path))
+    const now = await readPlans({ branch: draft.branch, folder: at }, changed, mine)
+    found.projects = [...found.projects.filter((p) => !mine.has(p.path)), ...now.projects.map((p) => ({ ...p, changedAt: draft.changedAt ?? p.changedAt }))]
+    found.breakthroughs = [...found.breakthroughs.filter((b) => !mine.has(b.path)), ...now.breakthroughs]
+  }
+  // Each draft links itself to its project in its own copy, so those are gathered from all of them.
+  for (const { folder: at } of places) {
+    const links = (await listFiles(at).catch(() => [])).filter((f) => /\/drafts\/[^/]+\.md$/.test(f) && projectOf(f))
+    if (!links.length) continue
+    const extra = await readPlans({ branch: null, folder: at }, changed, new Set(links.map((f) => projectOf(f)!)))
+    for (const project of found.projects) {
+      const more = extra.projects.find((p) => p.path === project.path)?.linkedDrafts ?? []
+      project.linkedDrafts.push(...more.filter((l) => !project.linkedDrafts.some((known) => known.branch === l.branch)))
+    }
+  }
+  return found
 }

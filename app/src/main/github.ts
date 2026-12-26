@@ -268,6 +268,14 @@ export async function checkMerged(repoPath: string) {
   return { merged: pr.merged, branch }
 }
 
+/** The review a draft was published with, if it was. Its own copy may be gone by then. */
+export async function publishedDraft(repoPath: string, branch: string): Promise<{ number: number; title: string; by: string; at: string } | null> {
+  const { owner, repo } = await ownerRepo(repoPath)
+  const list = await gh(`/repos/${owner}/${repo}/pulls?head=${encodeURIComponent(`${owner}:${branch}`)}&state=closed`) as { number: number; title: string; merged_at: string | null; user: { login: string } }[]
+  const merged = list.find(p => p.merged_at)
+  return merged ? { number: merged.number, title: merged.title, by: merged.user.login, at: merged.merged_at! } : null
+}
+
 export async function prFiles(repoPath: string, num: number): Promise<string[]> {
   const { owner, repo } = await ownerRepo(repoPath)
   const files = await gh(`/repos/${owner}/${repo}/pulls/${num}/files?per_page=100`) as { filename: string }[]

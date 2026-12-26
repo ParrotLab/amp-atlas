@@ -1,3 +1,5 @@
+import type { DraftProject } from './draftProject'
+
 export type DraftState = 'active' | 'archived'
 
 export interface DraftEntry {
@@ -6,6 +8,8 @@ export interface DraftEntry {
   state: DraftState
   createdAt: string
   lastOpenedAt: string
+  /** The project it's for, when that's in another system. */
+  project?: DraftProject
 }
 
 type Store = Record<string, Record<string, DraftEntry>> // systemId -> branch -> entry
@@ -53,6 +57,7 @@ export function registerDraft(systemId: string, branch: string, title: string): 
     state: 'active',
     createdAt: existing?.createdAt || now,
     lastOpenedAt: now,
+    project: existing?.project,
   }
   store[systemId] = { ...(store[systemId] || {}), [branch]: entry }
   write(store)
@@ -64,6 +69,14 @@ export function setDraftState(systemId: string, branch: string, state: DraftStat
   const entry = store[systemId]?.[branch]
   if (!entry) return
   entry.state = state
+  write(store)
+}
+
+export function setDraftProject(systemId: string, branch: string, project: DraftProject): void {
+  const store = read()
+  const entry = store[systemId]?.[branch]
+  if (!entry) return
+  entry.project = project
   write(store)
 }
 

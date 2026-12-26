@@ -32,10 +32,10 @@ costs.
 
 ---
 
-## Let it make a change
+## When it suggests a change
 
-Claude can suggest a change to a playbook or a guide. Press **Open it as a draft** to put it in a new Draft. Look
-it over, then submit it for review like any other change. Nothing goes live by itself.
+Claude can show you a change to a playbook or a guide, but it doesn't make it. To use it, open the file and change it
+in a Draft, or press **Copy for Claude** and paste it into your own Claude.
 
 ---
 
@@ -46,12 +46,12 @@ Click one to read it or carry on.
 
 ---
 
-## Ask Claude or Work with Claude?
+## Ask Claude, or your own Claude?
 
-| | Ask Claude | Work with Claude |
+| | Ask Claude | Your own Claude |
 |---|---|---|
-| **Best for** | Questions and small changes | Writing and bigger changes |
-| **Where** | A panel in Atlas | Your own Claude, opened on your Draft |
+| **Best for** | Questions | Writing and changing things |
+| **Where** | A panel in Atlas | The Claude app, with what you pasted from **Copy for Claude** |
 | **What you need** | Your company's Atlas server | The Claude app and a Claude account |
 
 See [Working with Claude](./02-coworking-with-claude.md).

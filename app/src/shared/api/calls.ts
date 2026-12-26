@@ -19,6 +19,8 @@ export interface ServerCalls {
   inbox: (query: InboxQuery) => Page<InboxItem>
   inboxCount: () => { needsMe: number; fyi: number }
   inboxItem: (id: string) => InboxItemDetail
+  /** What waits on anyone in one system, for its manager and admins. */
+  systemInbox: (system: string) => Page<InboxItem>
   decide: (id: string, decision: DecideRequest) => InboxItemDetail
   agent: (system: string, id: string) => Agent
   pauseAgent: (system: string, id: string, paused: boolean) => Agent

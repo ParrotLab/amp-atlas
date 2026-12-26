@@ -22,7 +22,7 @@ Use **Quarter** to look back at an earlier one.
 **A dash means Atlas doesn't know the number.** It never means zero. If a number couldn't be updated, open it
 to see why.
 
-Atlas reads the numbers by itself. **Check again** reads them right away. To understand why one moved, press
+Atlas reads the numbers by itself **every hour**. **Check again** reads them right away. To understand why one moved, press
 **Ask Claude**.
 
 ---

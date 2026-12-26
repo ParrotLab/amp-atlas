@@ -3,6 +3,7 @@ import { subSystemOf } from '../../shared/company/review'
 import { daysSince, type LocalDraft, type Project, type Published } from '../../shared/work/work'
 import { managerOf, nameOf, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
 import { humanize } from './draftName'
+import { keyOf, projectIn } from './draftProject'
 import { getDraft } from './draftStore'
 import { classifyInboxPR } from './inboxClassify'
 import { count } from './when'
@@ -46,6 +47,8 @@ export interface WorkItem {
   changedAt: string | null
   /** There's a folder with it on this computer. */
   here: boolean
+  /** The project it says it's for, as “system/path”, when that's in another system. */
+  project: string | null
 }
 
 export interface ProjectItem extends Project {
@@ -109,6 +112,7 @@ export function allWork(whole: WholeCompany, read: SystemWork[], me: { login: st
         by: nameOf(whole.people, r.author.login),
         needsMe: !r.draft && (inbox.tab === 'review' || (mine && (state === 'ready' || state === 'changes'))),
         waitingOn: state === 'review' ? r.requestedReviewers.map(l => nameOf(whole.people, l)) : [], here: !!here,
+        project: projectIn(r.body),
       })
     }
     for (const d of drafts) {
@@ -119,18 +123,22 @@ export function allWork(whole: WholeCompany, read: SystemWork[], me: { login: st
       items.push({
         key: `${system.id} ${d.branch}`, system, title: known?.title || humanize(d.branch), branch: d.branch, state: 'draft', changedAt, mine: true,
         stalledFor: stalled(changedAt), subSystems: subSystemsOf(system, d.files), files: d.files.length, paths: d.files,
-        by: me.name, needsMe: false, waitingOn: [], here: true,
+        by: me.name, needsMe: false, waitingOn: [], here: true, project: known?.project ? keyOf(known.project) : null,
       })
     }
-    const touched = [...drafts.map(d => d.files), ...reviews.filter(r => !drafts.some(d => d.branch === r.headRefName)).map(r => r.files)]
     for (const p of more.projects) {
       projects.push({
         ...p, key: `${system.id} ${p.path}`, system, subSystem: subSystemsOf(system, [p.open])[0] ?? null,
-        drafts: touched.filter(files => files.some(f => f === p.path || f.startsWith(`${p.path}/`))).length,
+        drafts: 0,
         stalledFor: p.state ? null : stalled(p.changedAt),
       })
     }
     for (const p of more.published) published.push({ ...p, by: nameOf(whole.people, p.by), key: `${system.id} ${p.id}`, system, subSystems: subSystemsOf(system, p.files) })
+  }
+  // A draft in another system can be part of a project too, so this waits for all of them.
+  for (const p of projects) {
+    p.drafts = items.filter(i => i.project === keyOf({ system: p.system.companyId ?? p.system.id, path: p.path })
+      || (i.system.id === p.system.id && i.paths.some(f => f === p.path || f.startsWith(`${p.path}/`)))).length
   }
   return {
     items: items.sort(newest),

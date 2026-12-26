@@ -65,7 +65,7 @@ it('shows managers how to set up numbers for a system without any, and nobody el
   cleanup()
   open('/system/demo', 'user')
   await userEvent.click(await screen.findByRole('button', { name: 'Overview' }))
-  await screen.findByRole('region', { name: 'Waiting on a person' })
+  await screen.findByRole('region', { name: 'Waiting in an inbox' })
   expect(screen.queryByRole('region', steps)).toBeNull()
 })
 
@@ -88,7 +88,7 @@ it('lists the drafts waiting for a review, and never says there are none when Gi
   window.api.git.listPRs = listPRs as unknown as typeof window.api.git.listPRs
   open()
   await userEvent.click(await screen.findByRole('button', { name: 'Overview' }))
-  const waiting = within(await screen.findByRole('region', { name: 'Waiting on a person' }))
+  const waiting = within(await screen.findByRole('region', { name: 'Waiting in an inbox' }))
   expect(await waiting.findByText(/couldn’t reach GitHub/)).toBeTruthy()
   expect(waiting.queryByText(/Nothing is waiting/)).toBeNull()
 
@@ -96,4 +96,20 @@ it('lists the drafts waiting for a review, and never says there are none when Gi
   listPRs.mockResolvedValue({ ok: true, error: '', prs: [{ number: 4, title: 'Open at 8', body: '', draft: false, author: { login: 'larkspur-riley', name: '' }, headRefName: 'draft/open', reviewState: 'in_review', requestedReviewers: [], createdAt: at, updatedAt: at, files: [COUNT], changedFiles: 1, reviewDetails: [], url: '' }] })
   workChanged()
   expect(await waiting.findByText('Open at 8')).toBeTruthy()
+})
+
+it('puts the overview first, and says how many agents and open drafts there are', async () => {
+  const day = new Date().toISOString()
+  const project = (name: string, more = {}) => ({ path: `work/projects/${name}`, open: `work/projects/${name}/README.md`, name, owner: null, state: null, approved: true, changedAt: day, ...more })
+  window.api.system.work = vi.fn(async () => ({ ok: true, published: [], projects: [project('Shelves'), project('ovens'), project('Old sign', { state: 'done' as const })], drafts: [{ branch: 'draft/a', files: ['work/projects/ovens/plan.md'], changedAt: day }] }))
+  open()
+  const tabs = (await screen.findAllByRole('button', { name: /^(Overview|Map)$/ })).map(b => b.textContent)
+  expect(tabs).toEqual(['Overview', 'Map'])
+  await userEvent.click(screen.getByRole('button', { name: 'Overview' }))
+  const projects = within(await screen.findByRole('region', { name: 'Active projects' }))
+  await projects.findByText('ovens')
+  expect(projects.getAllByRole('link').map(l => l.textContent)).toEqual([expect.stringMatching(/^ovens1 open draft/), expect.stringMatching(/^Shelves/)])
+  expect(within(screen.getByRole('region', { name: 'Sub-systems' })).getByText(/playbook · \d+ agents?/)).toBeTruthy()
+  const regions = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))
+  expect(regions.indexOf('Waiting in an inbox')).toBeLessThan(regions.indexOf('Active projects'))
 })

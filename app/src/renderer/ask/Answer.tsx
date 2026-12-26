@@ -1,15 +1,12 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { ChatBars, ChatMessage, ChatProposal, ChatSource } from '../../shared/api/ask'
 import Button from '../components/Button'
-import { useToast } from '../components/Toast'
 import type { OpenSystem } from '../hooks/useEverySystem'
+import { useCopy } from '../hooks/useCopy'
 import Markdown from '../ui/Markdown'
-import { logCrumb } from '../utils/breadcrumb'
+import { proposalForClaude } from '../utils/claude'
 import { fileLink, mapLink, subSystemLink, systemLink } from '../utils/links'
 import { amount } from '../utils/metrics'
-import { count } from '../utils/when'
-import { makeDraft } from './makeDraft'
 
 const PAGES: Record<Extract<ChatSource, { kind: 'page' }>['page'], string> = { scorecard: '/scorecard', costs: '/operations/cost', 'action-log': '/operations/log' }
 
@@ -42,45 +39,32 @@ function Bars({ title, unit, rows }: ChatBars) {
   )
 }
 
-function Proposal({ proposal, systems, onOpened }: { proposal: ChatProposal; systems: OpenSystem[]; onOpened: () => void }) {
-  const navigate = useNavigate()
-  const { showToast } = useToast()
-  const [working, setWorking] = useState(false)
+/** Something Claude would change. Atlas doesn't make the change itself, so it's here to read and to take to a draft. */
+function Proposal({ proposal, systems }: { proposal: ChatProposal; systems: OpenSystem[] }) {
+  const copy = useCopy()
   const system = systems.find(s => s.companyId === proposal.system)
-
-  const open = async () => {
-    if (!system) return
-    setWorking(true)
-    const made = await makeDraft(system, proposal)
-    setWorking(false)
-    if (!made.ok) { showToast(made.error); return }
-    logCrumb('opened a suggestion from Claude as a draft')
-    onOpened()
-    void navigate(fileLink(system.id, proposal.files[0].path))
-    showToast('Claude’s changes are in a new draft. Look them over, then submit it for review.')
-  }
   return (
     <section className="ask-proposal" aria-label={proposal.title}>
       <b>{proposal.title}</b>
       <p>{proposal.why}</p>
-      <ul>{proposal.files.map(f => <li key={f.path}><code>{f.path}</code>{f.before === null && ' · new'}</li>)}</ul>
-      {system
-        ? <Button variant="primary" size="sm" disabled={working} onClick={() => void open()}>{working ? 'Making the draft…' : 'Open it as a draft'}</Button>
-        : <small>You need this system on your computer to use this.</small>}
-      <small>{count(proposal.files.length, 'file')}. Nothing changes until you open it, and nothing is live until it’s approved.</small>
+      <ul>
+        {proposal.files.map(f => <li key={f.path}>{system && f.before !== null ? <Link to={fileLink(system.id, f.path)}><code>{f.path}</code></Link> : <code>{f.path}</code>}{f.before === null && ' · new'}</li>)}
+      </ul>
+      <Button variant="outline" size="sm" onClick={() => void copy(proposalForClaude(proposal), 'Copied. Paste it into Claude.')}>Copy for Claude</Button>
+      <small>A suggestion only. To use it, start a draft and make the change there.</small>
     </section>
   )
 }
 
 /** One thing that was said, with what it's based on and what Claude suggests. The text says [1] for the first source. */
-export default function Answer({ message, systems, onLeave }: { message: ChatMessage; systems: OpenSystem[]; onLeave: () => void }) {
+export default function Answer({ message, systems }: { message: ChatMessage; systems: OpenSystem[] }) {
   if (message.by === 'person') return <p className="ask-question">{message.text}</p>
   return (
     <article className="ask-answer">
       {message.text && <Markdown text={message.text} />}
       {message.error && <p className="ask-error" role="alert">{message.error}</p>}
       {message.bars.map((b, i) => <Bars key={i} {...b} />)}
-      {message.proposals.map(p => <Proposal key={p.id} proposal={p} systems={systems} onOpened={onLeave} />)}
+      {message.proposals.map(p => <Proposal key={p.id} proposal={p} systems={systems} />)}
       {message.sources.length > 0
         ? (
           <div className="ask-sources" aria-label="Sources" role="group">

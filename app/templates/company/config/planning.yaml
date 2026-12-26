@@ -7,9 +7,3 @@ most-active-projects: 5
 # briefs:
 #   system: orders
 #   folder: reference/briefs
-
-# An AI teammate outside Atlas. The people listed here can send it part of a project's plan.
-# assistant:
-#   name: Pip
-#   link: https://larkspur.example.com/ask-pip
-#   people: [larkspur-riley]

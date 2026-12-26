@@ -80,11 +80,12 @@ status: In progress
 | Paused, On hold or Parked | Paused | No |
 | Done, Complete or Shipped | Done | No |
 
-- **A project has its own page.** Open it from **Work** or **Planning** to see how it's going, write an
-  update or change its properties. You don't have to edit the files yourself. See
-  [Planning: breakthroughs and projects](../03-everyday-workflows/10-planning.md).
-- **Changing a project is a draft too.** Atlas makes the draft for you when you change something on the
-  project's page. Everyone else sees it once it's approved and published, so they know it was agreed.
+- **A project has its own page, and it's for reading.** Open it from **Work** or **Planning** to see how it's going.
+  It shows your open draft if you have one, and the Live Version if you don't.
+- **Changing a project is a draft too.** Press **Start a draft** on its page, and change its files and properties in
+  the editor. That includes updates, a new end date and finishing it. Everyone else sees the change once it's approved
+  and published, so they know it was agreed. The steps are in
+  [Work on a project, from start to finish](../03-everyday-workflows/10-planning.md#work-on-a-project-from-start-to-finish).
 - **Planning is stricter than the table.** A project that isn't approved yet is under **Planned** there.
 - **New agents and jobs need an approved project**, if your company turned that on. It keeps
   anything that runs by itself tied to work somebody said yes to.
@@ -117,8 +118,9 @@ Riley, who runs Baking at Larkspur Bakery, wants a holiday bread line.
   see those.
 - **Planning** has every project by System, status or breakthrough, for managers and admins.
 - **Inbox** has only what needs *you*: drafts to approve, and your own to publish or fix.
-- **A System's Overview tab** has the same for that System. "Waiting on a person" lists the
-  drafts that are in review or ready to publish.
+- **A System's Overview tab** has the same for that System. "Waiting in an inbox" lists what
+  someone has to approve or answer, and "Active projects" says how many drafts each one has open.
+- **You only see the Systems you have access to**, in all of these places.
 
 If you know GitHub: a draft is a branch, and a draft in review is a pull request. Managers and
 admins get a **View on GitHub** link on every review.

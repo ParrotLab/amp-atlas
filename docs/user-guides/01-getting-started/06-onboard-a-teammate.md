@@ -57,7 +57,8 @@ GitHub says "Not ready" on their computer.
 
 ## 4. Give them Claude
 
-If your company has a Claude plan, invite them to that too. They need it for **Work with Claude**.
+If your company has a Claude plan, invite them to that too. They need it to
+[work on a Draft with Claude](../03-everyday-workflows/02-coworking-with-claude.md).
 **Ask Claude** inside Atlas works without it.
 
 ## 5. Send them this

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { stampUpdated } from '../../shared/system/updated'
+import Button from '../components/Button'
 import CommandPalette from '../components/CommandPalette'
 import ConfirmModal from '../components/ConfirmModal'
 import FileViewer from '../components/FileViewer'
@@ -13,6 +14,7 @@ import { useOnline } from '../hooks/useOnline'
 import { useProfile } from '../hooks/useProfile'
 import ChooseVersion from '../system/ChooseVersion'
 import DocumentHeader from '../system/DocumentHeader'
+import { planOf } from '../system/PlanRows'
 import DraftBanners from '../system/DraftBanners'
 import DraftModals, { DraftDialog } from '../system/DraftModals'
 import FileList from '../system/FileList'
@@ -32,7 +34,8 @@ import { useReviewActions } from '../system/useReviewActions'
 import { useFocusMode, useShortcuts } from '../system/useShortcuts'
 import { useSystemContents } from '../system/useSystemContents'
 import { useTabs, type PinnedTab } from '../system/useTabs'
-import WorkWithClaude from '../system/WorkWithClaude'
+import { draftForClaude } from '../utils/claude'
+import { useCopy } from '../hooks/useCopy'
 import { githubActionsAvailable } from '../utils/capabilities'
 import { describeFile } from '../utils/describeFile'
 import { humanize } from '../utils/draftName'
@@ -97,6 +100,12 @@ export default function SystemOverview() {
   const { friendlyNames } = useFileListSetting()
   const { textSize } = useEditorSetting()
   const relative = (path: string) => path.slice(rootPath.length + 1)
+
+  const copy = useCopy()
+  const copyForClaude = async () => {
+    await doc.flush()
+    await copy(draftForClaude({ title: draftTitle, branch: status.branch, folder: rootPath, file: selectedFile && relative(selectedFile) }), 'Copied. Paste it into Claude.')
+  }
 
   const live = useLiveUpdate({ version, status, flush: () => doc.flush() })
   const choose = async () => {
@@ -213,7 +222,7 @@ export default function SystemOverview() {
       <div className="system-main">
         <TabBar
           tabs={tabs.tabs.map(t => ({ ...t, name: tabName(t), status: tabStatus(t.path) }))}
-          pinned={here ? [pin('map', 'Map', <NetworkIcon size={14} />), pin('overview', 'Overview', <ChartIcon size={14} />)] : []}
+          pinned={here ? [pin('overview', 'Overview', <ChartIcon size={14} />), pin('map', 'Map', <NetworkIcon size={14} />)] : []}
           activeTab={pinned ? undefined : selectedFile}
           onTabClick={tabs.select}
           onTabClose={tabs.close}
@@ -245,6 +254,7 @@ export default function SystemOverview() {
             header={selectedFile && (
               <DocumentHeader
                 path={relative(selectedFile)}
+                plan={planOf(relative(selectedFile), contents?.files ?? [])}
                 system={contents?.system}
                 folder={system?.folderPath}
                 systemName={contents?.name ?? system?.name ?? ''}
@@ -290,7 +300,7 @@ export default function SystemOverview() {
           canUseGitHub={githubActionsAvailable(caps, online)}
           onNeedGit={() => showToast('This folder isn’t connected to your company, so there is nothing to save to.')}
           onNeedGitHub={explainNoGitHub}
-          draftTools={<WorkWithClaude folder={rootPath} file={selectedFile?.slice(rootPath.length + 1)} flush={() => doc.flush()} />}
+          draftTools={<Button size="sm" variant="outline" onClick={() => void copyForClaude()}>Copy for Claude</Button>}
         />
       </div>
 

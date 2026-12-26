@@ -1,6 +1,6 @@
 import { readFile, stat } from 'fs/promises'
 import { join } from 'path'
-import { breakthroughId, planFiles, planProject, readBreakthrough, type Breakthrough, type PlannedProject, type ReadFrom, type SystemPlanning } from '../shared/planning/planning'
+import { breakthroughId, planFiles, planProject, readBreakthrough, type Breakthrough, type PlannedProject, type Plans, type ReadFrom, type SystemPlanning } from '../shared/planning/planning'
 import { friendlyFileName } from '../shared/system/fileName'
 import { findProjects, projectOf, publishedTitle, readProject, type LocalDraft, type Project, type Published } from '../shared/work/work'
 import { listDraftFolders } from './draftFolders'
@@ -88,7 +88,7 @@ export async function listDrafts(system: string): Promise<LocalDraft[]> {
 }
 
 /** What one folder says about these projects and breakthroughs. Everything, when no paths are given. */
-async function readPlans(from: ReadFrom, changed: Map<string, string>, only?: Set<string>): Promise<SystemPlanning> {
+async function readPlans(from: ReadFrom, changed: Map<string, string>, only?: Set<string>): Promise<Plans> {
   const files = await listFiles(from.folder)
   const read = (path: string) => readFile(join(from.folder, path), 'utf-8').catch(() => '')
   const projects = findProjects(files).filter(({ path }) => !only || only.has(path)).map(async ({ path, open }): Promise<PlannedProject> => {
@@ -101,12 +101,8 @@ async function readPlans(from: ReadFrom, changed: Map<string, string>, only?: Se
   return { projects: await Promise.all(projects), breakthroughs: await Promise.all(breakthroughs) }
 }
 
-/** Whether a changed file is one the person writes on a project's page, and not only the record of a draft. */
-const plannedIn = (file: string): string | null => {
-  if (breakthroughId(file)) return file
-  const project = projectOf(file)
-  return project && (file === project || /^(readme|pitch|plan|updates)\.md$/i.test(file.slice(project.length + 1))) ? project : null
-}
+/** The project or breakthrough a changed file is part of. */
+const planOf = (file: string): string | null => breakthroughId(file) ? file : projectOf(file)
 
 /** Every version a file in the work folder has had in the Live Version, as “its id, its path”. */
 async function everPublished(folder: string, live: string): Promise<Set<string>> {
@@ -123,8 +119,8 @@ async function notPublished(folder: string, files: string[], published: Set<stri
 }
 
 /**
- * Every breakthrough and project in a system. One that this person is changing in a draft is shown
- * as the draft has it, so an update is there as soon as it's written.
+ * Every breakthrough and project in a system, as they are in the Live Version. `mine` has the ones this
+ * person is changing, once for each draft and as that draft has them.
  */
 export async function listPlanning(folder: string): Promise<SystemPlanning> {
   const live = await liveVersion(folder)
@@ -132,27 +128,28 @@ export async function listPlanning(folder: string): Promise<SystemPlanning> {
   const [found, drafts, places, published] = await Promise.all([
     readPlans({ branch: null, folder }, changed), listDrafts(folder), listDraftFolders(folder), everPublished(folder, live).catch(() => new Set<string>()),
   ])
-  const seen = new Set<string>()
+  const mine: Plans = { projects: [], breakthroughs: [] }
   for (const draft of drafts.sort((a, b) => (b.changedAt ?? '').localeCompare(a.changedAt ?? ''))) {
     const at = places.find((d) => d.branch === draft.branch)?.folder
     if (!at) continue
-    const files = await notPublished(at, draft.files.filter(plannedIn), published)
-    const mine = new Set(files.flatMap((f) => plannedIn(f) ?? []).filter((path) => !seen.has(path)))
-    if (!mine.size) continue
-    mine.forEach((path) => seen.add(path))
-    const now = await readPlans({ branch: draft.branch, folder: at }, changed, mine)
-    found.projects = [...found.projects.filter((p) => !mine.has(p.path)), ...now.projects.map((p) => ({ ...p, changedAt: draft.changedAt ?? p.changedAt }))]
-    found.breakthroughs = [...found.breakthroughs.filter((b) => !mine.has(b.path)), ...now.breakthroughs]
+    const paths = new Set((await notPublished(at, draft.files.filter(planOf), published)).flatMap((f) => planOf(f) ?? []))
+    if (!paths.size) continue
+    const now = await readPlans({ branch: draft.branch, folder: at }, changed, paths)
+    mine.projects.push(...now.projects.map((p) => ({ ...p, changedAt: draft.changedAt ?? p.changedAt })))
+    mine.breakthroughs.push(...now.breakthroughs)
   }
+  // What isn't published yet is only in a draft, so that's the one to show.
+  for (const p of mine.projects) if (!found.projects.some((known) => known.path === p.path)) found.projects.push({ ...p, linkedDrafts: [...p.linkedDrafts] })
+  for (const b of mine.breakthroughs) if (!found.breakthroughs.some((known) => known.path === b.path)) found.breakthroughs.push(b)
   // Each draft links itself to its project in its own copy, so those are gathered from all of them.
   for (const { folder: at } of places) {
     const links = (await listFiles(at).catch(() => [])).filter((f) => /\/drafts\/[^/]+\.md$/.test(f) && projectOf(f))
     if (!links.length) continue
     const extra = await readPlans({ branch: null, folder: at }, changed, new Set(links.map((f) => projectOf(f)!)))
-    for (const project of found.projects) {
+    for (const project of [...found.projects, ...mine.projects]) {
       const more = extra.projects.find((p) => p.path === project.path)?.linkedDrafts ?? []
       project.linkedDrafts.push(...more.filter((l) => !project.linkedDrafts.some((known) => known.branch === l.branch)))
     }
   }
-  return found
+  return { ...found, mine }
 }

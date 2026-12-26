@@ -2,6 +2,7 @@ import {
   GOING, isoDate, nextStep, partOf, summaryOf, WHOLE_COMPANY,
   type Breakthrough, type LinkedDraft, type PlannedProject, type PlanUpdate,
 } from '../../shared/planning/planning'
+import { keyOf } from '../utils/draftProject'
 import { nameOf, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
 import type { PillTone } from '../ui/Pill'
 import type { AllWork, PublishedItem, WorkItem } from '../utils/workItems'
@@ -11,7 +12,8 @@ export interface PlanPlace { name: string; open: OpenSystem | null }
 
 export interface ProjectPlan extends PlannedProject { key: string; system: OpenSystem; places: PlanPlace[] }
 export interface BreakthroughPlan extends Breakthrough { key: string; system: OpenSystem; places: PlanPlace[] }
-export interface AllPlans { projects: ProjectPlan[]; breakthroughs: BreakthroughPlan[] }
+/** Everything as it is in the Live Version. `mine` is how this person's own drafts have it, the newest draft first. */
+export interface AllPlans { projects: ProjectPlan[]; breakthroughs: BreakthroughPlan[]; mine: { projects: ProjectPlan[]; breakthroughs: BreakthroughPlan[] } }
 
 const same = (a: string, b: string | null | undefined): boolean => !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -44,7 +46,7 @@ export function shortDate(iso: string, now = new Date()): string {
 /** Whole days from one ISO date to another. */
 export const daysBetween = (from: string, to: string): number => Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000)
 
-/** A project past its end date that nobody has finished, extended or stopped. */
+/** A project past its end date that isn't done. */
 export const isOverdue = (p: PlannedProject, now = today()): boolean => p.phase === 'progress' && !!p.ends && p.ends < now
 
 /** The one word that says how a project is doing. */
@@ -97,10 +99,6 @@ export function isPerson(whole: WholeCompany, written: string, login: string): b
   return same(written, login) || same(written, name) || same(written, name.split(' ')[0])
 }
 
-/** Everyone who can own something, by the name to write down. */
-export const ownerNames = (whole: WholeCompany, now: string[]): string[] =>
-  [...new Set([...now, ...whole.people.filter(p => !now.some(o => isPerson(whole, o, p.login))).map(p => p.name)])]
-
 /** How many projects in progress someone owns. */
 export const activeFor = (whole: WholeCompany, plans: AllPlans, owner: string): number => {
   const login = whole.people.find(p => isPerson(whole, owner, p.login))?.login
@@ -116,11 +114,14 @@ export type ProjectDraft =
 
 const touches = (project: ProjectPlan, paths: string[]): boolean => paths.some(f => f === project.path || f.startsWith(`${project.path}/`))
 
+/** How a draft in another system says which project it's for. */
+export const projectKey = (project: ProjectPlan): string => keyOf({ system: project.system.companyId ?? project.system.id, path: project.path })
+
 /** The drafts that are a project's work: the ones that change its files, and the ones linked to it. Newest first. */
 export function draftsOf(project: ProjectPlan, work: AllWork, whole: WholeCompany): ProjectDraft[] {
   const systemOf = (link: LinkedDraft) => link.system ? whole.systems.find(s => [s.id, s.companyId, s.name].some(known => same(link.system!, known))) : project.system
   const linkTo = (item: WorkItem) => project.linkedDrafts.find(l => l.branch === item.branch && systemOf(l)?.id === item.system.id)
-  const open = work.items.filter(i => linkTo(i) || (i.system.id === project.system.id && touches(project, i.paths)))
+  const open = work.items.filter(i => linkTo(i) || (i.project && i.project === projectKey(project)) || (i.system.id === project.system.id && touches(project, i.paths)))
     .map((item): ProjectDraft => ({ kind: 'open', key: item.key, title: item.title, item }))
   const linked = project.linkedDrafts.flatMap((link): ProjectDraft[] => {
     const system = systemOf(link)
@@ -144,7 +145,8 @@ const RULES = (path: string, isProject: boolean) => [
   '- Never change the Live Version (the main branch) directly. Keep going in the open draft that fits, or start a new branch from main in its own folder.',
   ...(isProject ? [
     `- When you start a new branch, link it to this project: add a small file at ${path}/drafts/<short-name>.md with the lines “---”, “draft: <branch name>”, “title: <what it does>”, “---”.`,
-    `- When something moves, add an entry at the top of ${path}/updates.md with today’s date as its heading, then **Status:**, **What changed:** and **Next:**.`,
+    `- When something moves, add an entry at the top of ${path}/updates.md with today’s date as its heading, then **Status:** (On track, At risk or Stuck), **What changed:** and **Next:**.`,
+    '- The project’s status, end date and other properties are at the top of its main document. To ask for more time, change “ends” and say why in the update.',
   ] : []),
   '- Ask me before you send anything for approval, and never publish it yourself.',
 ]
@@ -184,7 +186,7 @@ export const aboutProject = (project: ProjectPlan): string => [
   RULES(project.path, project.path !== project.open).join('\n'),
 ].join('\n\n')
 
-/** One part of a plan, for a person's own Claude or for the company's AI teammate. */
+/** One part of a plan, for a person's own Claude. */
 export const partForClaude = (project: ProjectPlan, part: string): string => `Do this part of the plan:\n${part.trim()}\n\n${aboutProject(project)}`
 
 /** A leadership meeting's brief. `item` is set while it's still a draft. */

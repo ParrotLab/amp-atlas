@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addUpdate, breakthroughId, confirmUpdate, partOf, planProject, progressOf, readBreakthrough, readUpdates, summaryOf, writeLink } from '../planning'
+import { breakthroughId, partOf, planProject, progressOf, readBreakthrough, readUpdates, summaryOf, writeLink } from '../planning'
 
 const LIVE = { branch: null, folder: '/demo' }
 const project = (docs: Record<string, string>) => planProject(
@@ -29,22 +29,11 @@ describe('a project’s properties', () => {
 })
 
 describe('updates', () => {
-  const FIRST = addUpdate('', 'Ovens', { date: '2027-01-02', status: 'At risk', says: [{ label: 'What changed', text: 'One oven\nstarts at five.' }, { label: 'Next', text: '' }], by: 'Casey' })
-
-  it('puts the newest first and keeps the older ones as they were', () => {
-    const both = addUpdate(FIRST, 'Ovens', { date: '2027-01-09', status: 'On track', says: [{ label: 'What changed', text: 'All of them do.' }], by: 'Riley' })
-    expect(both.startsWith('# Updates: Ovens\n\n## 2027-01-09\n')).toBe(true)
-    expect(both.endsWith(FIRST.slice(FIRST.indexOf('## 2027-01-02')))).toBe(true)
-    const [latest, before] = readUpdates(both)
-    expect(latest).toMatchObject({ date: '2027-01-09', going: 'on-track', confirmedBy: 'Riley' })
-    expect(before).toMatchObject({ going: 'at-risk', says: [{ label: 'What changed', text: 'One oven starts at five.' }] })
+  it('reads them in the order they’re written, with what each one says', () => {
+    const [latest, before] = readUpdates('# Updates: Ovens\n\n## 2027-01-09\n\n**Status:** On track\n**What changed:** All of them do.\n\n## 2027-01-02\n\n**Status:** At risk\n**What changed:** One oven\nstarts at five.\n**Next:** \n**Confirmed by:** Casey\n')
+    expect(latest).toMatchObject({ date: '2027-01-09', going: 'on-track', confirmedBy: null })
+    expect(before).toMatchObject({ going: 'at-risk', confirmedBy: 'Casey', says: [{ label: 'What changed', text: 'One oven starts at five.' }] })
     expect(summaryOf(before)).toBe('One oven starts at five.')
-  })
-  it('confirms only the newest one, once', () => {
-    const source = '# Updates\n\n## 2027-01-09\n\n**Status:** Stuck\n\n## 2027-01-02\n\n**Status:** On track\n'
-    const confirmed = confirmUpdate(source, 'Casey')!
-    expect(readUpdates(confirmed).map((u) => u.confirmedBy)).toEqual(['Casey', null])
-    expect(confirmUpdate(confirmed, 'Riley')).toBeNull()
   })
 })
 

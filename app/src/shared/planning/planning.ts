@@ -33,7 +33,7 @@ export interface PlanUpdate {
   says: { label: string | null; text: string }[]
 }
 
-/** Where something in a system was read. A person's own draft wins over the Live Version. */
+/** Where something in a system was read. */
 export interface ReadFrom {
   /** The draft it's in. Null when it's the Live Version. */
   branch: string | null
@@ -86,8 +86,10 @@ export interface Breakthrough extends Planned {
   measure: string | null
 }
 
-/** Everything the Planning pages need from one system. */
-export interface SystemPlanning { projects: PlannedProject[]; breakthroughs: Breakthrough[] }
+export interface Plans { projects: PlannedProject[]; breakthroughs: Breakthrough[] }
+
+/** Everything the Planning pages need from one system. `mine` is how this person's own drafts have it, the newest draft first. */
+export interface SystemPlanning extends Plans { mine: Plans }
 
 const text = (value: unknown): string | null =>
   (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '') || null
@@ -154,35 +156,6 @@ export function readUpdates(source: string): PlanUpdate[] {
 /** An update in a sentence or two, for lists. */
 export const summaryOf = (update: PlanUpdate | null): string =>
   update?.says.filter((s) => !s.label || !same(s.label, 'Next')).map((s) => s.text).join(' ').replace(/\s+/g, ' ').trim() ?? ''
-
-export interface NewUpdate {
-  date: string
-  status: string
-  /** Lines in the order they're written, such as Decision, Why and Next. Empty ones are left out. */
-  says: { label: string; text: string }[]
-  by: string
-}
-
-/** Put a new entry above the others. */
-export function addUpdate(source: string, name: string, update: NewUpdate): string {
-  const line = (label: string, said: string) => `**${label}:** ${said.trim().replace(/\s*\r?\n\s*/g, ' ')}`
-  const entry = [`## ${update.date}`, '', line('Status', update.status), ...update.says.filter((s) => s.text.trim()).map((s) => line(s.label, s.text)), line('Confirmed by', update.by), ''].join('\n')
-  if (!source.trim()) return `# Updates: ${name}\n\n${entry}`
-  const first = /^##[ \t]+\S/m.exec(source)
-  if (!first) return `${source.trimEnd()}\n\n${entry}`
-  return `${source.slice(0, first.index)}${entry}\n${source.slice(first.index)}`
-}
-
-/** Say that the newest entry is right. Null when it can't be found, or someone already did. */
-export function confirmUpdate(source: string, by: string): string | null {
-  const latest = readUpdates(source)[0]
-  if (!latest || latest.confirmedBy) return null
-  const start = source.indexOf(`## ${latest.heading}`)
-  if (start < 0) return null
-  const next = /\n##[ \t]+\S/.exec(source.slice(start + 3))
-  const end = next ? start + 3 + next.index : source.length
-  return `${source.slice(0, end).trimEnd()}\n**Confirmed by:** ${by}\n${next ? `\n${source.slice(end).replace(/^\n+/, '')}` : ''}`
-}
 
 const LINKED = /^drafts\/[^/]+\.md$/
 

@@ -39,7 +39,7 @@ export function WorkRow({ item, place = true }: { item: WorkItem; place?: boolea
 export const ProjectRow = ({ project }: { project: ProjectItem }) => (
   <Link className="row" to={projectLink(project.system.id, project.path)}>
     <WorkShape />
-    <span className="row-text"><b>{project.name}</b><small>{[project.owner, project.changedAt && `changed ${when(project.changedAt)}`].filter(Boolean).join(' · ')}</small></span>
+    <span className="row-text"><b>{project.name}</b><small>{[project.drafts > 0 && count(project.drafts, 'open draft'), project.owner, project.changedAt && `changed ${when(project.changedAt)}`].filter(Boolean).join(' · ')}</small></span>
     <ProjectPill project={project} />
   </Link>
 )

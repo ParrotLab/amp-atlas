@@ -7,12 +7,15 @@ import { useEditorSetting } from '../utils/editorSetting'
 import { describeFile } from '../utils/describeFile'
 import { displayName } from '../utils/naming'
 import { readChips } from '../utils/properties'
+import type { PlanKind } from './PlanRows'
 import PropertiesCard from './PropertiesCard'
 import './DocumentHeader.css'
 
 export interface DocumentHeaderProps {
   /** The file's path inside the system. */
   path: string
+  /** The project or breakthrough this document is, which has properties of its own. */
+  plan?: PlanKind
   system?: System
   systemName: string
   folder?: string
@@ -42,7 +45,7 @@ export default function DocumentHeader(p: DocumentHeaderProps) {
 
   const { chips, description } = readChips(data, about, system)
   const isDescribed = about.type === 'Playbook' || about.type === 'SOP' || about.type === 'Agent'
-  const hasProperties = isDescribed || Object.keys(data).length > 0 || !!problem
+  const hasProperties = isDescribed || !!p.plan || Object.keys(data).length > 0 || !!problem
   const toggle = () => setShowProperties(s => !s)
 
   const rename = () => {
@@ -107,7 +110,7 @@ export default function DocumentHeader(p: DocumentHeaderProps) {
       )}
       {showProperties && (
         <PropertiesCard
-          key={path} about={about} system={system} systemName={p.systemName} folder={p.folder} readOnly={p.readOnly}
+          key={path} plan={p.plan} about={about} system={system} systemName={p.systemName} folder={p.folder} readOnly={p.readOnly}
           data={data} problem={problem} onChange={p.onChange} headText={p.headText} onHeadChange={p.onHeadChange}
           onOpen={p.onOpen} onClose={() => setShowProperties(false)}
         />

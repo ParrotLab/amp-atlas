@@ -19,6 +19,7 @@ import ScorecardPage from './scorecard/ScorecardPage'
 import Work from './pages/Work'
 import SubSystem from './pages/SubSystem'
 import CompanyMap from './pages/CompanyMap'
+import Agents from './pages/Agents'
 import People from './pages/People'
 import AgentPage from './pages/AgentPage'
 import { useAuth } from './hooks/useAuth'
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="/operations/jobs/:system/:jobId" element={<JobPage />} />
             <Route path="/operations/runs/:runId" element={<RunPage />} />
             <Route path="/people/:login?" element={<People />} />
+            <Route path="/agents" element={<Agents />} />
             <Route path="/agent/:systemId/:agentId" element={<OpenSystem><AgentPage /></OpenSystem>} />
             <Route path="/system/:systemId/sub/:subId/:tab?" element={<OpenSystem><SubSystem /></OpenSystem>} />
             <Route path="/settings/:section?" element={<NewSettings />} />

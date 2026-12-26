@@ -60,7 +60,7 @@ export default function CostPage() {
   const limit = costs?.monthlyLimitUsd ?? null
 
   return (
-    <Frame subtitle="What AI work costs, and who or what started it." actions={<Pill>Admins only</Pill>}>
+    <Frame about="What AI work costs, and who or what started it." actions={<Pill>Admins only</Pill>}>
       <div className="ops-filters">
         <Pick label="When" value={period} options={PERIODS} onChange={setPeriod} />
         <PickSystem places={places} value={system} onChange={setSystem} />

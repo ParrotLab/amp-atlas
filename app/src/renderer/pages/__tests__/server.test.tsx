@@ -17,7 +17,9 @@ import { saveSystems } from '../../utils/systemStore'
 import AgentPage from '../AgentPage'
 import Home from '../Home'
 import Inbox from '../Inbox'
+import Agents from '../Agents'
 import Operations from '../Operations'
+import People from '../People'
 import { createFakeApi, ROOT } from './fakeApi'
 import { createFakeServer, ORDERS, ORDERS_ABOUT, PEOPLE, TEAM } from './fakeServer'
 
@@ -59,6 +61,8 @@ function open(path: string, role: Role = 'admin', connected = true) {
             <Route path="/operations/:tab?" element={<Operations />} />
             <Route path="/operations/jobs/:system/:jobId" element={<JobPage />} />
             <Route path="/operations/runs/:runId" element={<RunPage />} />
+            <Route path="/people/:login?" element={<People />} />
+            <Route path="/agents" element={<Agents />} />
             <Route path="/agent/:systemId/:agentId" element={<AgentPage />} />
             <Route path="*" element={null} />
           </Routes>
@@ -426,8 +430,35 @@ describe('operations', () => {
     expect(asked('costs')).toEqual([])
     cleanup(); forgetServer()
     open('/operations', 'user')
-    await waitFor(() => expect(where()).toBe('/'))
+    await waitFor(() => expect(where()).toBe('/people'))
     expect(asked('runs')).toEqual([])
+  })
+
+  it('shows each role its own tabs, and only an admin what waits on someone', async () => {
+    const tabs = async () => within(await screen.findByRole('navigation', { name: 'People & agents' })).getAllByRole('link').map(l => l.textContent)
+    open(`/people/${PEOPLE.morgan.login}`, 'admin')
+    expect(await tabs()).toEqual(['People', 'Agents', 'Runs', 'Jobs', 'Action log', 'Cost and usage'])
+    const waiting = await detail('Waiting on Morgan')
+    expect((await waiting.findByRole('link', { name: /Which flour should the count use/ })).getAttribute('href')).toBe('/operations/runs/run-week')
+    for (const [role, names] of [['manager', ['People', 'Agents', 'Runs', 'Jobs', 'Action log']], ['user', ['People', 'Agents']]] as const) {
+      cleanup(); forgetServer()
+      open(`/people/${PEOPLE.morgan.login}`, role)
+      expect(await tabs()).toEqual(names)
+      await detail('Approves')
+      expect(screen.queryByRole('region', { name: /^Waiting on/ })).toBeNull()
+      expect(asked('systemInbox')).toEqual([])
+    }
+  })
+
+  it('lists the agents with what they’re doing, and leaves that out for users', async () => {
+    open('/agents', 'manager')
+    await waitFor(async () => expect((await rows('Agents')).find(r => r?.startsWith('Desk agent'))).toMatch(/Running.*Started/))
+    cleanup(); forgetServer()
+    open('/agents', 'user')
+    const table = within(await screen.findByRole('table', { name: 'Agents' }))
+    expect(table.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Agent', 'Where', 'Looked after by'])
+    expect(table.getByRole('link', { name: 'Desk agent' })).toBeTruthy()
+    expect(asked('agents')).toEqual([])
   })
 
   it('never shows a cost nobody reported as zero', async () => {

@@ -68,7 +68,7 @@ export default function ActionLog() {
 
   return (
     <Frame
-      subtitle="Everything an agent changed or sent outside Atlas. It can’t be edited."
+      about="Everything an agent changed or sent outside Atlas. It can’t be edited."
       actions={!!calls.value?.length && <Button disabled={exporting} onClick={() => void save()}>{exporting ? 'Exporting…' : 'Export'}</Button>}
     >
       {!calls.value ? <NoAnswerYet of={calls} /> : (

@@ -108,3 +108,8 @@
 .job-playbooks input { margin: 0; accent-color: var(--at-violet); }
 .stopped-note { padding: 12px 16px; font-size: 13px; color: #9A3412; background: #FFF1E6; border-radius: 12px; }
 .time-saved { margin-top: 14px; }
+
+/* Agents */
+.agent-cell { display: flex; gap: 12px; align-items: center; }
+.agent-cell > span:last-child { min-width: 0; }
+.ops-table .agent-cell small { display: -webkit-box; margin-top: 2px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

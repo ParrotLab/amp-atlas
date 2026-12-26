@@ -22,6 +22,7 @@ export interface ServerCalls {
   /** What waits on anyone in one system, for its manager and admins. */
   systemInbox: (system: string) => Page<InboxItem>
   decide: (id: string, decision: DecideRequest) => InboxItemDetail
+  agents: (query: { system?: string }) => Agent[]
   agent: (system: string, id: string) => Agent
   pauseAgent: (system: string, id: string, paused: boolean) => Agent
   jobs: (query: { system?: string }) => Job[]

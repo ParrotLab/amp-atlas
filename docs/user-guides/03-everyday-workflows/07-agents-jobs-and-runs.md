@@ -3,8 +3,14 @@
 Some playbooks can be run by AI, without anyone sitting there. This guide explains how that works, how
 to follow it, and how to stop it.
 
-**Managers and admins** see all of this under **Operations**, for the Systems they can open. Costs are
-only for **admins**. Everything here needs your company to have an Atlas server.
+It's all in **People & agents**. Everything about runs and jobs needs your company to have an Atlas server.
+
+| Tab | What it shows | Who sees it |
+|---|---|---|
+| **People** | Who runs what, what they're working on, and what they approve | Everyone. Only admins see what's waiting on each person |
+| **Agents** | What each agent does, where it works, and who looks after it | Everyone. Managers and admins also see what it's doing now |
+| **Runs**, **Jobs**, **Action log** | The work agents do, for the Systems you can open | Managers and admins |
+| **Cost and usage** | What AI work costs | Admins |
 
 ---
 
@@ -18,7 +24,7 @@ only for **admins**. Everything here needs your company to have an Atlas server.
 
 ## Plan a job
 
-1. Open **Operations → Jobs** and press **+ New job**.
+1. Open **People & agents → Jobs** and press **+ New job**.
 2. Say what it does, and choose the **System**, the **agent** and the **playbooks it runs**.
 3. Choose **when it starts**: every day, on weekdays, once a week, when someone starts it, or when another
    app asks for it.
@@ -34,7 +40,7 @@ approved project.
 
 ## See and change a job
 
-**Operations → Jobs** lists them all. Group them by System, by next run or by agent. Click one to open its
+**People & agents → Jobs** lists them all. Group them by System, by next run or by agent. Click one to open its
 page, with its next run, its last run, the playbooks it runs and everything it did before.
 
 - **Change it** opens the job's file. Changing it is a Draft, like any other change.
@@ -45,7 +51,7 @@ page, with its next run, its last run, the playbooks it runs and everything it d
 
 ## Follow a run
 
-**Operations → Runs** has three parts:
+**People & agents → Runs** has three parts:
 
 1. **Needs you:** runs that are waiting for your answer.
 2. **In progress:** what's going on now.
@@ -86,7 +92,7 @@ so when that's the case.
 | To stop | Do this | Who can |
 |---|---|---|
 | One run | Open it and press **Stop this run** | Admins |
-| One job | Turn off its switch in **Operations → Jobs** | Admins |
+| One job | Turn off its switch in **People & agents → Jobs** | Admins |
 | Everything | **Settings → Guardrails → Stop all agents** | Admins |
 
 What an agent already did stays done. After **Stop all agents**, nothing starts until an admin presses

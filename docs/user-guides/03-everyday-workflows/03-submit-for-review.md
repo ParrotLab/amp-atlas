@@ -26,6 +26,11 @@ Press **Submit for review**. It shows up in your reviewers' Inbox. Nothing chang
 - **"Take this out before you send it":** there's a password or a key in a file. Take it out, and replace the real one
   too, because someone may have seen it.
 - **"Finish this before you send it":** a new agent or job needs an owner and an approved project.
+- **"Someone else changed the same part of this draft":** your version is safe on your computer, but it wasn't sent. Ask
+  your admin to help bring the two together.
+
+If someone else, or Claude, already started the review or added to your Draft, Atlas brings their work in and sends
+yours to the same review.
 
 ---
 

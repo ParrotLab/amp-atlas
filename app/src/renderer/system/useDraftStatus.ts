@@ -37,6 +37,7 @@ export function useDraftStatus(systemId: string | undefined, { home, rootPath, b
   const [activeDrafts, setActiveDrafts] = useState<DraftEntry[]>([])
   const [prStatus, setPrStatus] = useState<PrStatus>({ hasPR: false })
   const [reviewOf, setReviewOf] = useState('')   // the draft GitHub last answered about
+  const answered = useRef('')                     // the same, for reading while a request is under way
   const [publishedBranch, setPublishedBranch] = useState<string | null>(null)   // draft merged/published → show banner
 
   // Until the open folder has been looked at, go by what was asked for and not by the last folder.
@@ -136,7 +137,10 @@ export function useDraftStatus(systemId: string | undefined, { home, rootPath, b
     if (!rootPath || !branch || isMain || !caps.isGitRepo || !caps.connected) { setPrStatus({ hasPR: false }); return }
     const { ok, hasPR, pr, unknown } = await window.api.git.prStatus(rootPath)
     if (!ok || latestRoot.current !== rootPath) return
-    setReviewOf(unknown ? '' : `${rootPath} ${branch}`)
+    const draft = `${rootPath} ${branch}`
+    if (unknown && answered.current === draft) return   // GitHub didn't answer, so go by what it said before
+    answered.current = unknown ? '' : draft
+    setReviewOf(answered.current)
     setPrStatus({
       hasPR,
       number: pr?.number,

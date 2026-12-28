@@ -354,6 +354,42 @@ describe('review and publishing', () => {
     expect(fake.api.git.createPR).not.toHaveBeenCalled()
   })
 
+  it('shows a review that started after the draft was opened', async () => {
+    open({ current: DRAFT }, f => { f.world.files()['README.md'] = '# Ready\n' })
+    await showing('README.md')
+    openPr(fake, { title: 'Started by Claude', body: 'Why it matters', draft: true })
+    fireEvent.keyDown(window, { key: 'Enter', metaKey: true })
+    expect(await screen.findByDisplayValue('Started by Claude')).toBeTruthy()
+    await userEvent.click(dialog().getByRole('button', { name: 'Submit for review' }))
+    await screen.findByText('Submitted for review')
+    expect(fake.api.git.updatePR).toHaveBeenCalledWith(ROOT, 7, 'Started by Claude', 'Why it matters', [])
+    expect(fake.api.git.markPrReady).toHaveBeenCalledWith(ROOT, 7)
+    expect(fake.api.git.createPR).not.toHaveBeenCalled()
+  })
+
+  it('remembers the review when GitHub stops answering', async () => {
+    open({ current: DRAFT }, f => openPr(f, { draft: true }))
+    await showing('README.md')
+    await waitFor(() => expect(fake.api.git.prStatus).toHaveBeenCalled())
+    fake.api.git.prStatus.mockResolvedValue({ ok: true, hasPR: false, unknown: true })
+    fireEvent.keyDown(window, { key: 'Enter', metaKey: true })
+    expect(await screen.findByDisplayValue('Spring')).toBeTruthy()
+  })
+
+  it('says why when the review stays a draft', async () => {
+    open({ current: DRAFT }, f => {
+      f.world.files()['README.md'] = '# Ready\n'
+      openPr(f, { draft: true })
+      f.api.git.markPrReady.mockResolvedValue({ ok: false, error: 'You don’t have access to do this.' } as never)
+    })
+    await showing('README.md')
+    fireEvent.keyDown(window, { key: 'Enter', metaKey: true })
+    await screen.findByDisplayValue('Spring')
+    await userEvent.click(dialog().getByRole('button', { name: 'Submit for review' }))
+    await screen.findByText('You don’t have access to do this.')
+    expect(screen.queryByText('Submitted for review')).toBeNull()
+  })
+
   it('pulls a review back to draft', async () => {
     open({ current: DRAFT }, f => openPr(f))
     await showing('README.md')

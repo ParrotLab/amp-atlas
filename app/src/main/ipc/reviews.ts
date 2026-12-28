@@ -45,7 +45,7 @@ export function registerReviewHandlers(checks: DraftChecks): void {
   })
 
   handleSystem('git:prStatus', async (repoPath) => {
-    try { return { ok: true, ...(await github.prStatus(repoPath)) } } catch { return { ok: true, hasPR: false, unknown: true } }
+    try { return { ok: true, ...(await github.prStatus(repoPath)) } } catch (error) { logError('prStatus', error); return { ok: true, hasPR: false, unknown: true } }
   })
 
   handleSystem('git:checkMerged', async (repoPath) => {

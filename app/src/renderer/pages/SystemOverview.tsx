@@ -114,12 +114,18 @@ export default function SystemOverview() {
     setChoosing('draft')
   }
 
+  // The review may have started, or changed, since this draft was opened. Don't keep anyone waiting for it.
+  const openSubmit = async () => {
+    await Promise.race([status.refreshPr(), new Promise(done => setTimeout(done, 3000))])
+    setDialog('submit')
+  }
+
   useFocusMode(focusMode, () => setFocusMode(false))
   useShortcuts({
     editing: !isMain,
     onSearch: () => { if (rootPath) setShowSearch(v => !v) },
     onSave: () => { if (status.isDirty && caps.isGitRepo) void drafts.save() },
-    onSubmit: () => setDialog('submit'),
+    onSubmit: () => { void openSubmit() },
   })
 
   // React to external file changes: refresh status + tree, reconcile the open file.
@@ -286,7 +292,7 @@ export default function SystemOverview() {
           lastRefreshedLabel={status.liveUpdatedLabel}
           onSave={drafts.save}
           onDiscard={drafts.discard}
-          onPublish={() => setDialog('submit')}
+          onPublish={() => { void openSubmit() }}
           onPublishLive={() => setDialog('publish')}
           onRefresh={status.refreshLive}
           onSwitchBranch={drafts.switchTo}

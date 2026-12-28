@@ -84,13 +84,16 @@ export function useReviewActions({ systemId, version, status, tabs, onClash }: O
       if (prStatus.hasPR && prStatus.number && prStatus.state === 'OPEN') {
         logCrumb(`added changes to review #${prStatus.number} ("${title}")`)
         const upd = await window.api.git.updatePR(rootPath, prStatus.number, title, description, reviewers)
-        if (!upd.ok) { showToast("Couldn't update the review — try again."); return false }
+        if (!upd.ok) { showToast(upd.error ?? "Couldn't update the review — try again."); return false }
         // If it had been pulled back to draft, re-submitting makes it ready for review again.
-        if (prStatus.draft) await window.api.git.markPrReady(rootPath, prStatus.number)
+        if (prStatus.draft) {
+          const ready = await window.api.git.markPrReady(rootPath, prStatus.number)
+          if (!ready.ok) { showToast(ready.error ?? "Couldn't submit for review — try again."); return false }
+        }
       } else {
         logCrumb(`submitted "${title}" for review`)
         const created = await window.api.git.createPR(rootPath, title, description, reviewers)
-        if (!created.ok && !created.alreadyExists) { showToast("Couldn't submit for review — try again."); return false }
+        if (!created.ok) { showToast(created.error ?? "Couldn't submit for review — try again."); return false }
       }
     }
 

@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync, existsSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { simpleGit } from 'simple-git'
-import { slugifyDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
+import { bringInAdded, ChangedElsewhereError, slugifyDraft, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
 
 async function tempRepo(): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), 'amp-'))
@@ -124,5 +124,52 @@ describe('refreshMain', () => {
     await withOrigin(dir)
     const res = await refreshMain(dir)
     expect(res).toEqual({ updated: false, reached: true })
+  })
+})
+
+describe('bringInAdded', () => {
+  // A draft that was sent once, and that someone else then changed on GitHub.
+  const changedElsewhere = async (file: string, text: string) => {
+    const dir = await tempRepo()
+    const { originWork } = await withOrigin(dir)
+    const here = simpleGit(dir)
+    await here.checkoutLocalBranch('draft/x')
+    writeFileSync(join(dir, 'notes.md'), 'First\n')
+    await here.add('-A'); await here.commit('notes'); await here.push('origin', 'draft/x')
+    const there = simpleGit(originWork)
+    await there.fetch(); await there.checkout('draft/x')
+    writeFileSync(join(originWork, file), text)
+    await there.add('-A'); await there.commit('added elsewhere'); await there.push('origin', 'draft/x')
+    return { dir, here }
+  }
+  const saveNotes = async (dir: string, text: string) => {
+    writeFileSync(join(dir, 'notes.md'), text)
+    await simpleGit(dir).add('-A'); await simpleGit(dir).commit('mine')
+  }
+
+  it('brings in what was added elsewhere, so the draft can be sent', async () => {
+    const { dir, here } = await changedElsewhere('guide.md', 'Guide\n')
+    await saveNotes(dir, 'Mine\n')
+    await expect(here.push('origin', 'draft/x')).rejects.toThrow()
+    expect(await bringInAdded(dir, 'draft/x')).toEqual({ updated: true })
+    expect(readFileSync(join(dir, 'guide.md'), 'utf-8')).toBe('Guide\n')
+    expect(readFileSync(join(dir, 'notes.md'), 'utf-8')).toBe('Mine\n')
+    await here.push('origin', 'draft/x')
+    expect(await bringInAdded(dir, 'draft/x')).toEqual({ updated: false })
+  })
+
+  it('leaves the draft as it was when both changed the same part', async () => {
+    const { dir, here } = await changedElsewhere('notes.md', 'Theirs\n')
+    await saveNotes(dir, 'Mine\n')
+    await expect(bringInAdded(dir, 'draft/x')).rejects.toThrow(ChangedElsewhereError)
+    expect(readFileSync(join(dir, 'notes.md'), 'utf-8')).toBe('Mine\n')
+    expect((await here.status()).isClean()).toBe(true)
+  })
+
+  it('has nothing to do for a draft that was never sent', async () => {
+    const dir = await tempRepo()
+    await withOrigin(dir)
+    await simpleGit(dir).checkoutLocalBranch('draft/new')
+    expect(await bringInAdded(dir, 'draft/new')).toEqual({ updated: false })
   })
 })

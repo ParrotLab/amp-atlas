@@ -91,7 +91,7 @@ interface ElectronAPI {
       | { ok: false; conflicted: true; files: string[] }
     >
     refreshMain: (repoPath: string) => Promise<{ ok: boolean; updated: boolean }>
-    createPR: (repoPath: string, title: string, body: string, reviewers: string[]) => Promise<{ ok: boolean; error?: string; url?: string; alreadyExists?: boolean }>
+    createPR: (repoPath: string, title: string, body: string, reviewers: string[]) => Promise<{ ok: boolean; error?: string; url?: string }>
     convertPrToDraft: (repoPath: string, num: number) => Promise<{ ok: boolean; error?: string }>
     markPrReady: (repoPath: string, num: number) => Promise<{ ok: boolean; error?: string }>
     listAdoptableBranches: (repoPath: string) => Promise<{ ok: boolean; error?: string; branches: { name: string; isRemoteOnly: boolean }[] }>

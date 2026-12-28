@@ -1,6 +1,7 @@
 import { openRepo } from './git'
 import { prepareRemoteAuth } from './gitAuth'
 import { clearStaleIndexLock, takeTurns } from './gitLock'
+import { PlainError } from './plainError'
 
 /** The branch that holds the Live Version. */
 export function baseName(all: string[]): string {
@@ -107,4 +108,35 @@ export async function updateFromLive(repoPath: string, token?: string): Promise<
     await git.merge(['--abort'])
     return { ok: false, conflicted: true, files }
   }
+}
+
+/** Shown to people as is. */
+export class ChangedElsewhereError extends PlainError {
+  constructor() { super('Someone else changed the same part of this draft, so it wasn’t sent. Your version is safe on this computer. Ask your admin to help bring the two together.') }
+}
+
+/**
+ * Bring in what someone else, or Claude, added to this draft on GitHub, because GitHub turns away a
+ * draft that's missing it. When both changed the same part, the draft is left as it was.
+ */
+export function bringInAdded(repoPath: string, branch: string, token?: string): Promise<{ updated: boolean }> {
+  return takeTurns(repoPath, async () => {
+    const git = openRepo(repoPath)
+    await prepareRemoteAuth(git, token)
+    if (!(await git.raw(['ls-remote', '--heads', 'origin', `refs/heads/${branch}`])).trim()) return { updated: false }   // never sent
+    await git.raw(['fetch', 'origin', `+refs/heads/${branch}:refs/remotes/origin/${branch}`])
+    const added = `refs/remotes/origin/${branch}`
+    if ((await git.raw(['rev-list', '--count', `HEAD..${added}`])).trim() === '0') return { updated: false }
+
+    await clearStaleIndexLock(repoPath)
+    try {
+      await git.merge(['-m', 'Brought in changes to this draft', added])
+      return { updated: true }
+    } catch (error) {
+      const clashes = (await git.raw(['diff', '--name-only', '--diff-filter=U'])).trim()
+      if (!clashes) throw error
+      await git.merge(['--abort'])
+      throw new ChangedElsewhereError()
+    }
+  })
 }

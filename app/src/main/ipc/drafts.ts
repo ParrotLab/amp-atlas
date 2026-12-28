@@ -10,7 +10,7 @@ import type { DraftChecks } from '../draftChecks'
 import { openRepo } from '../git'
 import type { ClashChoice } from '../../shared/drafts/liveUpdate'
 import { bringIn, ChangedAgainError, readClash, settleClash } from '../liveUpdates'
-import { listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
+import { bringInAdded, listAdoptableBranches, updateFromLive, refreshMain } from '../draftOps'
 import { prepareRemoteAuth } from '../gitAuth'
 import { clearStaleIndexLock } from '../gitLock'
 import { logError } from '../logger'
@@ -149,6 +149,7 @@ export function registerDraftHandlers(checks: DraftChecks): void {
       if (!branch) return { ok: false, error: 'Open a draft first.' }
       const token = tokenStore().getToken()
       if (!token) return { ok: false, error: 'You’re signed out. Sign in again from Settings.' }
+      await bringInAdded(repoPath, branch, token)
       await checks.beforeSending(repoPath)
       await makeSafeToSend(repoPath, branch)
       await prepareRemoteAuth(git, token)

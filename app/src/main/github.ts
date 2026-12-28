@@ -199,10 +199,23 @@ export async function canSkipApproval(repoPath: string): Promise<boolean> {
   }
 }
 
+/** Send the open draft for review, in the review it already has if there is one. */
 export async function createPR(repoPath: string, title: string, body: string, reviewers: string[]) {
   const { owner, repo } = await ownerRepo(repoPath)
   const branch = (await openRepo(repoPath).status()).current
   const base = (await openRepo(repoPath).branch()).all.includes('main') ? 'main' : 'master'
+
+  // GitHub allows one open review per draft. Someone else, or Claude, may have started it already.
+  const [open] = await gh(`/repos/${owner}/${repo}/pulls?head=${encodeURIComponent(`${owner}:${branch}`)}&base=${base}&state=open`) as RawPr[]
+  if (open) {
+    // The person couldn't see what it says when they wrote theirs, so keep both.
+    const written = open.body?.trim() ?? ''
+    const both = !written || written.includes(body.trim()) ? written || body : `${written}\n\n${body}`
+    await updatePR(repoPath, open.number, open.title, both, reviewers)
+    if (open.draft) await markReadyForReview(repoPath, open.number)
+    return { url: open.html_url }
+  }
+
   const pr = await gh(`/repos/${owner}/${repo}/pulls`, { method: 'POST', body: JSON.stringify({ title, body: body || '', head: branch, base }) }) as { number: number; html_url: string }
   if (reviewers.length) {
     try { await gh(`/repos/${owner}/${repo}/pulls/${pr.number}/requested_reviewers`, { method: 'POST', body: JSON.stringify({ reviewers }) }) } catch { /* reviewer request is best-effort */ }

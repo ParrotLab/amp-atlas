@@ -6,6 +6,7 @@ import { ToastProvider } from '../../components/Toast'
 import { CompanyContext } from '../../hooks/useCompany'
 import { rememberedDraft } from '../../utils/openVersion'
 import BreakthroughPage from '../BreakthroughPage'
+import MyWork from '../MyWork'
 import Planning from '../Planning'
 import ProjectPage from '../ProjectPage'
 import { inDays, planningWorld } from './planningWorld'
@@ -33,6 +34,7 @@ function open(path: string, role: 'user' | 'manager' | 'admin' = 'manager', logi
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/planning" element={<Planning />} />
+            <Route path="/my-work" element={<MyWork />} />
             <Route path="/planning/project/:systemId/*" element={<ProjectPage />} />
             <Route path="/planning/breakthrough/:systemId/*" element={<BreakthroughPage />} />
             <Route path="*" element={null} />
@@ -277,5 +279,15 @@ describe('a breakthrough', () => {
     await user.type(order, '2')
     await user.tab()
     await waitFor(() => expect(world.branches['draft/edits-to-sell-out-by-noon']['work/breakthroughs/sell-out-by-noon/breakthrough.md']).toMatch(/^order: '?2'?$/m))
+  })
+})
+
+describe('your work', () => {
+  it('has only your own projects and open tasks', async () => {
+    world.branches.main['work/projects/count-sales/tasks.md'] = `# Tasks\n\n## Ask about the till\n\n**Status:** To do\n**Owner:** Casey Lin\n\n## Already done\n\n**Status:** Complete\n**Owner:** Casey Lin\n\n## Sam’s own\n\n**Status:** To do\n**Owner:** Sam\n`
+    open('/my-work')
+    expect(await screen.findByText('Ask about the till')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Start the ovens earlier' })).toBeTruthy()
+    for (const gone of ['Already done', 'Sam’s own', 'A new sign for the door']) expect(screen.queryByText(gone)).toBeNull()
   })
 })

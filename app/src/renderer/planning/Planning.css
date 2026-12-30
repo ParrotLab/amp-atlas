@@ -120,7 +120,7 @@
 .plan-number p { margin-top: 10px; font-size: 13px; color: var(--at-ink-3); }
 
 .plan-properties { margin: 0; font-size: 14px; }
-.plan-property { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 36px; }
+.plan-property { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 36px; padding: 3px 0; }
 .plan-property dt { font-size: 13px; color: var(--at-ink-3); }
 .plan-property { position: relative; }
 .plan-property dd { display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: center; min-width: 0; margin: 0; overflow-wrap: anywhere; }
@@ -158,6 +158,7 @@
 .plan-card .plan-card-tasks { color: var(--at-ink-3); }
 .plan-table .col-starts { width: 9%; }
 .plan-table .col-task-status { width: 170px; }
+.plan-tasks .col-ends { width: 19%; }
 .plan-description { max-width: 780px; margin-top: -8px; font-size: 15px; line-height: 1.5; color: var(--at-ink-2); }
 
 .plan-timeline { padding: 14px 20px 18px; overflow-x: auto; }
@@ -178,7 +179,6 @@ li.plan-timeline-row { border-top: 1px solid var(--at-line-soft); }
 .plan-span.tone-bad { background: #C4392B; }
 .plan-span.open { mask-image: linear-gradient(90deg, #000 55%, transparent); }
 
-.plan-properties.editing .plan-property { padding: 3px 0; }
 .plan-properties.editing dd > .amp-select { flex: 1; min-width: 0; }
 .plan-input { width: 100%; box-sizing: border-box; padding: 7px 10px; font: inherit; font-size: 14px; color: var(--at-ink); resize: vertical; background: #fff; border: 1px solid var(--at-line); border-radius: 9px; }
 .plan-input:focus { border-color: var(--at-violet); outline: none; }

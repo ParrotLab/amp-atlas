@@ -45,7 +45,7 @@ export default function MyWork() {
       <InboxTabs />
       {!ready ? <p className="card-empty" role="status">Loading…</p> : <>
         {work.offline && <p className="work-note" role="status">Atlas couldn’t reach GitHub for every system, so some reviews may be missing.</p>}
-        <Card flush title={`Your projects${projects.length ? ` · ${projects.length}` : ''}`} action={<Link className="quiet-link" to="/planning">See all projects</Link>}>
+        <Card title={`Your projects${projects.length ? ` · ${projects.length}` : ''}`} action={<Link className="quiet-link" to="/planning">See all projects</Link>}>
           {projects.length ? <ProjectTable projects={projects} plans={plans} whole={whole} columns={['status', 'system', 'starts', 'ends']} /> : <p className="card-empty">No open projects have you as an owner.</p>}
         </Card>
         <div className="page-columns even">

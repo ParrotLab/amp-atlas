@@ -103,13 +103,15 @@ interface Props {
   onOpen: (key: string | null) => void
   /** Whose name a new note has. */
   by: string
+  /** Whether this person has a draft of the project, when the page shows the Live Version. */
+  hasDraft: boolean
   /** The file itself, for someone who'd rather read or write that. */
   source: string
   onSource?: (text: string) => void
 }
 
 /** A project's tasks.md: a list to sort and change, each task by itself, or the file as it's written. */
-export default function Tasks({ tasks, whole, onChange, onFile, open, linkTo, onOpen, by, source, onSource }: Props) {
+export default function Tasks({ tasks, whole, onChange, onFile, open, linkTo, onOpen, by, hasDraft, source, onSource }: Props) {
   const [as, setAs] = useState<'list' | 'markdown'>('list')
   const [sort, setSort] = useState<Sort>('written')
   const [hideDone, setHideDone] = useState(false)
@@ -124,7 +126,7 @@ export default function Tasks({ tasks, whole, onChange, onFile, open, linkTo, on
   const chosen = open === null ? undefined : tasks[keys.indexOf(open)] ?? tasks[keys.indexOf(renamed ?? '')]
   if (chosen) return (
     <TaskPage
-      task={chosen} whole={whole} by={by} onBack={() => onOpen(null)} onFile={onFile}
+      task={chosen} whole={whole} by={by} hasDraft={hasDraft} onBack={() => onOpen(null)} onFile={onFile}
       onChange={onChange && (async (before, after) => {
         const moved = !!after && after.title !== before.title
         if (moved) setRenamed(after.title)

@@ -85,7 +85,7 @@ function Breakthrough({ live, plans, work, whole, reload }: { live: Breakthrough
           </Card>
         </div>
         <aside className="page-column">
-          <PropertiesCard onSet={editing ? set : undefined} rows={[
+          <PropertiesCard hasDraft={!!version.goOn} onSet={editing ? set : undefined} rows={[
             { name: 'Status', value: <Pill tone={status.tone}>{status.label}</Pill>, edit: { key: 'status', value: status.label, options: Object.values(BREAKTHROUGH_STATUS), required: true } },
             { name: 'System', value: <Systems places={b.places} /> },
             { name: 'Owners', value: <Owners whole={whole} owners={b.owners} />, edit: { key: 'owner', value: b.owners.join(', '), hint: 'Put a comma between names' } },

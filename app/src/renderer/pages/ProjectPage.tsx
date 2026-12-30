@@ -222,7 +222,7 @@ function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plan
             ? <section className="card" aria-label="Tasks"><p className="card-empty">This project is one document. Give it a folder of its own to add tasks.</p></section>
             : file && draft.doc.clash ? <PlanDocument draft={draft} path={file} />
             : <Tasks
-                key={current?.branch ?? 'live'} tasks={!file ? [] : draft.doc.body ? readTasks(draft.doc.body) : project.tasks} whole={whole} by={by}
+                key={current?.branch ?? 'live'} tasks={!file ? [] : draft.doc.body ? readTasks(draft.doc.body) : project.tasks} whole={whole} by={by} hasDraft={!!goOn}
                 onChange={editing ? changeTasks : undefined} onFile={openLink(`${path}/tasks.md`)}
                 open={params.get('task')} linkTo={taskLink} onOpen={key => setParams(new URLSearchParams((key === null ? tabLink('tasks') : taskLink(key)).slice(1)), { replace: true })}
                 source={file ? draft.doc.body : ''} onSource={editing && file ? draft.doc.updateBody : undefined}
@@ -231,7 +231,7 @@ function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plan
         </div>
 
         <aside className="page-column">
-          <PropertiesCard onSet={editing ? set : undefined} rows={[
+          <PropertiesCard hasDraft={!!goOn} onSet={editing ? set : undefined} rows={[
             { name: 'Status', value: <><Pill tone={status.tone}>{status.label}</Pill>{worry && <Pill tone={worry.tone}>{worry.label}</Pill>}</>, edit: { key: 'status', value: STATUS[project.status], options: STATUSES.map(id => STATUS[id]), required: true } },
             { name: 'Description', value: project.description, edit: { key: 'description', value: project.description ?? '', type: 'long', hint: 'What it is, in a sentence' } },
             { name: 'Breakthrough', value: breakthrough?.title ?? project.breakthrough, edit: { key: 'breakthrough', value: breakthrough?.id ?? project.breakthrough ?? '', options: plans.breakthroughs.map(b => b.id), labels: Object.fromEntries(plans.breakthroughs.map(b => [b.id, b.title])) } },

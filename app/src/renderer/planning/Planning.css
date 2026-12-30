@@ -122,10 +122,7 @@
 .plan-properties { margin: 0; font-size: 14px; }
 .plan-property { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 36px; padding: 3px 0; }
 .plan-property dt { font-size: 13px; color: var(--at-ink-3); }
-.plan-property { position: relative; }
 .plan-property dd { display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: center; min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.plan-property-hint { position: absolute; top: calc(100% - 4px); right: 0; z-index: 5; padding: 6px 10px; font-size: 12.5px; color: #fff; pointer-events: none; background: var(--at-ink); border-radius: 8px; opacity: 0; transition: opacity .12s; }
-.plan-property:hover .plan-property-hint, .plan-property.told .plan-property-hint { opacity: 1; }
 .plan-files { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--at-violet-ink); text-underline-offset: 3px; }
 .plan-draft-bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 12px 14px 12px 18px; font-size: 14px; line-height: 1.45; color: var(--at-ink-2); background: var(--at-violet-soft); border-radius: 14px; }
 .plan-draft-bar p { flex: 1 1 320px; margin: 0; }
@@ -202,6 +199,8 @@ li.plan-timeline-row { border-top: 1px solid var(--at-line-soft); }
 .plan-task-list li.done a { color: var(--at-ink-3); text-decoration: line-through; }
 .plan-task-list li small { font-size: 13px; }
 .plan-task-list li small:not(.plan-late), .plan-task-list li.more { color: var(--at-ink-3); }
+.plan-edit-hint { font-size: 12.5px; color: var(--at-ink-3); }
+.plan-task-top { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
 .plan-task > h2 { margin: 10px 0 14px; font-size: 22px; }
 .plan-task > h2.done { color: var(--at-ink-3); text-decoration: line-through; }
 .plan-task > h3 { margin: 22px 0 8px; font-size: 15px; }

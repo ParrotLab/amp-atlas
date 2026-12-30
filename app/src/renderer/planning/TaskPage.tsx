@@ -6,13 +6,14 @@ import type { WholeCompany } from '../hooks/useEverySystem'
 import Markdown from '../ui/Markdown'
 import Pill from '../ui/Pill'
 import { longDate, nameIn, statusOf, today } from './planItems'
-import { NotSet, PropertyRows } from './PlanParts'
+import { EditHint, NotSet, PropertyRows } from './PlanParts'
 
 interface Props {
   task: PlanTask
   whole: WholeCompany
   /** Whose name a new note has. */
   by: string
+  hasDraft: boolean
   /** Left out in the Live Version, where a task is only for reading. Null takes it out. */
   onChange?: (before: PlanTask, after: PlanTask | null) => Promise<boolean>
   onBack: () => void
@@ -31,7 +32,7 @@ function LongText({ label, value, rows, placeholder, onSave }: { label: string; 
 }
 
 /** One task, with everything that's written about it. */
-export default function TaskPage({ task, whole, by, onChange, onBack, onFile }: Props) {
+export default function TaskPage({ task, whole, by, hasDraft, onChange, onBack, onFile }: Props) {
   const [note, setNote] = useState('')
   const [deleting, setDeleting] = useState(false)
   const status = statusOf(task.status)
@@ -69,7 +70,7 @@ export default function TaskPage({ task, whole, by, onChange, onBack, onFile }: 
 
   return (
     <section className="card plan-task" aria-label={task.title}>
-      <button type="button" className="plan-text-button" onClick={onBack}>‹ All tasks</button>
+      <div className="plan-task-top"><button type="button" className="plan-text-button" onClick={onBack}>‹ All tasks</button>{!onChange && <EditHint hasDraft={hasDraft} />}</div>
       <h2 className={task.status === 'complete' ? 'done' : ''}>{task.title}</h2>
       <PropertyRows onSet={onChange && set} rows={[
         ...(onChange ? [{ name: 'Title', value: task.title, edit: { key: 'title', value: task.title } }] : []),

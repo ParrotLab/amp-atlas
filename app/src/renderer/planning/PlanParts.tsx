@@ -48,26 +48,22 @@ function PropertyInput({ name, edit: { key, value, type = 'text', options, label
     : <input className="plan-input" type={type} {...shared} onChange={e => setTyped(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setTyped(null) }} />
 }
 
-/** Properties under each other. In a person's own draft each line can be changed. In the Live Version, clicking one says how. */
-export function PropertyRows({ rows, onSet }: { rows: PropertyLine[]; onSet?: (key: string, value: string) => void }) {
-  const [told, setTold] = useState<string | null>(null)
-  const hint = 'Press “Make edits” to change this'
-  return (
-    <dl className={`plan-properties${onSet ? ' editing' : ''}`}>
-      {rows.map(({ name, value, edit }) => onSet && edit ? (
-        <div key={name} className="plan-property"><dt>{name}</dt><dd><PropertyInput name={name} edit={edit} onSet={onSet} /></dd></div>
-      ) : (
-        <div key={name} className={`plan-property${told === name ? ' told' : ''}`} onClick={() => { if (!onSet) setTold(name) }} onMouseLeave={() => setTold(null)}>
-          <dt>{name}</dt>
-          <dd>{value || <NotSet />}{!onSet && (told === name ? <span className="plan-property-hint" role="status">{hint}</span> : <span className="plan-property-hint" aria-hidden="true">{hint}</span>)}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
+/** Says how to change what's on a card that's only for reading. */
+export const EditHint = ({ hasDraft }: { hasDraft: boolean }) => <small className="plan-edit-hint">{hasDraft ? 'View your draft to change this' : 'Press “Make edits” to change this'}</small>
+
+/** Properties under each other. In a person's own draft each line can be changed. */
+export const PropertyRows = ({ rows, onSet }: { rows: PropertyLine[]; onSet?: (key: string, value: string) => void }) => (
+  <dl className={`plan-properties${onSet ? ' editing' : ''}`}>
+    {rows.map(({ name, value, edit }) => (
+      <div key={name} className="plan-property"><dt>{name}</dt><dd>{onSet && edit ? <PropertyInput name={name} edit={edit} onSet={onSet} /> : value || <NotSet />}</dd></div>
+    ))}
+  </dl>
+)
 
 /** What the files say about a project or a breakthrough. */
-export const PropertiesCard = ({ children, ...rows }: Parameters<typeof PropertyRows>[0] & { children?: ReactNode }) => <Card title="Properties"><PropertyRows {...rows} />{children}</Card>
+export const PropertiesCard = ({ children, hasDraft, ...rows }: Parameters<typeof PropertyRows>[0] & { hasDraft: boolean; children?: ReactNode }) => (
+  <Card title="Properties" action={!rows.onSet && <EditHint hasDraft={hasDraft} />}><PropertyRows {...rows} />{children}</Card>
+)
 
 const initials = (name: string): string => name.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '•'
 const siteOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }

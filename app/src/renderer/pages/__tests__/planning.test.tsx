@@ -180,9 +180,11 @@ describe('a project', () => {
     await user.click(list.getByRole('link', { name: 'Ask the baker' }))
     expect(await (await region('Ask the baker')).findByText('Ask about Mondays.')).toBeTruthy()
     expect((await region('Ask the baker')).queryByLabelText('New note')).toBeNull()
+    expect((await region('Ask the baker')).getByText('Press “Make edits” to change this')).toBeTruthy()
 
     await edit(user)
     const task = await region('Ask the baker')
+    expect(task.queryByText(/to change this$/)).toBeNull()
     await user.type(task.getByLabelText('Details'), ' And holidays.')
     await user.type(task.getByLabelText('New note'), 'Yes to Mondays.')
     await user.click(task.getByRole('button', { name: 'Add note' }))

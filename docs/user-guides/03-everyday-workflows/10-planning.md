@@ -74,6 +74,9 @@ off the list, finish it, or move it to a folder such as `_archive`, in a Draft.
 | **A user**, or anything outside the `work` folder, such as a playbook or reference guide | It goes to review first |
 | Something your company protects with a gate | It goes to whoever the gate names |
 
+**Want a yes first?** Press **Ask for a review** instead, such as for a pitch. Admins and managers have this next to
+**Push your changes**. If you push while nobody has answered, Atlas asks whether to add to the review or publish anyway.
+
 A manager's changes are published by your company's server. If it isn't set up for that yet, Atlas says so, and
 someone reviews them instead.
 

@@ -19,7 +19,7 @@ export function DraftBar({ version: { current, drafts, published, show }, onEdit
         <b>{many ? `You’re editing “${current.title}”, one of your ${drafts.length} drafts.` : `You’re editing “${current.title}”.`}</b>{' '}
         {item?.number === undefined ? 'Every change is saved as you go, and only you see it until you push.'
           : item.state === 'changes' ? 'Someone asked for changes. Make them, then push again.'
-          : item.waitingOn.length ? `It’s waiting for ${item.waitingOn.join(' and ')} to approve it. Push again to send more changes.` : 'It’s sent for approval. Push again to send more changes.'}
+          : item.waitingOn.length ? `It’s waiting for ${item.waitingOn.join(' and ')} to approve it. You can keep making changes and push those too.` : 'It’s sent for approval. You can keep making changes and push those too.'}
       </p>
       {published && <Button variant="ghost" onClick={() => show(null)}>See the Live Version</Button>}
       <Button variant="outline" title="The full editor, with every file in this system" onClick={onEditor}>Open in the editor</Button>

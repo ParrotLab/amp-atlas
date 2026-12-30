@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SubmitCheck } from '../../shared/drafts/submitCheck'
 import Button from '../components/Button'
+import Modal from '../components/Modal'
 import { useToast } from '../components/Toast'
 import { useCompanyNow } from '../hooks/useCompany'
 import type { OpenSystem } from '../hooks/useEverySystem'
@@ -66,6 +67,8 @@ export default function PushChanges({ system, current: { branch, title, from: { 
   const { showToast } = useToast()
   const [doing, setDoing] = useState('')
   const [asking, setAsking] = useState<{ review: PrStatus | undefined } | null>(null)
+  /** A review nobody has finished, when someone who could publish without it pushes. */
+  const [waiting, setWaiting] = useState<PrStatus | null>(null)
 
   const failed = ({ error, editor }: { error: string; editor?: boolean }) =>
     showToast(error, editor ? { label: 'Open the editor', onClick: () => onEditor() } : undefined)
@@ -78,7 +81,15 @@ export default function PushChanges({ system, current: { branch, title, from: { 
     return unready ? { file: unready.file, message: unready.message } : null
   }
 
-  const push = async () => {
+  const askForReview = async () => {
+    setDoing('Checking…')
+    try {
+      await draft.settle()
+      setAsking({ review: await reviewOf(folder) })
+    } finally { setDoing('') }
+  }
+
+  const push = async (anyway = false) => {
     setDoing('Checking…')
     try {
       await draft.settle()
@@ -90,6 +101,8 @@ export default function PushChanges({ system, current: { branch, title, from: { 
       const review = await reviewOf(folder)
       // Someone who asked for changes gets to see them first.
       if (review?.reviewState === 'changes_requested' || !canPush(role, check.files.map(f => f.path), check.plan)) { setAsking({ review }); return }
+      // They asked someone to look, so publishing before the answer should be on purpose.
+      if (review && !review.draft && review.reviewState !== 'approved' && !anyway) { setWaiting(review); return }
 
       setDoing('Pushing…')
       const sent = await send(folder, review?.title ?? title, review?.body || summarize(check.files, system.contents), [], review)
@@ -125,7 +138,20 @@ export default function PushChanges({ system, current: { branch, title, from: { 
 
   return (
     <>
+      {role !== 'user' && <Button variant="outline" disabled={!!doing} title="Someone looks at your changes before they’re published" onClick={() => void askForReview()}>Ask for a review</Button>}
       <Button variant="primary" disabled={!!doing} onClick={() => void push()}>{doing || 'Push your changes'}</Button>
+      {waiting && (
+        <Modal
+          isOpen onClose={() => setWaiting(null)} maxWidth={460} title="This is still in review"
+          footer={<>
+            <Button variant="ghost" onClick={() => setWaiting(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => { setWaiting(null); void push(true) }}>Publish without an answer</Button>
+            <Button variant="primary" onClick={() => { setAsking({ review: waiting }); setWaiting(null) }}>Add to the review</Button>
+          </>}
+        >
+          <p>Nobody has approved it yet. You can add your new changes to the review, or publish everything now.</p>
+        </Modal>
+      )}
       {asking && (
         <SubmitDialog
           folder={folder} draftName={title} system={system.contents} review={asking.review} flush={draft.settle}

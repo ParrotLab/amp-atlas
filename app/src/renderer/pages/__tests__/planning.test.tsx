@@ -179,6 +179,26 @@ describe('a project', () => {
     expect(api.server.ask).toHaveBeenCalledWith('publishWork', 'demo', 7, 'c1')
     expect(api.git.mergePR).not.toHaveBeenCalled()
   })
+  it('lets a manager ask for a review, and checks before publishing what nobody has answered', async () => {
+    changes(['work/projects/earlier-ovens/README.md'])
+    api.server.ask.mockImplementation(async call => call === 'publishWork' ? { ok: true, value: { published: true } } : { ok: false, reason: 'offline', error: '' })
+    const user = open(OVENS)
+    await user.click((await edit(user)).getByRole('button', { name: 'Ask for a review' }))
+    expect(await screen.findByRole('heading', { name: 'Submit for review' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    world.pr = { number: 7, title: 'Edits', body: '', state: 'OPEN', draft: false, reviewState: 'in_review', reviewers: ['riley'] }
+    const push = () => user.click(screen.getByRole('button', { name: 'Push your changes' }))
+    await push()
+    await user.click(await screen.findByRole('button', { name: 'Add to the review' }))
+    expect(await screen.findByRole('heading', { name: 'Add to review' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(api.server.ask).not.toHaveBeenCalledWith('publishWork', expect.anything(), expect.anything(), expect.anything())
+
+    await push()
+    await user.click(await screen.findByRole('button', { name: 'Publish without an answer' }))
+    expect(await screen.findByText('Published. Everyone sees your changes now.')).toBeTruthy()
+  })
   it.each([
     ['anything outside the work folder', 'manager', ['work/projects/earlier-ovens/README.md', 'reference/guide.md'], undefined],
     ['a user’s changes', 'user', ['work/projects/earlier-ovens/README.md'], undefined],

@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "AMP Atlas — a markdown editor over GitHub for the AMP team.",
   "main": "./out/main/index.js",
   "scripts": {

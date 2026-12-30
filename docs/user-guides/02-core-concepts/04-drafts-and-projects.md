@@ -59,6 +59,7 @@ kitchen_system/
                 ├── README.md      ← the page Atlas reads
                 ├── pitch.md       ← what problem it solves
                 ├── plan.md        ← what has to get done
+                ├── tasks.md       ← each task, with its owner, dates and status
                 ├── updates.md     ← how it's going, newest first
                 └── drafts/        ← one small file for each Draft that's part of it
 ```
@@ -74,19 +75,23 @@ status: In progress
 
 | If the status starts with | Atlas shows | New agents and jobs can be part of it |
 |---|---|---|
+| To shape, Draft, Pitch, Proposed or Waiting | To shape | No, it isn't approved yet |
+| To do, Planned, Queued, Later or Not started | To do | No, it hasn't started yet |
 | In progress, Active, or nothing at all | In progress | Yes |
-| Draft, Pitch, Proposed, Waiting or In review | In progress | No, it isn't approved yet |
-| Planned, Queued, Later or Not started | Planned | No, it isn't approved yet |
+| Needs help, Blocked or Stuck | Needs help | Yes |
+| Needs changes | Needs changes | Yes |
+| In review | In review | No |
+| Complete, Done or Shipped | Complete | No |
 | Paused, On hold or Parked | Paused | No |
-| Done, Complete or Shipped | Done | No |
+| Stopped or Canceled | Stopped | No |
 
-- **A project has its own page, and it's for reading.** Open it from **Work** or **Planning** to see how it's going.
+The first seven are the same statuses ClickUp has.
+
+- **A project has its own page.** Open it from **Planning** to see how it's going.
   It shows your open draft if you have one, and the Live Version if you don't.
-- **Changing a project is a draft too.** Press **Start a draft** on its page, and change its files and properties in
-  the editor. That includes updates, a new end date and finishing it. Everyone else sees the change once it's approved
-  and published, so they know it was agreed. The steps are in
+- **You change a project on its page.** Press **Make edits**, then **Push your changes**. An admin's or manager's
+  changes to work files are published right away. A user's go to review first. The steps are in
   [Work on a project, from start to finish](../03-everyday-workflows/10-planning.md#work-on-a-project-from-start-to-finish).
-- **Planning is stricter than the table.** A project that isn't approved yet is under **Planned** there.
 - **New agents and jobs need an approved project**, if your company turned that on. It keeps
   anything that runs by itself tied to work somebody said yes to.
 - **Finished projects** can move to a folder whose name starts with `_` or `.`, such as
@@ -98,7 +103,7 @@ status: In progress
 
 Riley, who runs Baking at Larkspur Bakery, wants a holiday bread line.
 
-1. Riley writes the **project** page in a draft, with the status "Proposed". Sam approves it,
+1. Riley writes the **project** page in a draft, with the status "To shape". Sam approves it,
    and Riley publishes it.
 2. They agree to go ahead. Riley changes the status to "In progress" in another draft and
    publishes that.
@@ -107,16 +112,16 @@ Riley, who runs Baking at Larkspur Bakery, wants a holiday bread line.
    ready.
 4. Riley adds a **job** that counts the loaves each night. It names the holiday bread project,
    so everyone can see why it exists.
-5. In January, Riley marks the project "Done" in one last draft.
+5. In January, Riley marks the project "Complete".
 
 ---
 
 ## Where to see it all
 
-- **Work** has every draft in review, your own drafts, what was published this week, and all
-  projects. Drafts that other people haven't sent yet stay on their computers, so you won't
+- **Work Log** has every draft in review, your own drafts, and what was published this week. Drafts that other people haven't sent yet stay on their computers, so you won't
   see those.
-- **Planning** has every project by System, status or breakthrough, for managers and admins.
+- **Planning** has every project by System, status, breakthrough or owner.
+- **Inbox → Your work** has your own projects, tasks and drafts.
 - **Inbox** has only what needs *you*: drafts to approve, and your own to publish or fix.
 - **A System's Overview tab** has the same for that System. "Waiting in an inbox" lists what
   someone has to approve or answer, and "Active projects" says how many drafts each one has open.

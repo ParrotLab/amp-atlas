@@ -1,4 +1,4 @@
-import { breakthroughId, STAGES, STATUS } from '../../shared/planning/planning'
+import { ANSWERS, BREAKTHROUGH_STATUS, breakthroughId, STAGES, STATUS } from '../../shared/planning/planning'
 import { findProjects } from '../../shared/work/work'
 import Select from '../components/Select'
 import { asText } from '../utils/properties'
@@ -11,22 +11,25 @@ export const planOf = (path: string, files: string[]): PlanKind | undefined =>
   breakthroughId(path) ? 'breakthrough' : /(^|\/)projects\//.test(path) && findProjects(files).some(p => p.open === path) ? 'project' : undefined
 
 interface Field { key: string; label: string; hint?: string; type?: 'date'; options?: string[] }
-const statuses = (kind: PlanKind) => Object.values(STATUS).filter(s => kind === 'project' || s !== STATUS.stopped)
 const FIELDS: Record<PlanKind, Field[]> = {
   project: [
-    { key: 'status', label: 'Status', options: statuses('project') },
+    { key: 'status', label: 'Status', options: Object.values(STATUS) },
+    { key: 'description', label: 'Description', hint: 'What it is, in a sentence' },
     { key: 'owner', label: 'Owner', hint: 'More than one? Put a comma between them.' },
     { key: 'breakthrough', label: 'Breakthrough', hint: 'Its name, if this is part of one' },
     { key: 'stage', label: 'Stage', options: STAGES },
-    { key: 'started', label: 'Started', type: 'date' },
-    { key: 'ends', label: 'Ends', type: 'date', hint: 'Need more time? Change the date, and say why in the project’s updates.' },
+    { key: 'started', label: 'Start', type: 'date' },
+    { key: 'ends', label: 'End', type: 'date', hint: 'Need more time? Change the date, and say why in the project’s updates.' },
   ],
   breakthrough: [
-    { key: 'status', label: 'Status', options: statuses('breakthrough') },
+    { key: 'status', label: 'Status', options: Object.values(BREAKTHROUGH_STATUS) },
+    { key: 'order', label: 'Order', hint: '1 comes first on the Planning page' },
     { key: 'owners', label: 'Owners', hint: 'More than one? Put a comma between them.' },
     { key: 'quarter', label: 'Quarter', hint: 'Like Q1 2027' },
     { key: 'next-check', label: 'Next check', type: 'date' },
-    { key: 'now', label: 'Now', hint: 'Like 72%' },
+    { key: 'metric', label: 'Metric', hint: 'A number Atlas measures, like gtm/mq-booked-calls. It keeps “Now” up to date.' },
+    { key: 'answer', label: 'Answer so far', hint: 'When it’s a question, not a number', options: ANSWERS },
+    { key: 'now', label: 'Now', hint: 'Like 72%. Leave it out when there’s a metric.' },
     { key: 'target', label: 'Target', hint: 'Like 80%' },
     { key: 'by', label: 'By', type: 'date' },
     { key: 'measure', label: 'What it counts', hint: 'And where it comes from' },

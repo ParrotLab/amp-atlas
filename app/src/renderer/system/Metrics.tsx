@@ -8,7 +8,7 @@ import { when } from '../utils/when'
 import './Metrics.css'
 
 const STATE: Record<MetricState, string> = {
-  'on-target': 'On target', near: 'Close to target', off: 'Off target', old: 'Old number',
+  'on-target': 'On target', near: 'Close to target', 'at-risk': 'At risk', off: 'Off target', old: 'Old number',
   'no-data': 'Waiting for the first number', 'no-target': 'No goal set',
 }
 /** How many finished weeks or months the bars go back. */
@@ -58,8 +58,8 @@ export function MapMetrics({ metrics }: { metrics: MetricSummary[] }) {
   )
 }
 
-/** The KPIs side by side, the main one first. */
-export function MetricCards({ metrics }: { metrics: MetricSummary[] }) {
+/** The KPIs side by side, the main one first. With `sources`, each says where its number comes from. */
+export function MetricCards({ metrics, sources }: { metrics: MetricSummary[]; sources?: boolean }) {
   return (
     <div className="metric-cards">
       {metrics.map(m => (
@@ -67,6 +67,8 @@ export function MetricCards({ metrics }: { metrics: MetricSummary[] }) {
           {m.value !== null && <p className={`metric-value${m.state === 'old' ? ' old' : ''}`}>{amount(m.value, m.unit)}</p>}
           <State metric={m} />
           <p className="metric-note">{[goal(m), m.window && dates(m.window)].filter(Boolean).join(' · ')}</p>
+          {sources && m.source && <p className="metric-note">From {m.source}{m.measuredAt && `, measured ${when(m.measuredAt)}`}</p>}
+          {sources && m.error && <p className="metric-problem">The last reading didn’t work: {m.error}</p>}
         </Card>
       ))}
     </div>

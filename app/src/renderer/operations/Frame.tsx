@@ -8,33 +8,32 @@ import PageHeader from '../ui/PageHeader'
 import { StoppedNote } from './StopAll'
 import './Operations.css'
 
-/** The heading and tabs of People & agents: who is there, and who to ask. */
+/** The heading and tabs of People & agents: who is there, and who to ask. Admins get to it from Settings. Everyone else only opens one person, from their name. */
 export function PeopleFrame({ children }: { children: ReactNode }) {
   const role = useCompanyNow()?.membership.person.role ?? 'user'
   const { pathname } = useLocation()
   return (
     <Page>
-      <PageHeader title="People & agents" subtitle="Who runs what, who to ask, and the agents that help." />
-      <nav className="page-tabs" aria-label="People & agents">
+      <PageHeader title={role === 'admin' ? 'People & agents' : 'People'} subtitle={role === 'admin' ? 'Who runs what, who to ask, and the agents that help.' : undefined} crumbs={role === 'admin' ? [{ label: 'Settings', to: '/settings' }, { label: 'People & agents' }] : undefined} />
+      {role === 'admin' && <nav className="page-tabs" aria-label="People & agents">
         <NavLink to="/people">People</NavLink>
         <NavLink to="/agents">Agents</NavLink>
-      </nav>
-      {role !== 'user' && pathname.startsWith('/agents') && <StoppedNote />}
+      </nav>}
+      {pathname.startsWith('/agents') && <StoppedNote />}
       {children}
     </Page>
   )
 }
 
-/** The heading and tabs of Work. Everyone has the first two. Managers and admins also see what the agents are doing. */
+/** The heading and tabs of the Work Log. Everyone has the first one. Managers and admins also see what the agents are doing. */
 export default function Frame({ about, actions, children }: { about?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const role = useCompanyNow()?.membership.person.role ?? 'user'
   const { pathname } = useLocation()
   return (
     <Page>
-      <PageHeader title="Work" subtitle={role === 'user' ? 'What’s being made in your systems.' : 'What’s being made, and what’s running.'} actions={actions} />
-      <nav className="page-tabs" aria-label="Work">
+      <PageHeader title="Work Log" subtitle={role === 'user' ? 'What’s being made in your systems.' : 'What’s being made, and what’s running.'} actions={actions} />
+      <nav className="page-tabs" aria-label="Work Log">
         <NavLink to="/work" end>Drafts</NavLink>
-        <NavLink to="/work/projects">Projects</NavLink>
         {role !== 'user' && (
           <>
             <NavLink to="/operations" end>Runs</NavLink>

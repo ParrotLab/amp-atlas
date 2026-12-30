@@ -24,12 +24,14 @@
 .shape-ring { box-sizing: border-box; background: #fff; border-style: solid; border-radius: 50%; }
 
 .health-on-track { color: var(--at-good); }
-.health-watch { color: var(--at-watch); }
+.health-watch { color: #EAB308; }
+.health-at-risk { color: #EA580C; }
 .health-off-track { color: var(--at-bad); }
 .health-none { color: #8A8A8A; }
 .shape-health { background: currentColor; }
 .shape-health.health-on-track { color: #fff; background: #15803D; border-radius: 50%; }
 .shape-health.health-watch { clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
+.shape-health.health-at-risk { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .shape-health.health-off-track { border-radius: 20%; }
 .shape-health.health-none { background: none; border: 2px dashed currentColor; border-radius: 50%; }
 

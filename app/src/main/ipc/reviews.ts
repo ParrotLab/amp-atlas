@@ -14,6 +14,11 @@ export function registerReviewHandlers(checks: DraftChecks): void {
     }
   })
 
+  handleSystem('git:versionToPublish', async (repoPath, num: number) => {
+    try { return { ok: true, version: (await github.versionToPublish(repoPath, num, (version) => checks.beforePublishing(repoPath, num, version))).version } }
+    catch (error) { logError('versionToPublish', error); return { ok: false, error: plainError(error) } }
+  })
+
   handleSystem('git:latestReview', async (repoPath, num: number) => {
     try { return { ok: true, review: await github.latestReview(repoPath, num) } }
     catch (error) { logError('latestReview', error); return { ok: false, review: null, error: plainError(error) } }

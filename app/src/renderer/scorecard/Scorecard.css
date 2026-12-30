@@ -75,3 +75,11 @@
 .score-home li b { font-size: 17px; text-align: right; }
 .score-home .metric-state { margin: 0; }
 @media (max-width: 1080px) { .score-home { grid-template-columns: minmax(0, 1fr); } }
+
+.score-systems { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.score-systems > h2 { font-size: 20px; }
+.score-systems > p { font-size: 13px; color: var(--at-ink-3); }
+.score-system { display: flex; gap: 10px; align-items: center; margin: 6px 0 10px; }
+.score-system h3 { flex: 1; font-size: 16px; }
+.score-system h3 a { color: inherit; text-decoration: none; }
+.score-system h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }

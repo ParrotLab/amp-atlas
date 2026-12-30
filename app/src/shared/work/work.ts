@@ -69,7 +69,7 @@ export function readProject(source: string): Pick<Project, 'owner' | 'state' | '
     owner: say('owner').replace(/\s*\(.*$/, '') || null,
     state: /^\W*(paused|on hold|parked)/.test(status) ? 'paused'
       : /^\W*(done|complete|completed|finished|shipped|stopped|cancell?ed)\b/.test(status) ? 'done'
-      : /^\W*(planned|queued|later|not started)/.test(status) ? 'planned' : null,
+      : /^\W*(planned|queued|later|not started|to shape|to do|to-do|needs shaping|shaped)\b/.test(status) ? 'planned' : null,
     approved: !/^\W*(draft|pitch|idea|proposed|proposal|scoping|pending|waiting|in review|for review|not approved|rejected|declined)\b/.test(status),
   }
 }

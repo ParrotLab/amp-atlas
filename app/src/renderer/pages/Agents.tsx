@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import type { Agent as AgentNow, Job } from '../../shared/api/types'
 import type { Agent } from '../../shared/system/readSystem'
 import { useCompanyNow } from '../hooks/useCompany'
@@ -42,11 +42,11 @@ function LastRun({ now }: Row) {
 const nextOf = (jobs: Job[] | null, system: string | null, agent: string): string | undefined =>
   jobs?.flatMap(j => j.system === system && j.agent === agent && j.nextAt ? [j.nextAt] : []).sort((a, b) => Date.parse(a) - Date.parse(b))[0]
 
-/** Every agent, where it works and who looks after it. Managers and admins also see what it's doing. */
+/** Every agent, where it works, who looks after it and what it's doing. For admins, from Settings. */
 export default function Agents() {
   const navigate = useNavigate()
   const whole = useEverySystem()
-  const sees = (useCompanyNow()?.membership.person.role ?? 'user') !== 'user'
+  const sees = useCompanyNow()?.membership.person.role === 'admin'
   const now = useServer(sees ? 'agents' : null, [{}], SOON).value
   const jobs = useServer(sees ? 'jobs' : null, [{}], SOON).value
   const [systemId, setSystemId] = useState('')
@@ -75,6 +75,7 @@ export default function Agents() {
     ] : [],
   ]
 
+  if (!sees) return <Navigate to="/" replace />
   return (
     <PeopleFrame>
       {!whole ? <p className="card-empty" role="status">Loading…</p> : (

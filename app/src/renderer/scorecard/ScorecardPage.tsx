@@ -14,6 +14,7 @@ import Pill from '../ui/Pill'
 import { MayBeOld, NoAnswerYet } from '../ui/ServerState'
 import { amount, dates, day } from '../utils/metrics'
 import { when } from '../utils/when'
+import SystemNumbers from './SystemNumbers'
 import { newest, Progress, reached, shown, Spark, State, WeekBars } from './parts'
 
 interface MetricProps { metric: ScorecardMetric; card: Scorecard }
@@ -44,7 +45,7 @@ function NorthStar({ metric: m, card }: MetricProps) {
           <h2>{m.name}</h2>
           <strong>{shown(m.values[newest(card)], m)}</strong>
           <p>{change({ metric: m, card })}</p>
-          <div className="score-so-far"><b>{m.weeklyGoal != null ? `Goal: ${amount(m.weeklyGoal, m.unit)} a week` : `${card.quarter.name} so far`}</b><State metric={m} /></div>
+          <div className="score-so-far"><b>{m.weeklyGoal != null ? `Goal: ${amount(m.weeklyGoal, m.unit)} a week` : `${card.quarter.name} so far`}</b><State metric={m} card={card} /></div>
           <Progress metric={m} card={card} />
           {m.weeklyGoal != null ? <p className="metric-note"><b>{shown(m.total, m)}</b> in {card.quarter.name} so far. {reached(m, card)}.</p> : m.goal !== null && m.total !== null && m.pace !== null
             ? <p className="metric-note"><b>{amount(m.total, m.unit)}</b> of {amount(m.goal, m.unit)}, or {Math.round(m.total / m.goal * 100)}%. The black line is where it should be by now: {amount(m.pace, m.unit)}.</p>
@@ -64,7 +65,7 @@ function MetricRow({ metric: m, card }: MetricProps) {
   return (
     <>
       <button type="button" className="score-row" aria-expanded={open} aria-label={`${m.name}, ${shown(m.values[week], m)}`} onClick={() => setOpen(!open)}>
-        <span className="score-name"><b>{m.name}</b><State metric={m} /></span>
+        <span className="score-name"><b>{m.name}</b><State metric={m} card={card} /></span>
         <strong>{shown(m.values[week], m)}</strong>
         <span className="score-before">{shown(m.values[week - 1], m)}</span>
         <Spark metric={m} card={card} />
@@ -154,7 +155,7 @@ export default function ScorecardPage() {
         <>
           <MayBeOld of={loaded} />
           <NorthStar metric={star} card={card} />
-          <Card flush title="Supporting metrics">
+          <Card flush title="Supporting metrics" action={<small>Close is within 25% of the goal, at risk is 25 to 50% off, and off target is more than that</small>}>
             <div className="score-scroll">
               <div className="score-rows">
                 <div className="score-heads" aria-hidden="true"><span>Metric</span><span>Newest week</span><span>Week before</span><span>Since {day(card.weeks[0].from)}</span><span>{card.quarter.name} so far</span><span /></div>
@@ -165,6 +166,7 @@ export default function ScorecardPage() {
           <WeekTable card={card} />
         </>
       )}
+      <SystemNumbers />
     </Page>
   )
 }

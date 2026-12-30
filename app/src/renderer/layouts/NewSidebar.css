@@ -4,6 +4,12 @@
 .rail-logo { display: flex; align-items: center; gap: 10px; padding: 14px 10px 16px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; color: var(--at-ink); }
 .rail-logo img { width: 32px; height: 24px; object-fit: contain; }
 
+.rail-back { display: inline-flex; padding: 5px; margin-left: auto; color: var(--at-ink-2); cursor: pointer; background: none; border: 1px solid var(--at-line); border-radius: 8px; -webkit-app-region: no-drag; }
+.rail-back svg { transform: rotate(180deg); }
+.rail-back:hover:not(:disabled) { background: #F1EEE8; }
+.rail-back:disabled { opacity: .35; cursor: default; }
+.rail-back:focus-visible { outline: 2px solid var(--at-violet); }
+
 .rail-nav { display: flex; flex: 1; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; -webkit-app-region: no-drag; }
 .rail-item { display: flex; flex-shrink: 0; align-items: center; gap: 12px; padding: 8px 12px; font-size: 14px; text-decoration: none; color: #404040; border-radius: 10px; }
 .rail-item svg { flex-shrink: 0; }

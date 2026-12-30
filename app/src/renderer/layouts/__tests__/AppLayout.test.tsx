@@ -35,7 +35,7 @@ describe('coming from version 1', () => {
       </MemoryRouter>,
     )
     const nav = within(screen.getByRole('navigation', { name: 'Main' }))
-    expect(nav.getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/', '/map', '/inbox', '/people', '/work', '/system/demo', '/settings'])
+    expect(nav.getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/', '/planning', '/map', '/inbox', '/work', '/system/demo', '/settings'])
     expect(await nav.findByLabelText('2 waiting on you')).toBeTruthy()
     expect(screen.getByText('Page')).toBeTruthy()
     expect(saved()).toEqual(before)

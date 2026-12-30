@@ -3,15 +3,15 @@
 Some playbooks can be run by AI, without anyone sitting there. This guide explains how that works, how
 to follow it, and how to stop it.
 
-**People & agents** says who the agents are. **Work** has what they do, next to what people are making.
+**People & agents** says who the agents are, and admins open it from **Settings**. **Work Log** has what they do, next to what people are making.
 Everything about runs and jobs needs your company to have an Atlas server.
 
 | Where | What it shows | Who sees it |
 |---|---|---|
-| **People & agents → People** | Who runs what, what they're working on, and what they approve | Everyone. Only admins see what's waiting on each person |
-| **People & agents → Agents** | What each agent does, where it works, and who looks after it | Everyone. Managers and admins also see what it's doing now |
-| **Work → Runs**, **Jobs**, **Action log** | The work agents do, for the Systems you can open | Managers and admins |
-| **Work → Cost and usage** | What AI work costs | Admins |
+| **People & agents → People** | Who runs what, what they're working on, and what they approve | Admins |
+| **People & agents → Agents** | What each agent does, where it works, and who looks after it | Admins |
+| **Work Log → Runs**, **Jobs**, **Action log** | The work agents do, for the Systems you can open | Managers and admins |
+| **Work Log → Cost and usage** | What AI work costs | Admins |
 
 ---
 
@@ -25,7 +25,7 @@ Everything about runs and jobs needs your company to have an Atlas server.
 
 ## Plan a job
 
-1. Open **Work → Jobs** and press **+ New job**.
+1. Open **Work Log → Jobs** and press **+ New job**.
 2. Say what it does, and choose the **System**, the **agent** and the **playbooks it runs**.
 3. Choose **when it starts**: every day, on weekdays, once a week, when someone starts it, or when another
    app asks for it.
@@ -41,7 +41,7 @@ approved project.
 
 ## See and change a job
 
-**Work → Jobs** lists them all. Group them by System, by next run or by agent. Click one to open its
+**Work Log → Jobs** lists them all. Group them by System, by next run or by agent. Click one to open its
 page, with its next run, its last run, the playbooks it runs and everything it did before.
 
 - **Change it** opens the job's file. Changing it is a Draft, like any other change.
@@ -52,7 +52,7 @@ page, with its next run, its last run, the playbooks it runs and everything it d
 
 ## Follow a run
 
-**Work → Runs** has three parts:
+**Work Log → Runs** has three parts:
 
 1. **Needs you:** runs that are waiting for your answer.
 2. **In progress:** what's going on now.
@@ -121,7 +121,7 @@ You only see the choices that would work. For example, a run from another app ca
 | To stop | Do this | Who can |
 |---|---|---|
 | One run | Open it and press **Stop this run** | Admins |
-| One job | Turn off its switch in **Work → Jobs** | Admins |
+| One job | Turn off its switch in **Work Log → Jobs** | Admins |
 | Everything | **Settings → Guardrails → Stop all agents** | Admins |
 
 What an agent already did stays done. After **Stop all agents**, nothing starts until an admin presses

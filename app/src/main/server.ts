@@ -15,6 +15,7 @@ const REQUESTS: { [K in keyof ServerCalls]: (...args: Parameters<ServerCalls[K]>
   systemInbox: (system) => ({ path: `/v1/systems/${part(system)}/inbox` }),
   markRead: (id, read) => ({ method: 'POST', path: `/v1/inbox/${part(id)}/read`, body: { read } }),
   decide: (id, body) => ({ method: 'POST', path: `/v1/inbox/${part(id)}/decide`, body }),
+  publishWork: (system, number, version) => ({ method: 'POST', path: `/v1/systems/${part(system)}/drafts/${part(number)}/publish`, body: { commit: version } }),
   agents: (query) => ({ path: '/v1/agents', query }),
   agent: (system, id) => ({ path: named('agents', system, id) }),
   pauseAgent: (system, id, paused) => ({ method: 'POST', path: `${named('agents', system, id)}/${paused ? 'pause' : 'resume'}` }),

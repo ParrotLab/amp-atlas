@@ -566,15 +566,16 @@ describe('operations', () => {
     const tabs = async (of: string) => within(await screen.findByRole('navigation', { name: of })).getAllByRole('link').map(l => l.textContent)
     for (const [role, more] of [['admin', ['Runs', 'Jobs', 'Action log', 'Cost and usage']], ['manager', ['Runs', 'Jobs', 'Action log']], ['user', []]] as const) {
       open('/work', role)
-      expect(await tabs('Work')).toEqual(['Drafts', 'Projects', ...more])
+      expect(await tabs('Work Log')).toEqual(['Drafts', ...more])
       cleanup(); forgetServer()
       open(`/people/${PEOPLE.morgan.login}`, role)
-      expect(await tabs('People & agents')).toEqual(['People', 'Agents'])
       if (role === 'admin') {
+        expect(await tabs('People & agents')).toEqual(['People', 'Agents'])
         const waiting = await detail('Waiting on Morgan')
         expect((await waiting.findByRole('link', { name: /Which flour should the count use/ })).getAttribute('href')).toBe('/operations/runs/run-week')
       } else {
         await detail('Approves')
+        expect(screen.queryByRole('navigation', { name: 'People & agents' })).toBeNull()
         expect(screen.queryByRole('region', { name: /^Waiting on/ })).toBeNull()
         expect(asked('systemInbox')).toEqual([])
       }
@@ -582,14 +583,12 @@ describe('operations', () => {
     }
   })
 
-  it('lists the agents with what they’re doing, and leaves that out for users', async () => {
-    open('/agents', 'manager')
+  it('lists the agents with what they’re doing, for admins only', async () => {
+    open('/agents', 'admin')
     await waitFor(async () => expect((await rows('Agents')).find(r => r?.startsWith('Desk agent'))).toMatch(/Running.*Started/))
     cleanup(); forgetServer()
-    open('/agents', 'user')
-    const table = within(await screen.findByRole('table', { name: 'Agents' }))
-    expect(table.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Agent', 'Where', 'Looked after by'])
-    expect(table.getByRole('link', { name: 'Desk agent' })).toBeTruthy()
+    open('/agents', 'manager')
+    await waitFor(() => expect(screen.queryByRole('table', { name: 'Agents' })).toBeNull())
     expect(asked('agents')).toEqual([])
   })
 
@@ -752,7 +751,7 @@ describe('the scorecard', () => {
     const star = await detail('Baking classes sold')
     expect(star.getByText('$3,200', { selector: 'strong' })).toBeTruthy()
     expect(star.getByText('Up from $2,600 the week before')).toBeTruthy()
-    expect(star.getByText('Off target')).toBeTruthy()
+    expect(star.getByText('At risk')).toBeTruthy()
     expect(star.getByText(/of \$52,000, or 19%/).textContent).toContain('should be by now: $16,000')
     expect(screen.getByText('Week of Jan 26 to Feb 1 · 31% of the way through Q1 2026')).toBeTruthy()
     const [first, , refunds, , ai] = await rows('Week by week')

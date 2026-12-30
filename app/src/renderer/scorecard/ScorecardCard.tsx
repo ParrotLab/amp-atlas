@@ -21,11 +21,11 @@ export default function ScorecardCard() {
           <span className="score-home-goal">
             {star.weeklyGoal != null && <small>Goal: {amount(star.weeklyGoal, star.unit)} a week</small>}
             {star.goal !== null && <small>{shown(star.total, star)} of {amount(star.goal, star.unit)} in {card.quarter.name}</small>}
-            <State metric={star} />
+            <State metric={star} card={card} />
           </span>
         </div>
         <ul aria-label="Supporting metrics">
-          {others.map(m => <li key={m.id}><span>{m.name}</span><b>{shown(m.values[week], m)}</b><State metric={m} /></li>)}
+          {others.map(m => <li key={m.id}><span>{m.name}</span><b>{shown(m.values[week], m)}</b><State metric={m} card={card} /></li>)}
         </ul>
       </div>
     </Card>

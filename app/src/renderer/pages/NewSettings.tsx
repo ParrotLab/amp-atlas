@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, useParams } from 'react-router-dom'
+import { Link, NavLink, useParams } from 'react-router-dom'
 import Button from '../components/Button'
 import Select from '../components/Select'
 import { useCompanyNow, type CompanyNow } from '../hooks/useCompany'
@@ -141,7 +141,7 @@ export default function NewSettings() {
         <div className="set-columns">
           <nav className="set-nav" aria-label="Settings">
             {SECTIONS.map(link)}
-            {admin && <><span className="set-group">ADMINS</span>{ADMIN_SECTIONS.map(link)}</>}
+            {admin && <><span className="set-group">ADMINS</span>{ADMIN_SECTIONS.map(link)}<Link to="/people">People & agents</Link></>}
           </nav>
           <div className="set-body">
             <div><h2>{now.name}</h2><p>{now.about}</p></div>

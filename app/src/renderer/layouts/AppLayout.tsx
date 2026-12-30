@@ -48,6 +48,17 @@ export default function AppLayout() {
     return window.api.app.onPageWaiting(open)
   }, [navigate])
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key !== '[' || e.shiftKey || e.altKey) return
+      // In a document, it can mean something else.
+      if (e.defaultPrevented || (e.target as HTMLElement | null)?.closest?.('input, textarea, [contenteditable="true"]')) return
+      if ((window.history.state as { idx?: number } | null)?.idx) void navigate(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
+
   useLive()
 
   useEffect(() => { logCrumb(routeLabel(location.pathname)) }, [location.pathname])

@@ -80,11 +80,13 @@ export default function SystemOverview() {
   })
 
   const { isMain, caps, changes } = status
+  // What's written in a draft after it was published would never reach anyone.
+  const locked = isMain || !!status.publishedBranch
   const { selectedFile } = tabs
   const draftTitle = status.activeDrafts.find(d => d.branch === status.branch)?.title ?? humanize(status.branch)
   const profile = useProfile()
   const stamp = useCallback((data: Record<string, unknown>) => stampUpdated(data, profile.name), [profile.name])
-  const doc = useFileDocument(selectedFile, isMain, stamp)
+  const doc = useFileDocument(selectedFile, locked, stamp)
   const contents = useSystemContents(rootPath, treeKey * 1000 + treeRefresh)
   const newItem = useNewItem({
     rootPath, isMain, contents, systemName: system?.name ?? '', by: profile.name, tabs, drafts, flush: () => doc.flush(),
@@ -122,7 +124,7 @@ export default function SystemOverview() {
 
   useFocusMode(focusMode, () => setFocusMode(false))
   useShortcuts({
-    editing: !isMain,
+    editing: !locked,
     onSearch: () => { if (rootPath) setShowSearch(v => !v) },
     onSave: () => { if (status.isDirty && caps.isGitRepo) void drafts.save() },
     onSubmit: () => { void openSubmit() },
@@ -208,7 +210,7 @@ export default function SystemOverview() {
             selectedFile={selectedFile}
             modified={changes.modified}
             added={changes.added}
-            canEdit={!isMain && caps.isGitRepo}
+            canEdit={!locked && caps.isGitRepo}
             onOpen={tabs.open}
             onSearch={() => setShowSearch(true)}
             onNeedDraft={() => showToast('Create a draft to make changes.')}
@@ -249,7 +251,7 @@ export default function SystemOverview() {
             : <FileViewer
             filePath={selectedFile}
             rootPath={rootPath}
-            readOnly={isMain}
+            readOnly={locked}
             body={doc.body}
             onBodyChange={doc.updateBody}
             focusMode={focusMode}
@@ -264,7 +266,7 @@ export default function SystemOverview() {
                 system={contents?.system}
                 folder={system?.folderPath}
                 systemName={contents?.name ?? system?.name ?? ''}
-                readOnly={isMain}
+                readOnly={locked}
                 data={doc.data}
                 problem={doc.problem}
                 onChange={doc.updateData}

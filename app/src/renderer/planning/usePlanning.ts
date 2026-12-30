@@ -3,7 +3,9 @@ import type { SystemPlanning } from '../../shared/planning/planning'
 import { useEverySystem, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
 import { onWorkChanged, useWork } from '../hooks/useWork'
 import type { AllWork } from '../utils/workItems'
-import { findBriefs, placesOf, type AllPlans, type Brief } from './planItems'
+import { useMetrics } from '../hooks/useMetrics'
+import { withLiveNumber } from './liveNumbers'
+import { findBriefs, placesOf, type AllPlans, type Brief, type BreakthroughPlan } from './planItems'
 
 // Kept between pages, like the rest of what's read from the systems.
 const latest = new Map<string, SystemPlanning>()
@@ -44,16 +46,19 @@ export function usePlanning(): Planning {
     return () => { gone = true; stop() }
   }, [whole])
 
+  const metrics = useMetrics(whole?.systems ?? [])
   const plans = useMemo((): AllPlans | null => {
     if (!whole || !whole.systems.every(s => read.has(s.id))) return null
     const gather = <P extends { path: string; systems: string[] | null }>(of: (p: SystemPlanning) => P[]) =>
       whole.systems.flatMap(system => of(read.get(system.id)!).map(p => ({ ...p, key: `${system.id} ${p.path}`, system, places: placesOf(whole, { ...p, system }) })))
+    const live = (b: BreakthroughPlan) => withLiveNumber(b, whole.systems, metrics)
     return {
       projects: gather(p => p.projects).sort((a, b) => a.title.localeCompare(b.title)),
-      breakthroughs: gather(p => p.breakthroughs).sort((a, b) => ORDER[a.phase] - ORDER[b.phase] || a.title.localeCompare(b.title)),
-      mine: { projects: gather(p => p.mine.projects), breakthroughs: gather(p => p.mine.breakthroughs) },
+      // The order is theirs to choose. Ones that don't say where they go come after, the ones in progress first.
+      breakthroughs: gather(p => p.breakthroughs).map(live).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || ORDER[a.phase] - ORDER[b.phase] || a.title.localeCompare(b.title)),
+      mine: { projects: gather(p => p.mine.projects), breakthroughs: gather(p => p.mine.breakthroughs).map(live) },
     }
-  }, [whole, read])
+  }, [whole, read, metrics])
   return { whole, work, plans, reload }
 }
 const ORDER = { progress: 0, planned: 1, completed: 2 }

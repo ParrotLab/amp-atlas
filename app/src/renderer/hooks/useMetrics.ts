@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { metricsIn, type MetricValue, type SubSystemMetrics } from '../../shared/metrics'
 import type { OpenSystem } from './useEverySystem'
 import { AUTH_CHANGED_EVENT } from './useAuth'
@@ -66,5 +66,5 @@ export function useMetrics(systems: Measured[]): MetricsNow {
     system.metrics, kept.get(system.companyId ?? '')?.values ?? [], subSystem,
   ), [now]) // eslint-disable-line react-hooks/exhaustive-deps
   const problem = useCallback<MetricsNow['problem']>(system => kept.get(system.companyId ?? '')?.problem ?? null, [now]) // eslint-disable-line react-hooks/exhaustive-deps
-  return { read, problem }
+  return useMemo(() => ({ read, problem }), [read, problem])
 }

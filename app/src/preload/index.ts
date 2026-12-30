@@ -41,6 +41,7 @@ const api = {
     refreshMain: (repoPath: string) => ipcRenderer.invoke('git:refreshMain', repoPath),
     createPR: (repoPath: string, title: string, body: string, reviewers: string[]) => ipcRenderer.invoke('git:createPR', repoPath, title, body, reviewers),
     convertPrToDraft: (repoPath: string, num: number) => ipcRenderer.invoke('git:convertPrToDraft', repoPath, num),
+    versionToPublish: (repoPath: string, prNumber: number) => ipcRenderer.invoke('git:versionToPublish', repoPath, prNumber),
     markPrReady: (repoPath: string, num: number) => ipcRenderer.invoke('git:markPrReady', repoPath, num),
     listAdoptableBranches: (repoPath: string) => ipcRenderer.invoke('git:listAdoptableBranches', repoPath),
     deleteBranch: (repoPath: string, branch: string) => ipcRenderer.invoke('git:deleteBranch', repoPath, branch),

@@ -80,10 +80,10 @@ const AgentRow = ({ system, agent }: { system: OpenSystem; agent: Agent }) => (
   </Link>
 )
 
-interface CardsProps { whole: WholeCompany; work: AllWork | null; login: string }
+interface CardsProps { whole: WholeCompany; work: AllWork | null; login: string; admin: boolean }
 
 /** For whoever runs part of the company: what they run, and the company around it. */
-function managerCards({ whole, work, login }: CardsProps) {
+function managerCards({ whole, work, login, admin }: CardsProps) {
   const owned = subSystemsRunBy(whole, login)
   const all = whole.systems.flatMap(system => system.contents.agents.map(agent => ({ system, agent })))
   const theirs = all.filter(({ system, agent }) => owned.some(o => o.system === system && o.id === agentSubSystem(agent, system.contents)))
@@ -92,7 +92,7 @@ function managerCards({ whole, work, login }: CardsProps) {
     main: (
       <>
         {owned.length > 0 && <Card title="What you run" action={<Link className="quiet-link" to={personLink(login)}>Your page</Link>}><SubSystemGrid owned={owned} /></Card>}
-        <Card title="Jump back in" action={<Link className="quiet-link" to="/work">See all work</Link>}>
+        <Card title="Jump back in" action={<Link className="quiet-link" to="/my-work">See your work</Link>}>
           <Rows items={work?.items.filter(i => i.mine)} none="No drafts in progress." row={i => <WorkRow key={i.key} item={i} />} />
         </Card>
       </>
@@ -101,7 +101,7 @@ function managerCards({ whole, work, login }: CardsProps) {
       <>
         <Card title="Company map" action={<Link className="quiet-link" to="/map">Open map</Link>}><MiniMap systems={whole.systems} /></Card>
         {agents.length > 0 && (
-          <Card title={theirs.length ? 'Your agents' : 'Agents'} action={<Link className="quiet-link" to="/agents">See all</Link>}>
+          <Card title={theirs.length ? 'Your agents' : 'Agents'} action={admin && <Link className="quiet-link" to="/agents">See all</Link>}>
             {agents.slice(0, FEW).map(a => <AgentRow key={`${a.system.id} ${a.agent.id}`} {...a} />)}
           </Card>
         )}
@@ -118,7 +118,7 @@ function userCards({ whole, work, login }: CardsProps) {
     .map(playbook => ({ system, playbook })))
   return {
     main: (
-      <Card title="Your drafts" action={<Link className="quiet-link" to="/work">See all work</Link>}>
+      <Card title="Your drafts" action={<Link className="quiet-link" to="/my-work">See your work</Link>}>
         <Rows items={work?.items.filter(i => i.mine)} none="No drafts in progress. Start one to change a playbook or a guide." row={i => <WorkRow key={i.key} item={i} />} />
       </Card>
     ),
@@ -165,7 +165,7 @@ export default function Home() {
   const today = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
   const summary = needs && (needs.length ? `${inbox.value?.next ? `${needs.length}+ things` : count(needs.length, 'thing')} ${needs.length === 1 ? 'needs' : 'need'} you` : 'Nothing needs you right now')
 
-  const parts = whole && (role === 'user' ? userCards : managerCards)({ whole, work, login })
+  const parts = whole && (role === 'user' ? userCards : managerCards)({ whole, work, login, admin: role === 'admin' })
   return (
     <Page>
       <PageHeader

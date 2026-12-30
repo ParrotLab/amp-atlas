@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { breakthroughPath, STATUS, WHOLE_COMPANY } from '../../shared/planning/planning'
+import { BREAKTHROUGH_STATUS, breakthroughPath, STATUS, WHOLE_COMPANY } from '../../shared/planning/planning'
 import { updatedToday } from '../../shared/system/updated'
 import Button from '../components/Button'
 import Input from '../components/Input'
@@ -14,6 +14,7 @@ import { logCrumb } from '../utils/breadcrumb'
 import { registerDraft } from '../utils/draftStore'
 import { breakthroughLink, projectLink } from '../utils/links'
 import { draftNameFor, filesFor } from '../utils/newItem'
+import { metricChoices } from './liveNumbers'
 import { slugOf, today, type AllPlans } from './planItems'
 import { newBreakthrough, setProperties } from './planWrite'
 
@@ -37,19 +38,23 @@ export default function NewPlan({ kind, systems, plans, forBreakthrough, onClose
   const [chosen, setChosen] = useState((part?.system ?? systems[0]).id)
   const [subSystem, setSubSystem] = useState('')
   const [breakthrough, setBreakthrough] = useState(forBreakthrough ?? '')
+  const [ends, setEnds] = useState('')
+  const [metric, setMetric] = useState('')
+  const [target, setTarget] = useState('')
   const [company, setCompany] = useState(false)
   const [working, setWorking] = useState(false)
   const system = systems.find(s => s.id === chosen) ?? systems[0]
   const subs = system.contents.subSystems
   const slug = slugOf(name)
+  const metrics = metricChoices(systems)
   const taken = kind === 'breakthrough' && plans.breakthroughs.some(b => b.system.id === system.id && b.id === slug)
 
   const filesToMake = async () => {
-    const mine = { owner: by || null, status: STATUS.planned, systems: company ? WHOLE_COMPANY : null }
-    if (kind === 'breakthrough') return [{ path: breakthroughPath(slug), content: newBreakthrough(name.trim(), about, { ...mine, quarter: quarterOf(new Date()) }) }]
+    const mine = { owner: by || null, status: kind === 'project' ? STATUS['to-shape'] : BREAKTHROUGH_STATUS.planned, systems: company ? WHOLE_COMPANY : null }
+    if (kind === 'breakthrough') return [{ path: breakthroughPath(slug), content: newBreakthrough(name.trim(), about, { ...mine, quarter: quarterOf(new Date()), metric: metric || null, target: target.trim() || null, order: String(Math.max(0, ...plans.breakthroughs.map(b => b.order ?? 0)) + 1) }) }]
     const { standards = {} } = await window.api.system.standards(system.folder)
     const files = filesFor({ kind: 'project', name, purpose: about, subSystem, runMode: 'interactive' }, { system: system.companyId ?? system.id, updated: updatedToday(by), standards })
-    return files.map((f, i) => i ? f : { ...f, content: setProperties(f.content, { ...mine, breakthrough: breakthrough || null, started: today() }) ?? f.content })
+    return files.map((f, i) => i ? f : { ...f, content: setProperties(f.content, { ...mine, breakthrough: breakthrough || null, description: about.trim().split(/\n/)[0] || null, started: today(), ends: ends || null }) ?? f.content })
   }
   const create = async () => {
     if (!slug || taken || working) return
@@ -90,6 +95,12 @@ export default function NewPlan({ kind, systems, plans, forBreakthrough, onClose
         {systems.length > 1 && <div><span>Kept in</span><Select required label="Kept in" value={system.id} options={systems.map(s => s.id)} labels={Object.fromEntries(systems.map(s => [s.id, s.name]))} onChange={id => { setChosen(id); setSubSystem('') }} /></div>}
         {kind === 'project' && subs.length > 0 && <div><span>Sub-system <small>Optional</small></span><Select label="Sub-system" value={subSystem} options={subs.map(s => s.id)} labels={Object.fromEntries(subs.map(s => [s.id, s.name]))} onChange={setSubSystem} /></div>}
         {kind === 'project' && plans.breakthroughs.length > 0 && <div><span>Breakthrough <small>Optional</small></span><Select label="Breakthrough" value={breakthrough} options={plans.breakthroughs.map(b => b.id)} labels={Object.fromEntries(plans.breakthroughs.map(b => [b.id, b.title]))} onChange={setBreakthrough} /></div>}
+        {kind === 'project' && <label><span>End date <small>Optional</small></span><Input type="date" value={ends} onChange={e => setEnds(e.target.value)} /></label>}
+        {kind === 'breakthrough' && <>
+          <div><span>How will you measure it?</span><Select label="How will you measure it?" placeholder="It’s a question, not a number" value={metric} options={metrics.map(m => m.id)} labels={Object.fromEntries(metrics.map(m => [m.id, m.name]))} onChange={setMetric} />
+            <small>{metrics.length ? 'These are the numbers Atlas already measures. It keeps the one you choose up to date.' : 'No system sends Atlas any numbers yet.'}</small></div>
+          <label><span>Target <small>{metric ? 'Leave it empty to use the metric’s own goal' : 'Optional, like 80%'}</small></span><Input value={target} onChange={e => setTarget(e.target.value)} /></label>
+        </>}
         <label className="plan-check"><input type="checkbox" checked={company} onChange={e => setCompany(e.target.checked)} /><span>It’s for the whole company, not one system</span></label>
         <button type="submit" hidden />
       </form>

@@ -30,7 +30,10 @@ function OpenRow({ item, file }: { item: WorkItem; file?: string }) {
     <Row title={item.title} by={item.by} pill={<StatePill item={item} />}
       about={`${placeOf(item.system, item.subSystems)} · ${item.files ? count(item.files, 'file') : 'nothing changed yet'}`}
       at={item.changedAt ? `Changed ${when(item.changedAt)}` : ''}
-      action={<Button size="sm" variant="outline" aria-label={`${review ? 'Review' : 'Open'} ${item.title}`} title={review ? undefined : 'Open it in the editor'} onClick={() => void open(item, file)}>{review ? 'Review' : 'Open'}</Button>} />
+      action={<>
+        <Button size="sm" variant="outline" aria-label={`${review ? 'Review' : 'Open'} ${item.title}${review ? '' : ' in the editor'}`} title={review ? 'Read what changed, comment on it, and approve it or ask for changes' : 'Read it and keep writing, here in Atlas'} onClick={() => void open(item, file)}>{review ? 'Review' : 'Open in editor'}</Button>
+        {item.url && <Button size="sm" variant="ghost" aria-label={`Open ${item.title} in GitHub`} title="See its pull request on github.com: every line that changed, the checks and all comments" onClick={() => window.open(item.url)}>Open in GitHub</Button>}
+      </>} />
   )
 }
 
@@ -40,7 +43,7 @@ function PublishedRow({ item }: { item: PublishedItem }) {
   const file = item.files.find(f => !/\/drafts\/[^/]+\.md$/.test(f)) ?? item.files[0]
   return (
     <Row title={item.title} by={item.by} pill={<Pill tone="good">Published</Pill>} about={placeOf(item.system, item.subSystems)} at={when(item.at)}
-      action={file && <Button size="sm" variant="outline" aria-label={`Open ${item.title}`} onClick={() => void navigate(fileLink(item.system.id, file))}>Open</Button>} />
+      action={file && <Button size="sm" variant="outline" aria-label={`Open ${item.title}`} title="Read the published version. To change it, make edits in a new draft" onClick={() => void navigate(fileLink(item.system.id, file))}>Open</Button>} />
   )
 }
 

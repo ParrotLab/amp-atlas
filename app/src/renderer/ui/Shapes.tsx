@@ -36,9 +36,9 @@ export const SystemShape = ({ size = 34, label, color, icon }: ShapeProps & { co
   )
 }
 
-export type Health = 'on-track' | 'watch' | 'off-track' | 'none'
+export type Health = 'on-track' | 'watch' | 'at-risk' | 'off-track' | 'none'
 export const HEALTH_LABEL: Record<Health, string> = {
-  'on-track': 'On track', watch: 'Watch', 'off-track': 'Off track', none: 'No metrics yet',
+  'on-track': 'On track', watch: 'Close to target', 'at-risk': 'At risk', 'off-track': 'Off track', none: 'No metrics yet',
 }
 
 /** A sub-system: a ring in its system's color. Grey when it isn't about any one system. */

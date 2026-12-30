@@ -9,14 +9,14 @@ says who has it.
 
 | | What it's for | Who sees it |
 |---|---|---|
+| **Back** (⌘[) | The page you were on before, next to the logo | Everyone |
 | **Search** (⌘K) | Jump to anything by name | Everyone |
 | **Home** | What needs you, and where you left off | Everyone |
-| **Planning** | What the company is trying to do, and how its projects are going | Managers and admins |
+| **Planning** | What the company is trying to do, and how its projects are going | Everyone |
 | **Scorecard** | The company's weekly numbers | Admins |
 | **Company map** | Every System, and how the parts fit together | Everyone |
-| **Inbox** | Everything waiting on you, with a count | Everyone |
-| **People & agents** | Who runs what, and the agents that help | Everyone |
-| **Work** | Drafts, projects, and what the agents are running | Everyone. Some tabs are for managers and admins |
+| **Inbox** | Everything waiting on you, with a count, and all your own work | Everyone |
+| **Work Log** | Drafts, and what the agents are running | Everyone. Some tabs are for managers and admins |
 | **Systems** | A link to each of your Systems | Everyone |
 | **Settings** | Your account, and the company's settings for admins | Everyone |
 
@@ -37,12 +37,13 @@ Home starts with **Needs you**, the first few things from your Inbox.
 
 ## Inbox
 
-The Inbox has everything waiting on you, from people and from agents. **Needs me** is your to-do
+The Inbox has two tabs. **Your work** has your projects, tasks and drafts from every System, and what you sent for
+review. **Waiting on you** has everything that needs you, from people and from agents. **Needs me** is your to-do
 list, **FYI** is only for reading, and **Done** is what's finished.
 
 | Type | What to do |
 |---|---|
-| **Review draft** | Read a teammate's Draft, or publish your own once it's approved |
+| **Review draft** | Read a teammate's Draft, or publish your own once it's approved. It's also here when someone picks you on GitHub, as a reviewer or an assignee |
 | **Approve action** | Say yes or no before an agent does something, such as sending an email |
 | **Question** | Answer something an agent can't decide by itself |
 | **Yours to do** | Do a step only a person can do, then mark it done |
@@ -85,27 +86,25 @@ Click the name of the version to switch, or to start a new Draft.
 
 ---
 
-## Work
+## Work Log
 
-**Work** has what's being made and what's running, in tabs.
+**Work Log** has what's being made and what's running, in tabs.
 
 | Tab | What it shows | Who sees it |
 |---|---|---|
 | **Drafts** | A board with every Draft and where it is: Draft, In review, Ready to publish, Stalled, or Published this week | Everyone |
-| **Projects** | The projects in your Systems. It starts with the active ones. **Done** and **Planned** are one click away | Everyone |
 | **Runs**, **Jobs**, **Action log** | What the agents are doing, and what they did | Managers and admins |
 | **Cost and usage** | What AI work costs | Admins |
 
-Projects come from the published files in each System's work folder. Atlas checks them again when you come
-back to it. See [Drafts and projects](../02-core-concepts/04-drafts-and-projects.md) and
+Projects are in **Planning**. See [Drafts and projects](../02-core-concepts/04-drafts-and-projects.md) and
 [Agents, jobs and runs](../03-everyday-workflows/07-agents-jobs-and-runs.md).
 
 ---
 
 ## Planning
 
-**Planning** has the quarter's breakthroughs at the top and every project below them. Managers see the
-Systems they're in, and admins see all of them. See
+**Planning** has the quarter's breakthroughs at the top and every project below them. You see the
+Systems you're in, and admins see all of them. See
 [Planning: breakthroughs and projects](../03-everyday-workflows/10-planning.md).
 
 ---
@@ -124,6 +123,8 @@ Admins have four more:
 - **People & roles:** who's in Atlas and what they can do.
 - **Agents & automations:** the agents, and the tools they can use.
 - **Guardrails:** what agents may spend, send and change, and the button that stops them all.
+
+**People & agents**, with who runs what and what each agent does, is linked from here too.
 
 ---
 

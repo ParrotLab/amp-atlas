@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { isLate, type PlanTask } from '../../shared/planning/tasks'
+import { isLate, taskKeys, type PlanTask } from '../../shared/planning/tasks'
 import { useProfile } from '../hooks/useProfile'
 import InboxTabs from '../inbox/InboxTabs'
 import { ownedBy, shortDate, statusOf, today, type ProjectPlan } from '../planning/planItems'
@@ -17,7 +17,7 @@ import { projectLink } from '../utils/links'
 function TaskRow({ task: t, project }: { task: PlanTask; project: ProjectPlan }) {
   const status = statusOf(t.status)
   return (
-    <Link className="row" to={projectLink(project.system.id, project.path, 'tasks')}>
+    <Link className="row" to={`${projectLink(project.system.id, project.path, 'tasks')}&task=${encodeURIComponent(taskKeys(project.tasks)[project.tasks.indexOf(t)])}`}>
       <span className="row-text"><b>{t.title}</b><small>{project.title}{t.due && <> · {isLate(t, today()) ? <span className="plan-late">due {shortDate(t.due)}, late</span> : `due ${shortDate(t.due)}`}</>}</small></span>
       <Pill tone={status.tone}>{status.label}</Pill>
     </Link>

@@ -19,7 +19,7 @@ import PlanDocument from '../planning/PlanDocument'
 import { BriefsCard, CopyForClaude, LinksCard, Owners, PropertiesCard, Systems } from '../planning/PlanParts'
 import { addUpdate, changeFile, draftRecord, newPitch, newPlan, setProperty } from '../planning/planWrite'
 import PushChanges from '../planning/PushChanges'
-import Tasks, { tasksInWords } from '../planning/Tasks'
+import Tasks, { TaskList, tasksInWords } from '../planning/Tasks'
 import { useAddLink, useOpenEditor, usePlanDraft, useStartDraft, useVersion } from '../planning/usePlanDraft'
 import { useBriefs, usePlanning } from '../planning/usePlanning'
 import StartWork from '../start/StartWork'
@@ -42,7 +42,7 @@ function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plan
   const { showToast } = useToast()
   const copy = useCopy()
   const { name: by } = useProfile()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [starting, setStarting] = useState(false)
   const [linking, setLinking] = useState(false)
   const [updating, setUpdating] = useState(false)
@@ -69,7 +69,9 @@ function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plan
   const status = projectStatus(project)
   const worry = concern(project)
   const { latest } = project
-  const tabLink = (id: string) => { const next = new URLSearchParams(params); if (id) next.set('tab', id); else next.delete('tab'); return `?${next.toString()}` }
+  const tabLink = (id: string) => { const next = new URLSearchParams(params); next.delete('task'); if (id) next.set('tab', id); else next.delete('tab'); return `?${next.toString()}` }
+
+  const taskLink = (key: string) => { const next = new URLSearchParams(params); next.set('tab', 'tasks'); next.set('task', key); return `?${next.toString()}` }
 
   const read = async (at: string | undefined) => {
     const r = at ? await window.api.fs.readFile(`${draft.from.folder}/${at}`) : null
@@ -187,6 +189,7 @@ function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plan
               {!single && (
                 <Card title="Tasks" action={<Link className="quiet-link" to={tabLink('tasks')} replace>{project.tasks.length ? 'See all' : 'Open'}</Link>}>
                   <p className="card-empty">{project.tasks.length ? tasksInWords(project.tasks) : 'No tasks yet.'}</p>
+                  {project.tasks.length > 0 && <TaskList tasks={project.tasks} whole={whole} linkTo={taskLink} />}
                 </Card>
               )}
               <DraftsCard drafts={drafts} project={project} work={work} whole={whole} onLink={single ? undefined : () => setLinking(true)} onStart={goOn ? () => setStarting(true) : undefined} />
@@ -217,7 +220,13 @@ function Project({ live, plans, work, whole, reload }: { live: ProjectPlan; plan
           )}
           {tab === 'tasks' && (single
             ? <section className="card" aria-label="Tasks"><p className="card-empty">This project is one document. Give it a folder of its own to add tasks.</p></section>
-            : <Tasks tasks={file ? readTasks(draft.doc.body) : []} whole={whole} onChange={editing ? changeTasks : undefined} onFile={openLink(`${path}/tasks.md`)} />)}
+            : file && draft.doc.clash ? <PlanDocument draft={draft} path={file} />
+            : <Tasks
+                key={current?.branch ?? 'live'} tasks={!file ? [] : draft.doc.body ? readTasks(draft.doc.body) : project.tasks} whole={whole} by={by}
+                onChange={editing ? changeTasks : undefined} onFile={openLink(`${path}/tasks.md`)}
+                open={params.get('task')} linkTo={taskLink} onOpen={key => setParams(new URLSearchParams((key === null ? tabLink('tasks') : taskLink(key)).slice(1)), { replace: true })}
+                source={file ? draft.doc.body : ''} onSource={editing && file ? draft.doc.updateBody : undefined}
+              />)}
           {tab === 'updates' && <Updates source={file ? draft.doc.body : ''} single={single} onAdd={editing && !single ? () => setUpdating(true) : undefined} onFile={openLink(`${path}/updates.md`)} />}
         </div>
 

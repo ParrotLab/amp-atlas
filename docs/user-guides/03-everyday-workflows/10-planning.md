@@ -54,7 +54,7 @@ off the list, finish it, or move it to a folder such as `_archive`, in a Draft.
 
 | Tab | What's there |
 |---|---|
-| **Overview** | The latest update, and the Drafts that are part of the project |
+| **Overview** | The latest update, the tasks, and the Drafts that are part of the project |
 | **Pitch** | What problem it solves |
 | **Plan** | How you'll do it |
 | **Tasks** | What has to get done, with owners, dates and a status for each |
@@ -119,10 +119,16 @@ other people's once they send them for approval.
 
 ### Keep the tasks
 
-On the **Tasks** tab, press **Add a task**. Each one has a status, owners, a start and a due date, and a description.
-Sort them by due date, status or owner, and click one to change it.
+The **Overview** lists the project's tasks with their due dates and owners. Complete ones are crossed off.
 
-The tasks are in the project's `tasks.md`, so Claude can read and change them too:
+On the **Tasks** tab you see each one's status and dates too. **Sort by** changes the order you see. **List order** is
+the order they have in the file.
+
+**Click a task to open it.** It has everything about it: status, owners, dates, details and notes. While you're
+editing, you can change any of it there. **Add note** puts today's date and your name on what you write.
+
+The tasks are in the project's `tasks.md`, so Claude can read and change them too. **Markdown** on the Tasks tab shows
+the file, and it looks like this:
 
 ```markdown
 ## Ask two suppliers for prices
@@ -133,6 +139,10 @@ The tasks are in the project's `tasks.md`, so Claude can read and change them to
 **Due:** 2027-01-08
 
 We need enough flour for 200 loaves a week.
+
+### Notes
+
+- **2027-01-05, Riley Ash:** The first supplier can deliver on Mondays.
 ```
 
 A status is **To shape**, **To do**, **In progress**, **Needs help**, **Needs changes**, **In review** or **Complete**,

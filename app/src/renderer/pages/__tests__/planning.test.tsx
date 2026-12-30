@@ -170,6 +170,47 @@ describe('a project', () => {
     await user.click(screen.getByRole('option', { name: 'Complete' }))
     await waitFor(() => expect(drafted(BRANCH, 'tasks.md')).toMatch(/## Ask the baker\n\n\*\*Status:\*\* Complete/))
   })
+  it('lists tasks on the overview, and opens one with its details and notes', async () => {
+    const file = 'work/projects/earlier-ovens/tasks.md'
+    world.branches.main[file] = '# Tasks\n\n## Order flour\n\n**Status:** Complete\n\n## Ask the baker\n\n**Status:** In progress\n**Owner:** Sam\n**Due:** 2027-01-08\n\nAsk about Mondays.\n'
+    const user = open(OVENS)
+    const list = await region('Tasks')
+    expect(list.getAllByRole('listitem').map(l => l.className)).toEqual(['', 'done'])
+    expect(list.getAllByRole('listitem')[0].textContent).toMatch(/^Ask the baker(Due|Late, due) Jan 8/)
+    await user.click(list.getByRole('link', { name: 'Ask the baker' }))
+    expect(await (await region('Ask the baker')).findByText('Ask about Mondays.')).toBeTruthy()
+    expect((await region('Ask the baker')).queryByLabelText('New note')).toBeNull()
+
+    await edit(user)
+    const task = await region('Ask the baker')
+    await user.type(task.getByLabelText('Details'), ' And holidays.')
+    await user.type(task.getByLabelText('New note'), 'Yes to Mondays.')
+    await user.click(task.getByRole('button', { name: 'Add note' }))
+    await waitFor(() => expect(drafted(BRANCH, 'tasks.md')).toMatch(/Ask about Mondays\. And holidays\.\n\n### Notes\n\n- \*\*\d{4}-\d\d-\d\d, Casey Lin:\*\* Yes to Mondays\./))
+
+    const title = (await region('Ask the baker')).getByLabelText('Title')
+    await user.clear(title)
+    await user.type(title, 'Ask both bakers{Enter}')
+    expect((await region('Ask both bakers')).getByLabelText('Details')).toBeTruthy()
+    await waitFor(() => expect(where()).toContain('task=Ask+both+bakers'))
+    await user.click((await region('Ask both bakers')).getByRole('button', { name: 'Delete task' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(drafted(BRANCH, 'tasks.md')).toBe('# Tasks\n\n## Order flour\n\n**Status:** Complete\n'))
+    expect((await region('Tasks')).queryByText('Ask both bakers')).toBeNull()
+  })
+  it('shows tasks.md as it’s written, and lets someone change it there', async () => {
+    const text = '# Tasks\n\n## Order flour\n\n**Status:** To do\n'
+    world.branches.main['work/projects/earlier-ovens/tasks.md'] = text
+    const user = open(`${OVENS}?tab=tasks`)
+    await user.click(await screen.findByRole('button', { name: 'Markdown' }))
+    expect(screen.getByLabelText('tasks.md').textContent).toBe(text.trim())
+    await edit(user)
+    await user.click(await screen.findByRole('button', { name: 'Markdown' }))
+    await user.type(await screen.findByRole('textbox', { name: 'tasks.md' }), '**Due:** 2027-02-01')
+    await waitFor(() => expect(drafted(BRANCH, 'tasks.md')).toContain('**Status:** To do\n**Due:** 2027-02-01'), { timeout: 4000 })
+    await user.click(screen.getByRole('button', { name: 'List' }))
+    expect((await region('Tasks')).getByText('Feb 1, 2027')).toBeTruthy()
+  })
   it('publishes a manager’s work files through the company’s server, without a review', async () => {
     changes(['work/projects/earlier-ovens/README.md'])
     api.server.ask.mockImplementation(async call => call === 'publishWork' ? { ok: true, value: { published: true } } : { ok: false, reason: 'offline', error: '' })

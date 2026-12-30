@@ -24,6 +24,11 @@ export const OwnerShapes = ({ owners }: { owners: string[] }) => owners.length
   ? <span className="plan-owners">{owners.map(o => <PersonShape key={o} name={o} size={24} />)}</span>
   : <span className="plan-none">No owner</span>
 
+/** A few ways to look at the same thing, with one chosen. */
+export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
+  return <span className="plan-segments" role="group" aria-label={label}>{options.map(o => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}</span>
+}
+
 export const NotSet = () => <span className="plan-none">Not set yet</span>
 
 /** How a property is changed on the page. `value` is what the file says. */
@@ -43,26 +48,26 @@ function PropertyInput({ name, edit: { key, value, type = 'text', options, label
     : <input className="plan-input" type={type} {...shared} onChange={e => setTyped(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setTyped(null) }} />
 }
 
-/** What the files say about it. In a person's own draft each line can be changed. In the Live Version, clicking one says how. */
-export function PropertiesCard({ rows, onSet, children }: { rows: PropertyLine[]; onSet?: (key: string, value: string) => void; children?: ReactNode }) {
+/** Properties under each other. In a person's own draft each line can be changed. In the Live Version, clicking one says how. */
+export function PropertyRows({ rows, onSet }: { rows: PropertyLine[]; onSet?: (key: string, value: string) => void }) {
   const [told, setTold] = useState<string | null>(null)
   const hint = 'Press “Make edits” to change this'
   return (
-    <Card title="Properties">
-      <dl className={`plan-properties${onSet ? ' editing' : ''}`}>
-        {rows.map(({ name, value, edit }) => onSet && edit ? (
-          <div key={name} className="plan-property"><dt>{name}</dt><dd><PropertyInput name={name} edit={edit} onSet={onSet} /></dd></div>
-        ) : (
-          <div key={name} className={`plan-property${told === name ? ' told' : ''}`} onClick={() => { if (!onSet) setTold(name) }} onMouseLeave={() => setTold(null)}>
-            <dt>{name}</dt>
-            <dd>{value || <NotSet />}{!onSet && (told === name ? <span className="plan-property-hint" role="status">{hint}</span> : <span className="plan-property-hint" aria-hidden="true">{hint}</span>)}</dd>
-          </div>
-        ))}
-      </dl>
-      {children}
-    </Card>
+    <dl className={`plan-properties${onSet ? ' editing' : ''}`}>
+      {rows.map(({ name, value, edit }) => onSet && edit ? (
+        <div key={name} className="plan-property"><dt>{name}</dt><dd><PropertyInput name={name} edit={edit} onSet={onSet} /></dd></div>
+      ) : (
+        <div key={name} className={`plan-property${told === name ? ' told' : ''}`} onClick={() => { if (!onSet) setTold(name) }} onMouseLeave={() => setTold(null)}>
+          <dt>{name}</dt>
+          <dd>{value || <NotSet />}{!onSet && (told === name ? <span className="plan-property-hint" role="status">{hint}</span> : <span className="plan-property-hint" aria-hidden="true">{hint}</span>)}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
+
+/** What the files say about a project or a breakthrough. */
+export const PropertiesCard = ({ children, ...rows }: Parameters<typeof PropertyRows>[0] & { children?: ReactNode }) => <Card title="Properties"><PropertyRows {...rows} />{children}</Card>
 
 const initials = (name: string): string => name.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '•'
 const siteOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }

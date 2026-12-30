@@ -79,3 +79,33 @@ export function changeTask(source: string, before: PlanTask | null, after: PlanT
 
 /** A task nobody finished by the day it was due. */
 export const isLate = (task: PlanTask, today: string): boolean => task.status !== 'complete' && !!task.due && task.due < today
+
+/** What tells tasks apart in a link: the title, with a number when an earlier task has the same one. */
+export function taskKeys(tasks: PlanTask[]): string[] {
+  const seen = new Map<string, number>()
+  return tasks.map(({ title }) => {
+    const n = (seen.get(title) ?? 0) + 1
+    seen.set(title, n)
+    return n > 1 ? `${title} (${n})` : title
+  })
+}
+
+/** Open tasks first, then the complete ones, each in the order they're written. */
+export const openFirst = (tasks: PlanTask[]): PlanTask[] => [...tasks.filter((t) => t.status !== 'complete'), ...tasks.filter((t) => t.status === 'complete')]
+
+const NOTES = /^###[ \t]+Notes[ \t]*$/im
+
+/** A task's description as what it's about, and the notes people added under “### Notes”. `join` puts new details back with them. */
+export function splitNotes(description: string): { details: string; notes: string; join: (details: string) => string } {
+  const at = description.search(NOTES)
+  const details = (at < 0 ? description : description.slice(0, at)).trim()
+  const notes = at < 0 ? '' : description.slice(at).replace(NOTES, '').trim()
+  return { details, notes, join: (next) => [next.trim(), notes && `### Notes\n\n${notes}`].filter(Boolean).join('\n\n') }
+}
+
+/** The task with one more note, under the others. Lines after the first are set in, so they stay part of it. */
+export function addNote(task: PlanTask, { date, by, text }: { date: string; by: string; text: string }): PlanTask {
+  const { details, notes } = splitNotes(task.description)
+  const note = `- **${[date, by].filter(Boolean).join(', ')}:** ${text.trim().replace(/\r?\n/g, '\n  ')}`
+  return { ...task, description: [details, `### Notes\n\n${notes ? `${notes}\n` : ''}${note}`].filter(Boolean).join('\n\n') }
+}

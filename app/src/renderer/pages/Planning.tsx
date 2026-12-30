@@ -9,7 +9,7 @@ import NewPlan from '../planning/NewPlan'
 import {
   activeFor, breakthroughStatus, briefsNow, byStatus, concern, daysBetween, groupProjects, longDate, nameIn, ownedBy, shortDate, summaryOf, today, type AllPlans, type BreakthroughPlan, type GroupBy, type PlanGroup, type ProjectPlan,
 } from '../planning/planItems'
-import { NumberSource, OwnerShapes, PlaceShapes, useOpenBrief } from '../planning/PlanParts'
+import { NumberSource, OwnerShapes, PlaceShapes, useOpenBrief, Segments } from '../planning/PlanParts'
 import ProjectTable, { Bar, StatusPill } from '../planning/ProjectTable'
 import Timeline from '../planning/Timeline'
 import { tasksInWords } from '../planning/Tasks'
@@ -28,10 +28,6 @@ type Which = Phase | 'all' | 'not-set-up'
 // How the person looked at it last, so coming back from a project shows the same thing.
 let look: { show: Show; group: GroupBy | null; which: Which | null } = { show: 'list', group: null, which: null }
 export const forgetLook = (): void => { look = { show: 'list', group: null, which: null } }
-
-function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
-  return <span className="plan-segments" role="group" aria-label={label}>{options.map(o => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}</span>
-}
 
 function BreakthroughCard({ b, projects, onOnly }: { b: BreakthroughPlan; projects: number; onOnly: () => void }) {
   const status = breakthroughStatus(b)

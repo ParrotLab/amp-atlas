@@ -24,7 +24,7 @@ export default function DraftBanners({ published, liveEdited, waiting, onSave, o
     <>
       {published && (
         <div className="draft-banner published">
-          <span>✓ This draft has been <strong>published</strong> — it’s now part of the Live Version.</span>
+          <span>✓ This draft has been <strong>published</strong> — it’s now part of the Live Version, so you can’t edit it here any more. To change something, start a new draft.</span>
           <button onClick={onGoLive}>Go to the Live Version →</button>
         </div>
       )}

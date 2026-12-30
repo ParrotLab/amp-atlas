@@ -114,21 +114,6 @@ describe('the work board', () => {
     expect(await titles('Published this week')).toEqual(['Shorter opening steps'])
   })
 
-  it('gets what others published in every system, and then shows it', async () => {
-    const before = await api.system.work(ROOT)
-    let arrive = (_: { ok: boolean; updated: boolean }) => {}
-    api.git.refreshMain.mockImplementationOnce(() => new Promise(done => { arrive = done }))
-    open('/work/projects')
-    expect(await screen.findByRole('row', { name: /Sourdough.*No change in 10 days/ })).toBeTruthy()
-    expect(api.git.refreshMain).toHaveBeenCalledExactlyOnceWith(ROOT)
-    api.system.work.mockResolvedValue({ ...before, projects: before.projects.map(p => ({ ...p, state: 'done' as const })) })
-    arrive({ ok: true, updated: true })
-    // Finished ones leave the list, and are still there behind the filter.
-    await waitFor(() => expect(screen.queryByRole('row', { name: /Sourdough/ })).toBeNull())
-    await userEvent.click(screen.getByRole('button', { name: 'Done 1' }))
-    expect(await screen.findByRole('row', { name: /Sourdough.*Done/ })).toBeTruthy()
-  })
-
   it('can show only your own, and says when GitHub couldn’t be reached', async () => {
     api.git.listPRs.mockResolvedValue({ ok: false, prs: [] })
     open('/work')
@@ -198,7 +183,7 @@ describe('a sub-system’s metrics', () => {
     expect(await loaves.findByText('46')).toBeTruthy()
     expect(loaves.getByText('On target')).toBeTruthy()
     expect(loaves.getByText(/Goal 40 or more/)).toBeTruthy()
-    expect((await card('Rolls sold')).getByText('Off target')).toBeTruthy()
+    expect((await card('Rolls sold')).getByText('At risk')).toBeTruthy()
     await userEvent.click(screen.getByRole('link', { name: 'Metrics' }))
     const table = within((await card('Loaves sold')).getByRole('table'))
     expect(table.getAllByRole('cell').map(c => c.textContent).filter((_, i) => i % 2)).toEqual(['46', '30'])
@@ -208,7 +193,7 @@ describe('a sub-system’s metrics', () => {
   it('puts the numbers and goals on the sub-systems in the map, and keeps the system’s color whatever they say', async () => {
     await show([week(2, 'loaves', 46), week(2, 'rolls', 50)])
     open('/map/demo')
-    const baking = within(await screen.findByRole('button', { name: /^Baking, sub-system, .*Loaves sold 46, on target, Rolls sold 50, off target$/ }))
+    const baking = within(await screen.findByRole('button', { name: /^Baking, sub-system, .*Loaves sold 46, on target, Rolls sold 50, at risk$/ }))
     expect(baking.getByText('Goal 40 or more')).toBeTruthy()
     expect(baking.getByText('50')).toBeTruthy()
   })

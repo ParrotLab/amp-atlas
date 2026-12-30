@@ -93,6 +93,8 @@ interface ElectronAPI {
     refreshMain: (repoPath: string) => Promise<{ ok: boolean; updated: boolean }>
     createPR: (repoPath: string, title: string, body: string, reviewers: string[]) => Promise<{ ok: boolean; error?: string; url?: string }>
     convertPrToDraft: (repoPath: string, num: number) => Promise<{ ok: boolean; error?: string }>
+    /** What GitHub has of a draft, checked like it is before publishing. The company's server publishes exactly that version. */
+    versionToPublish: (repoPath: string, prNumber: number) => Promise<{ ok: boolean; version?: string; error?: string }>
     markPrReady: (repoPath: string, num: number) => Promise<{ ok: boolean; error?: string }>
     listAdoptableBranches: (repoPath: string) => Promise<{ ok: boolean; error?: string; branches: { name: string; isRemoteOnly: boolean }[] }>
     deleteBranch: (repoPath: string, branch: string) => Promise<{ ok: boolean; error?: string; unsaved?: boolean }>

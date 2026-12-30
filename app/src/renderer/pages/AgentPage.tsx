@@ -30,7 +30,7 @@ export default function AgentPage() {
   const now = useAgentNow(system?.companyId ?? null, agentId)
   const runs = usePlaybookRuns(system)
   if (!whole) return <Page><p className="card-empty" role="status">Loading…</p></Page>
-  if (!system || !agent) return <Navigate to="/agents" replace />
+  if (!system || !agent) return <Navigate to="/" replace />
 
   const subId = agentSubSystem(agent, system.contents)
   const subName = subSystemName(system, subId)

@@ -14,10 +14,20 @@ Open **Scorecard** in the sidebar. It shows your company's numbers, one week at 
 - **Supporting metrics** are below it. Each one shows the newest full week, the week before, and the quarter
   so far. Click one to see **how it's counted** and **where it comes from**.
 - **Week by week** has every number in one table.
+- **System metrics** are at the bottom: the numbers each System sends Atlas, and where each one comes from.
 
 Use **Quarter** to look back at an earlier one.
 
-**The words next to a number** say how it's going: On target, Close to target, Off target, or No goal set.
+**The words next to a number** say how it's going:
+
+| | How far it is from its goal |
+|---|---|
+| **On target** | It's there, or past it |
+| **Close to target** | Up to 25% off |
+| **At risk** | 25% to 50% off |
+| **Off target** | More than 50% off |
+
+**No goal set** means there's nothing to compare it with.
 
 **A dash means Atlas doesn't know the number.** It never means zero. If a number couldn't be updated, open it
 to see why.
@@ -29,7 +39,7 @@ Atlas reads the numbers by itself **every hour**. **Check again** reads them rig
 
 ## Hours saved
 
-Open **Work → Cost and usage** and find **Time saved by jobs**. It compares what AI did with what it
+Open **Work Log → Cost and usage** and find **Time saved by jobs**. It compares what AI did with what it
 would have taken a person:
 
 | | How Atlas works it out |

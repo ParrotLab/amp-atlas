@@ -62,3 +62,4 @@ a.row:hover b, button.row:hover b { color: var(--at-violet-ink); }
 .markdown-text .tiptap a { color: var(--at-violet-ink); text-decoration: underline; cursor: pointer; }
 .markdown-text .tiptap code { padding: 1px 5px; font-size: .92em; background: #F1EEE8; border-radius: 4px; }
 .markdown-text .tiptap > p:last-child:not(:first-child):has(> br:only-child) { display: none; }
+.page-columns.even { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }

@@ -45,7 +45,7 @@ export default function RunPage() {
   const needsYou = !!issue && (issue.actions.length > 0 || !!issue.startedRun)
 
   if (role === 'user') return <Navigate to="/" replace />
-  if (!run) return <Page><Breadcrumbs items={[{ label: 'Work', to: '/work' }, { label: 'Runs', to: '/operations' }, { label: 'This run' }]} /><NoAnswerYet of={loaded} /></Page>
+  if (!run) return <Page><Breadcrumbs items={[{ label: 'Work Log', to: '/work' }, { label: 'Runs', to: '/operations' }, { label: 'This run' }]} /><NoAnswerYet of={loaded} /></Page>
 
   const stop = async () => {
     setStopping(false)
@@ -73,7 +73,7 @@ export default function RunPage() {
     <Page>
       <PageHeader
         crumbs={[
-          { label: 'Work', to: '/work' }, { label: 'Runs', to: '/operations' }, { label: inSystem.name, to: inSystem.link ?? undefined },
+          { label: 'Work Log', to: '/work' }, { label: 'Runs', to: '/operations' }, { label: inSystem.name, to: inSystem.link ?? undefined },
           ...inSub ? [{ label: inSub.name, to: inSub.link ?? undefined }] : [],
           ...toJob ? [{ label: jobName!, to: toJob }] : [], { label: toJob ? at : run.title },
         ]}

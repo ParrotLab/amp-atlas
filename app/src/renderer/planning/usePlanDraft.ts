@@ -64,8 +64,17 @@ export function useVersion<T extends Item>(live: T, mine: T[], work: AllWork) {
     /** The draft on the page. */
     current,
     drafts,
+    /** The one that's on the page can be changed there. */
+    editing: !!current,
     /** The one to put something new in. What's waiting for approval already isn't one of them. */
     goOn: open.find(d => d === current) ?? open[0] ?? null,
+    /** Forget a draft that's published or gone, and show the Live Version. */
+    leave: (branch: string) => {
+      started.set(live.key, (started.get(live.key) ?? []).filter(f => f.branch !== branch))
+      const next = new URLSearchParams(params)
+      next.delete('draft')
+      setParams(next, { replace: true })
+    },
     /** False while it's only in a draft, so there's no Live Version to go back to. */
     published: !live.from.branch,
     show,
@@ -88,12 +97,31 @@ export function useStartDraft() {
   }
 }
 
-/** One document of the version on the page, to read. `change` adds something to the draft on it, such as a link to another draft. */
+/** How long after the last word a document's changes are saved into the draft's history. */
+const SAVE_AFTER = 4000
+
+/**
+ * One document of the version on the page. It can be changed here when that version is this person's own draft, and
+ * every change is saved in the draft as it's made. `change` does the same for any other file in it.
+ */
 export function usePlanDraft({ from, system }: Item, file: string | undefined, reload: (system: OpenSystem) => Promise<void>) {
   const { showToast } = useToast()
-  const doc = useFileDocument(file && `${from.folder}/${file}`, true)
+  const doc = useFileDocument(file && `${from.folder}/${file}`, !from.branch)
   const now = useRef(doc)
   useEffect(() => { now.current = doc })
+  /** One change at a time, so two quick ones never write over each other. */
+  const turn = useRef<Promise<unknown>>(Promise.resolve())
+  const save = async (to: ReadFrom, what: string) => { if (to.branch) await window.api.git.save(to.folder, what).catch(() => null) }
+
+  const later = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => {
+    if (!from.branch || doc.status === 'idle') return
+    clearTimeout(later.current)
+    if (doc.status === 'written') later.current = setTimeout(() => {
+      turn.current = turn.current.then(() => window.api.git.save(from.folder, `Edit ${file}`).catch(() => null))
+    }, SAVE_AFTER)
+  }, [doc.status, from.branch, from.folder, file])
+  useEffect(() => () => clearTimeout(later.current), [])
 
   // Someone may be changing the draft in the editor or with their own Claude, so what's written shows up here.
   const { folder, branch } = from
@@ -110,14 +138,22 @@ export function usePlanDraft({ from, system }: Item, file: string | undefined, r
   }, [branch, folder, reload, system])
 
   /** Change one file in a draft, and say why when that doesn't work. */
-  const change = async (to: ReadFrom, path: string, edit: (source: string) => string | null): Promise<boolean> => {
-    const r = await changeFile(to, path, edit)
-    if (!r.ok) showToast(r.error)
-    await now.current.reconcile()
-    await reload(system)
-    return r.ok
+  const change = (to: ReadFrom, path: string, edit: (source: string) => string | null, what = `Edit ${path}`): Promise<boolean> => {
+    const mine = turn.current.then(async () => {
+      await now.current.flush()
+      const r = await changeFile(to, path, edit)
+      if (!r.ok) showToast(r.error)
+      else await save(to, what)
+      await now.current.reconcile()
+      await reload(system)
+      return r.ok
+    })
+    turn.current = mine.catch(() => null)
+    return mine
   }
-  return { from, doc, change }
+  /** Everything typed so far is in the draft once this is done. */
+  const settle = async () => { await now.current.flush(); await turn.current; await save(from, 'Edit from Planning') }
+  return { from, doc, change, settle }
 }
 export type PlanDraft = ReturnType<typeof usePlanDraft>
 
@@ -141,9 +177,9 @@ export function useAddLink() {
     change: PlanDraft['change']; fill?: Parameters<ReturnType<typeof useStartDraft>>[3]
   }): Promise<boolean> => {
     const to = version.goOn?.from ?? await start(item.system, `Link ${link.name}`.slice(0, 48), item.key, fill)
-    if (!to?.branch || !await change(to, path, source => addLink(source || `# ${item.title}\n`, link, item.links))) return false
+    if (!to?.branch || !await change(to, path, source => addLink(source || `# ${item.title}\n`, link, item.links), `Link ${link.name}`)) return false
     version.show(to.branch)
-    showToast('The link is in your draft. Everyone sees it once it’s approved.')
+    showToast('The link is in your draft. Everyone sees it once you push your changes.')
     return true
   }
 }

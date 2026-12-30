@@ -14,3 +14,15 @@ export const mapLink = (systemId: string, subSystemId?: string): string => `/map
 const inSystem = (systemId: string, path: string): string => `${systemId}/${path.split('/').map(part).join('/')}`
 export const breakthroughLink = (systemId: string, path: string): string => `/planning/breakthrough/${inSystem(systemId, path)}`
 export const projectLink = (systemId: string, path: string, tab = ''): string => `/planning/project/${inSystem(systemId, path)}${tab && `?tab=${tab}`}`
+
+/** The file a document's own link leads to, by its path in the system. Null when that's outside it. */
+export function linkedPath(document: string, link: string): string | null {
+  const parts = link.startsWith('/') ? [] : document.split('/').slice(0, -1)
+  let target = link.replace(/[?#].*$/, '')
+  try { target = decodeURIComponent(target) } catch { /* as written */ }
+  for (const part of target.split('/')) {
+    if (part === '..') { if (!parts.length) return null; parts.pop() }
+    else if (part && part !== '.') parts.push(part)
+  }
+  return parts.join('/') || null
+}

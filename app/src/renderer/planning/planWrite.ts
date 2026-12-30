@@ -1,4 +1,4 @@
-import { GOING, writeLink, type PlanLink, type ReadFrom } from '../../shared/planning/planning'
+import { writeLink, type PlanLink, type ReadFrom } from '../../shared/planning/planning'
 import { composeDocument, parseDocument } from '../utils/fileDocument'
 
 /** Properties to change. Null takes one out. */
@@ -15,6 +15,24 @@ export function setProperties(source: string, change: PropertyChange): string | 
   }
   return composeDocument(next, body, head)
 }
+
+/** Change one property. Files write both “owner” and “owners”, so each keeps the word it already has. */
+export function setProperty(source: string, key: string, value: string | null): string | null {
+  const { data } = parseDocument(source)
+  const plural = `${key}s`
+  return setProperties(source, { [!(key in data) && plural in data ? plural : key]: value?.trim() || null })
+}
+
+/** Put an update at the top, where the newest one goes. */
+export function addUpdate(source: string, title: string, update: { date: string; status: string; changed: string; next: string; by: string }): string {
+  const { body, head = '' } = parseDocument(source)
+  const entry = [`## ${update.date}`, '', `**Status:** ${update.status}`, `**What changed:** ${safe(update.changed)}`, ...(update.next.trim() ? ['', `**Next:** ${safe(update.next)}`] : []), ...(update.by ? ['', `**Confirmed by:** ${update.by}`] : [])].join('\n')
+  const text = body.trim() || `# Updates: ${title}`
+  const at = text.search(/^##[ \t]+\S/m)
+  return `${head}${at < 0 ? `${text}\n\n${entry}\n` : `${text.slice(0, at)}${entry}\n\n${text.slice(at)}\n`}`
+}
+/** A heading in what someone typed gets smaller, so it can't start another update. */
+const safe = (text: string): string => text.trim().replace(/^#{1,2}(?=[ \t])/gm, '###')
 
 /** Add a link after the ones a file has. `known` are the ones it shows from somewhere else, such as the pitch. */
 export function addLink(source: string, link: PlanLink, known: PlanLink[]): string | null {
@@ -36,10 +54,6 @@ const BLANK_PLAN = `## Approach
 ## Not in this project
 `
 export const newPlan = (title: string): string => `# Plan: ${title}\n\n${BLANK_PLAN}`
-
-/** The first entry of a project's updates, with the lines Atlas reads. */
-export const newUpdates = (title: string, date: string): string =>
-  `# Updates: ${title}\n\n## ${date}\n\n**Status:** ${GOING['on-track']}\n**What changed:** \n**Next:** \n`
 
 /** The headings every breakthrough has, in the order people talk them through. */
 export const newBreakthrough = (title: string, sentence: string, properties: PropertyChange): string => setProperties([

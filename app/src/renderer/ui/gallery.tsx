@@ -19,7 +19,7 @@ const SHAPES: [string, ReactNode][] = [
   ['Company', <CompanyShape />],
   ['System', <><SystemShape color="#8B2BFF" icon="bolt" /><SystemShape color="#E06800" icon="rocket" size={24} /></>],
   ['Sub-system', <><SubSystemShape color="#8B2BFF" /><SubSystemShape color="#E06800" size={56} /></>],
-  ['Health', <><HealthShape health="on-track" /><HealthShape health="watch" /><HealthShape health="off-track" /><HealthShape health="none" /></>],
+  ['Health', <><HealthShape health="on-track" /><HealthShape health="watch" /><HealthShape health="at-risk" /><HealthShape health="off-track" /><HealthShape health="none" /></>],
   ['Agent', <><AgentShape state="running" /><AgentShape state="idle" /><AgentShape state="failed" /></>],
   ['Person or team', <><PersonShape name="Riley" /><PersonShape name="Support team" team={5} /></>],
   ['Playbook or SOP', <><PlaybookShape runBy="system" /><PlaybookShape runBy="person" /></>],

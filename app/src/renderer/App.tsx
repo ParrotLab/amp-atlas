@@ -7,6 +7,7 @@ import SystemOverview from './pages/SystemOverview'
 import NewSettings from './pages/NewSettings'
 import ClosedSystem from './pages/ClosedSystem'
 import Inbox from './pages/Inbox'
+import MyWork from './pages/MyWork'
 import BreakthroughPage from './pages/BreakthroughPage'
 import Operations from './pages/Operations'
 import JobPage from './operations/JobPage'
@@ -69,6 +70,7 @@ export default function App() {
             <Route path="/planning/breakthrough/:systemId/*" element={<OpenSystem><BreakthroughPage /></OpenSystem>} />
             <Route path="/scorecard" element={<ScorecardPage />} />
             <Route path="/inbox/:itemId?" element={<Inbox />} />
+            <Route path="/my-work" element={<MyWork />} />
             <Route path="/review/:systemId/:prNumber" element={<OpenSystem><Review /></OpenSystem>} />
             <Route path="/system/:systemId" element={<OpenSystem><SystemRoute /></OpenSystem>} />
             <Route path="/map/:systemId?" element={<CompanyMap />} />

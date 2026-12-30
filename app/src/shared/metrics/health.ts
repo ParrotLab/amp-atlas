@@ -3,16 +3,17 @@ import type { MetricValue, Unit } from './format'
 
 type Kpi = SystemConfig['kpis'][number]
 
-export type MetricState = 'on-target' | 'near' | 'off' | 'old' | 'no-data' | 'no-target'
+export type MetricState = 'on-target' | 'near' | 'at-risk' | 'off' | 'old' | 'no-data' | 'no-target'
 /** The words the shapes use. Old, missing and target-less numbers are all grey, never green. */
-export type MetricHealth = 'on-track' | 'watch' | 'off-track' | 'none'
+export type MetricHealth = 'on-track' | 'watch' | 'at-risk' | 'off-track' | 'none'
 
 const HEALTH: Record<MetricState, MetricHealth> = {
-  'on-target': 'on-track', near: 'watch', off: 'off-track', old: 'none', 'no-data': 'none', 'no-target': 'none',
+  'on-target': 'on-track', near: 'watch', 'at-risk': 'at-risk', off: 'off-track', old: 'none', 'no-data': 'none', 'no-target': 'none',
 }
 
-/** Missing a target by up to this much still counts as near. */
-const NEAR = 0.1
+/** Missing a target by up to a quarter of it is close, and by up to half is at risk. Any more is off target. */
+const NEAR = 0.25
+const AT_RISK = 0.5
 export const OLD_AFTER_HOURS = 48
 
 const HOUR = 3_600_000
@@ -64,11 +65,12 @@ export function progressTo(value: number, target: number, better: Kpi['better'])
   return Math.min(1, Math.max(0, part / whole))
 }
 
-export function judge(value: number, target: number, better: Kpi['better']): 'on-target' | 'near' | 'off' {
+export function judge(value: number, target: number, better: Kpi['better']): 'on-target' | 'near' | 'at-risk' | 'off' {
   const short = better === 'higher' ? target - value : value - target
   if (short <= 0) return 'on-target'
-  // The tiny extra keeps 10% from missing by a rounding error.
-  return short <= Math.abs(target) * NEAR + 1e-9 ? 'near' : 'off'
+  // The tiny extra keeps exactly 25% from missing by a rounding error.
+  const within = (part: number) => short <= Math.abs(target) * part + 1e-9
+  return within(NEAR) ? 'near' : within(AT_RISK) ? 'at-risk' : 'off'
 }
 
 /** Compare one KPI with its target, using only finished windows: half a week always looks bad. */

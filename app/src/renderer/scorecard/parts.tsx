@@ -1,20 +1,30 @@
 import type { Scorecard, ScorecardMetric } from '../../shared/api/types'
+import { judge } from '../../shared/metrics'
 import { HealthShape, type Health } from '../ui/Shapes'
 import { amount, dates, day } from '../utils/metrics'
 import '../system/Metrics.css'
 import './Scorecard.css'
 
-const STATES: Record<NonNullable<ScorecardMetric['state']> | 'none', { health: Health; says: string }> = {
+type Judged = ReturnType<typeof judge>
+const STATES: Record<Judged | 'none', { health: Health; says: string }> = {
   'on-target': { health: 'on-track', says: 'On target' },
   near: { health: 'watch', says: 'Close to target' },
+  'at-risk': { health: 'at-risk', says: 'At risk' },
   off: { health: 'off-track', says: 'Off target' },
   none: { health: 'none', says: 'No goal set' },
 }
 
-export const State = ({ metric }: { metric: ScorecardMetric }) => {
-  const { health, says } = STATES[metric.state ?? 'none']
+/** How a metric is doing: its newest week against its weekly goal, or its total against where that should be by now. */
+export function stateOf({ weeklyGoal, values, total, pace, better }: ScorecardMetric, card: Pick<Scorecard, 'finishedWeeks'>): Judged | null {
+  const [value, wanted] = weeklyGoal != null ? [values[newest(card)] ?? null, weeklyGoal] : [total, pace]
+  return value === null || wanted === null ? null : judge(value, wanted, better)
+}
+
+export const State = ({ metric, card }: { metric: ScorecardMetric; card: Pick<Scorecard, 'finishedWeeks'> }) => {
+  const state = stateOf(metric, card)
+  const { health, says } = STATES[state ?? 'none']
   // A goal without any numbers yet isn't the same as having no goal.
-  return <span className="metric-state"><span aria-hidden="true"><HealthShape health={health} size={14} /></span>{metric.state === null && (metric.goal ?? metric.weeklyGoal) != null ? 'No numbers yet' : says}</span>
+  return <span className="metric-state"><span aria-hidden="true"><HealthShape health={health} size={14} /></span>{state === null && (metric.goal ?? metric.weeklyGoal) != null ? 'No numbers yet' : says}</span>
 }
 
 /** An unknown number is a dash, never 0. */

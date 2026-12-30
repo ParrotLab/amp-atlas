@@ -12,6 +12,7 @@ import { usePlaces, type Places } from '../hooks/usePlaces'
 import { serverChanged, usePages, useServer } from '../hooks/useServer'
 import { useWork } from '../hooks/useWork'
 import DraftReview from '../inbox/DraftReview'
+import InboxTabs from '../inbox/InboxTabs'
 import ItemDetail from '../inbox/ItemDetail'
 import { endOf, KINDS, QUICK, type Entry } from '../inbox/kinds'
 import { Filters, Page } from '../ui/Card'
@@ -156,6 +157,7 @@ export default function Inbox() {
         subtitle="Everything waiting on you, across all systems."
         actions={<><span className="key-hint" aria-hidden="true"><kbd>j</kbd> / <kbd>k</kbd> to move · <kbd>e</kbd> for done{entries.some(e => e.read !== undefined) && <> · <kbd>u</kbd> for unread</>}</span>{fyi > 0 && <Button disabled={clearing} onClick={() => void readAll()}>{clearing ? 'Marking…' : 'Mark all FYI done'}</Button>}</>}
       />
+      <InboxTabs />
       <MayBeOld of={list} />
       {alone && list.failure!.reason !== 'not_connected' && <NoAnswerYet of={list} />}
       <div className="inbox-columns">

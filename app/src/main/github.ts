@@ -335,16 +335,23 @@ async function hasUnsentWork(repoPath: string, branch: string, sentSha: string):
   }
 }
 
-/** Publish a draft. `check` gets the version that's about to go live, and stops it by throwing. */
-export async function mergePR(repoPath: string, num: number, check?: (version: string) => Promise<void>) {
+/** The version of a draft that's about to go live. `check` stops it by throwing. */
+export async function versionToPublish(repoPath: string, num: number, check?: (version: string) => Promise<void>): Promise<{ branch: string; version: string }> {
   const { owner, repo } = await ownerRepo(repoPath)
   const pr = await gh(`/repos/${owner}/${repo}/pulls/${num}`) as { head: { ref: string; sha: string } }
   if (await hasUnsentWork(repoPath, pr.head.ref, pr.head.sha)) throw new UnsentWorkError()
   await check?.(pr.head.sha)
+  return { branch: pr.head.ref, version: pr.head.sha }
+}
+
+/** Publish a draft. `check` gets the version that's about to go live, and stops it by throwing. */
+export async function mergePR(repoPath: string, num: number, check?: (version: string) => Promise<void>) {
+  const { owner, repo } = await ownerRepo(repoPath)
+  const { branch, version } = await versionToPublish(repoPath, num, check)
   // Naming the version makes GitHub refuse if someone added to the draft since it was looked at.
-  await gh(`/repos/${owner}/${repo}/pulls/${num}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: pr.head.sha }) })
+  await gh(`/repos/${owner}/${repo}/pulls/${num}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', sha: version }) })
   // Deleting the merged branch is best-effort (may be protected or already gone).
-  try { await gh(`/repos/${owner}/${repo}/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' }) } catch { /* ignore */ }
+  try { await gh(`/repos/${owner}/${repo}/git/refs/heads/${branch}`, { method: 'DELETE' }) } catch { /* ignore */ }
 }
 
 export async function latestReview(repoPath: string, num: number) {

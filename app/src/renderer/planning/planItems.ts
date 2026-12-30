@@ -1,7 +1,8 @@
 import {
-  GOING, isoDate, nextStep, partOf, summaryOf, WHOLE_COMPANY,
-  type Breakthrough, type LinkedDraft, type PlannedProject, type PlanUpdate,
+  BREAKTHROUGH_STATUS, GOING, isoDate, nextStep, partOf, STATUS, STATUSES, summaryOf, TASK_STATUSES, WHOLE_COMPANY,
+  type StatusId, type Breakthrough, type LinkedDraft, type PlannedProject, type PlanUpdate,
 } from '../../shared/planning/planning'
+import type { MetricSummary } from '../../shared/metrics'
 import { keyOf } from '../utils/draftProject'
 import { nameOf, type OpenSystem, type WholeCompany } from '../hooks/useEverySystem'
 import type { PillTone } from '../ui/Pill'
@@ -11,7 +12,11 @@ import type { AllWork, PublishedItem, WorkItem } from '../utils/workItems'
 export interface PlanPlace { name: string; open: OpenSystem | null }
 
 export interface ProjectPlan extends PlannedProject { key: string; system: OpenSystem; places: PlanPlace[] }
-export interface BreakthroughPlan extends Breakthrough { key: string; system: OpenSystem; places: PlanPlace[] }
+export interface BreakthroughPlan extends Breakthrough {
+  key: string; system: OpenSystem; places: PlanPlace[]
+  /** The metric behind its number, when a system measures it. */
+  live?: { summary: MetricSummary; system: OpenSystem } | null
+}
 /** Everything as it is in the Live Version. `mine` is how this person's own drafts have it, the newest draft first. */
 export interface AllPlans { projects: ProjectPlan[]; breakthroughs: BreakthroughPlan[]; mine: { projects: ProjectPlan[]; breakthroughs: BreakthroughPlan[] } }
 
@@ -49,38 +54,46 @@ export const daysBetween = (from: string, to: string): number => Math.round((asD
 /** A project past its end date that isn't done. */
 export const isOverdue = (p: PlannedProject, now = today()): boolean => p.phase === 'progress' && !!p.ends && p.ends < now
 
-/** The one word that says how a project is doing. */
-export function projectStatus(p: PlannedProject, now = today()): { label: string; tone: PillTone } {
-  if (p.phase === 'completed') return p.stopped ? { label: 'Stopped', tone: 'neutral' } : { label: 'Completed', tone: 'info' }
-  if (p.state === 'paused') return { label: 'Paused', tone: 'neutral' }
-  if (p.phase === 'planned') return { label: 'Planned', tone: 'neutral' }
+const TONES: Record<StatusId, PillTone> = {
+  'to-shape': 'neutral', 'to-do': 'neutral', 'in-progress': 'brand', 'needs-help': 'bad', 'needs-changes': 'warning',
+  'in-review': 'gate', complete: 'good', paused: 'neutral', stopped: 'neutral',
+}
+export const statusOf = (id: StatusId): { label: string; tone: PillTone } => ({ label: STATUS[id], tone: TONES[id] })
+export const projectStatus = (p: PlannedProject): { label: string; tone: PillTone } => statusOf(p.status)
+
+const going = (p: PlannedProject): boolean => p.phase === 'progress' && p.status !== 'paused'
+/** Why someone should look at a project, besides its status: it's past its end date, or its latest update says it's not going well. */
+export function concern(p: PlannedProject, now = today()): { label: string; tone: PillTone } | null {
+  if (!going(p)) return null
+  const said = p.latest?.going
   if (isOverdue(p, now)) return { label: `Ended ${shortDate(p.ends!)}`, tone: 'bad' }
-  const going = p.latest?.going
-  return going ? { label: GOING[going], tone: going === 'stuck' ? 'bad' : going === 'at-risk' ? 'warning' : 'good' } : { label: 'In progress', tone: 'brand' }
+  return said === 'stuck' ? { label: GOING.stuck, tone: 'bad' } : said === 'at-risk' ? { label: GOING['at-risk'], tone: 'warning' } : null
 }
 
 export const breakthroughStatus = (b: Breakthrough): { label: string; tone: PillTone } =>
-  b.phase === 'completed' ? { label: 'Completed', tone: 'info' } : b.phase === 'planned' ? { label: 'Planned', tone: 'neutral' }
-    : b.paused ? { label: 'Paused', tone: 'neutral' } : { label: 'In progress', tone: 'brand' }
+  b.phase === 'completed' ? { label: BREAKTHROUGH_STATUS.completed, tone: 'good' } : b.phase === 'planned' ? { label: BREAKTHROUGH_STATUS.planned, tone: 'neutral' }
+    : b.paused ? { label: BREAKTHROUGH_STATUS.paused, tone: 'neutral' } : { label: BREAKTHROUGH_STATUS.progress, tone: 'brand' }
 
-/** Something a person has to decide about: it's stuck, at risk, or past its end date. */
-export const needsAttention = (p: PlannedProject): boolean =>
-  p.phase === 'progress' && p.state !== 'paused' && (isOverdue(p) || p.latest?.going === 'stuck' || p.latest?.going === 'at-risk')
-
-export type GroupBy = 'system' | 'status' | 'breakthrough'
+export type GroupBy = 'status' | 'system' | 'breakthrough' | 'owner'
 export interface PlanGroup { name: string; place: OpenSystem | null; projects: ProjectPlan[] }
 
-/** The board's columns, and the groups when a list is by status. */
-export const byStatus = (projects: ProjectPlan[]): PlanGroup[] => ([
-  ['Needs attention', needsAttention],
-  ['In progress', p => p.phase === 'progress' && !needsAttention(p)],
-  ['Planned', p => p.phase === 'planned'],
-  ['Completed', p => p.phase === 'completed'],
-] as [string, (p: ProjectPlan) => boolean][]).map(([name, holds]) => ({ name, place: null, projects: projects.filter(holds) }))
+/** Every status, in ClickUp's order. The two that ClickUp doesn't have only show when a project uses them. */
+export const byStatus = (projects: ProjectPlan[]): PlanGroup[] => STATUSES
+  .map(id => ({ name: STATUS[id], place: null, projects: projects.filter(p => p.status === id), extra: id === 'paused' || id === 'stopped' }))
+  .filter(g => !g.extra || g.projects.length).map(({ name, place, projects }) => ({ name, place, projects }))
 
-export function groupProjects(projects: ProjectPlan[], by: GroupBy, plans: AllPlans): PlanGroup[] {
+export function groupProjects(projects: ProjectPlan[], by: GroupBy, plans: AllPlans, whole: WholeCompany): PlanGroup[] {
   if (by === 'status') return byStatus(projects).filter(g => g.projects.length)
   const groups = new Map<string, PlanGroup>()
+  if (by === 'owner') {
+    // Something two people own is under both of them.
+    for (const p of projects) for (const name of p.owners.length ? new Set(p.owners.map(o => nameIn(whole, o))) : ['No owner']) {
+      const group = groups.get(name) ?? { name, place: null, projects: [] }
+      group.projects.push(p)
+      groups.set(name, group)
+    }
+    return [...groups.values()].sort((a, b) => Number(a.name === 'No owner') - Number(b.name === 'No owner') || a.name.localeCompare(b.name))
+  }
   for (const p of projects) {
     const part = plans.breakthroughs.find(b => partOf(p, b))
     const name = by === 'breakthrough' ? part?.title ?? p.breakthrough ?? 'No breakthrough'
@@ -89,7 +102,11 @@ export function groupProjects(projects: ProjectPlan[], by: GroupBy, plans: AllPl
     group.projects.push(p)
     groups.set(name, group)
   }
-  const last = (g: PlanGroup) => ['Across systems', WHOLE_COMPANY, 'No breakthrough'].indexOf(g.name)
+  if (by === 'breakthrough') {
+    const place = (g: PlanGroup) => { const at = plans.breakthroughs.findIndex(b => b.title === g.name); return at < 0 ? g.name === 'No breakthrough' ? 1000 : 999 : at }
+    return [...groups.values()].sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name))
+  }
+  const last = (g: PlanGroup) => ['Across systems', WHOLE_COMPANY].indexOf(g.name)
   return [...groups.values()].sort((a, b) => last(a) - last(b) || a.name.localeCompare(b.name))
 }
 
@@ -99,10 +116,16 @@ export function isPerson(whole: WholeCompany, written: string, login: string): b
   return same(written, login) || same(written, name) || same(written, name.split(' ')[0])
 }
 
+/** The full name of an owner, however they're written. */
+export const nameIn = (whole: WholeCompany, written: string): string => whole.people.find(p => isPerson(whole, written, p.login))?.name ?? written
+
+/** Whether something is this person's. */
+export const ownedBy = (whole: WholeCompany, item: { owners: string[] }, login: string): boolean => item.owners.some(o => isPerson(whole, o, login))
+
 /** How many projects in progress someone owns. */
 export const activeFor = (whole: WholeCompany, plans: AllPlans, owner: string): number => {
   const login = whole.people.find(p => isPerson(whole, owner, p.login))?.login
-  return plans.projects.filter(p => p.phase === 'progress' && p.state !== 'paused' && p.owners.some(o => same(o, owner) || (!!login && isPerson(whole, o, login)))).length
+  return plans.projects.filter(p => going(p) && p.owners.some(o => same(o, owner) || (!!login && isPerson(whole, o, login)))).length
 }
 
 /** A draft's place in the record of a project's work. */
@@ -146,6 +169,7 @@ const RULES = (path: string, isProject: boolean) => [
   ...(isProject ? [
     `- When you start a new branch, link it to this project: add a small file at ${path}/drafts/<short-name>.md with the lines “---”, “draft: <branch name>”, “title: <what it does>”, “---”.`,
     `- When something moves, add an entry at the top of ${path}/updates.md with today’s date as its heading, then **Status:** (On track, At risk or Stuck), **What changed:** and **Next:**.`,
+    `- The project’s tasks are in ${path}/tasks.md. Each one is a “## Task” heading, then the lines **Status:** (${TASK_STATUSES.map(s => STATUS[s]).join(', ')}), **Owner:**, **Start:** and **Due:** (dates like 2027-01-08), then what it is. Keep them up to date as you work.`,
     '- The project’s status, end date and other properties are at the top of its main document. To ask for more time, change “ends” and say why in the update.',
   ] : []),
   '- Ask me before you send anything for approval, and never publish it yourself.',
@@ -155,7 +179,7 @@ const RULES = (path: string, isProject: boolean) => [
 export function projectForClaude({ project, breakthrough, plan, drafts }: { project: ProjectPlan; breakthrough: BreakthroughPlan | undefined; plan: string; drafts: ProjectDraft[] }): string {
   const { path, from, latest } = project
   const inside = (name: string) => project.files.find(f => f.toLowerCase() === `${path}/${name}`.toLowerCase())
-  const read = [...new Set([project.open, inside('pitch.md'), inside('plan.md'), inside('updates.md')].flatMap(f => f ?? []))]
+  const read = [...new Set([project.open, inside('pitch.md'), inside('plan.md'), inside('tasks.md'), inside('updates.md')].flatMap(f => f ?? []))]
   const open = drafts.flatMap(d => d.kind === 'open' ? [`- ${d.title} (branch ${d.item.branch} in ${repoOf(d.item.system)}, by ${d.item.by})`] : [])
   const next = nextStep(plan)
   return [
@@ -192,15 +216,25 @@ export const partForClaude = (project: ProjectPlan, part: string): string => `Do
 /** A leadership meeting's brief. `item` is set while it's still a draft. */
 export interface Brief { date: string; path: string; system: OpenSystem; item: WorkItem | null }
 
-/** The briefs in a system's files and in open drafts, newest first. */
+/**
+ * The briefs in a system's files and in open drafts, newest first. One that's published opens in the Live Version,
+ * even when a draft that nobody deleted still has it.
+ */
 export function findBriefs(system: OpenSystem, folder: string, files: string[], items: WorkItem[]): Brief[] {
   const dated = (path: string) => path.startsWith(`${folder}/`) && !path.slice(folder.length + 1).includes('/') && /\.md$/i.test(path) ? isoDate(path.slice(folder.length + 1).replace(/\.md$/i, '')) : null
   const found = new Map<string, Brief>()
+  for (const path of files) { const date = dated(path); if (date && !found.has(path)) found.set(path, { date, path, system, item: null }) }
   for (const item of items) if (item.system.id === system.id) {
     for (const path of item.paths) { const date = dated(path); if (date && !found.has(path)) found.set(path, { date, path, system, item }) }
   }
-  for (const path of files) { const date = dated(path); if (date && !found.has(path)) found.set(path, { date, path, system, item: null }) }
   return [...found.values()].sort((a, b) => b.date.localeCompare(a.date))
+}
+
+/** The published brief that's this week's, until eight days after its meeting, and the next one while it's being written. */
+export function briefsNow(briefs: Brief[], now = today()): { current: Brief | null; next: Brief | null } {
+  const current = briefs.find(b => !b.item) ?? null
+  const next = briefs.find(b => b.item && b.date >= now && (!current || b.date > current.date)) ?? null
+  return { current: current && daysBetween(current.date, now) <= 8 ? current : null, next }
 }
 
 export { summaryOf }

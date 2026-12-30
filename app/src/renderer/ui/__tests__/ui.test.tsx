@@ -13,7 +13,7 @@ afterEach(cleanup)
 describe('shapes', () => {
   it('says the health in words, not only in color', () => {
     render(<><HealthShape health="watch" /><HealthShape health="none" /></>)
-    expect(screen.getByRole('img', { name: 'Watch' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Close to target' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'No metrics yet' })).toBeTruthy()
   })
 

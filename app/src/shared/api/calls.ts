@@ -24,6 +24,8 @@ export interface ServerCalls {
   /** Only for whoever asks. It doesn't decide anything. */
   markRead: (id: string, read: boolean) => InboxItem
   decide: (id: string, decision: DecideRequest) => InboxItemDetail
+  /** Publish your own changes to work files without a review, for managers and admins. Only that exact version. */
+  publishWork: (system: string, number: number, version: string) => { published: true }
   agents: (query: { system?: string }) => Agent[]
   agent: (system: string, id: string) => Agent
   pauseAgent: (system: string, id: string, paused: boolean) => Agent

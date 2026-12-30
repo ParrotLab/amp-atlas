@@ -197,6 +197,7 @@ export function createFakeApi(start: { current?: string; branches?: string[] } =
     updatePR: vi.fn(async () => ({ ok: true })),
     convertPrToDraft: vi.fn(async () => { if (world.pr) world.pr = { ...world.pr, draft: true }; return { ok: true } }),
     markPrReady: vi.fn(async () => { if (world.pr) world.pr = { ...world.pr, draft: false }; return { ok: true } }),
+    versionToPublish: vi.fn(async (_root: string, _number: number): Promise<{ ok: boolean; version?: string; error?: string }> => ({ ok: true, version: 'c1' })),
     mergePR: vi.fn(async (root: string) => { world.branches.main = { ...filesAt(root) }; delete world.saved.main; world.pr = null; return { ok: true } }),
     prStatus: vi.fn(async (): Promise<Record<string, unknown>> => world.pr
       ? { ok: true, hasPR: true, pr: { ...world.pr, url: 'https://github.com/demo/system/pull/7', changesRequestedBy: [], reviewDetails: [] } }

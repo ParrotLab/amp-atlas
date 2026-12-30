@@ -147,3 +147,57 @@
 .plan-copied { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: flex; flex-direction: column; gap: 10px; width: min(460px, 80vw); padding: 16px; font-size: 14px; background: #fff; border: 1px solid var(--at-line); border-radius: 14px; box-shadow: 0 18px 40px rgba(40, 20, 60, .18); }
 .plan-copied-head { display: flex; gap: 12px; justify-content: space-between; }
 .plan-copied pre { max-height: 340px; margin: 0; overflow-y: auto; font: inherit; font-size: 13px; line-height: 1.5; color: var(--at-ink-2); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
+/* Boards scroll sideways, so every status keeps a column wide enough to read. */
+.board.plan-board { display: flex; padding-bottom: 8px; }
+.board.plan-board .board-column { flex: 0 0 250px; }
+.plan-status { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.plan-late { color: #B42318; }
+.plan-source { font-size: 12px; line-height: 1.4; color: var(--at-ink-3); }
+.plan-number .plan-source { display: block; margin-top: 4px; }
+.plan-card .plan-card-tasks { color: var(--at-ink-3); }
+.plan-table .col-starts { width: 9%; }
+.plan-table .col-task-status { width: 170px; }
+.plan-description { max-width: 780px; margin-top: -8px; font-size: 15px; line-height: 1.5; color: var(--at-ink-2); }
+
+.plan-timeline { padding: 14px 20px 18px; overflow-x: auto; }
+.plan-timeline ul { padding: 0; margin: 0; list-style: none; }
+.plan-timeline h3 { padding: 12px 0 6px; }
+.plan-timeline-row { display: grid; grid-template-columns: 250px minmax(420px, 1fr); gap: 16px; align-items: center; min-height: 34px; font-size: 14px; }
+li.plan-timeline-row { border-top: 1px solid var(--at-line-soft); }
+.plan-timeline-row > a { overflow: hidden; padding: 6px 0; color: var(--at-ink); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.plan-timeline-row > a:hover { color: var(--at-violet-ink); text-decoration: underline; text-underline-offset: 3px; }
+.plan-track { position: relative; height: 34px; }
+.plan-track > small { position: absolute; top: 9px; font-size: 12px; color: var(--at-ink-3); }
+.plan-months b { position: absolute; bottom: -4px; font-size: 11px; font-weight: 700; color: var(--at-violet-ink); transform: translateX(-50%); }
+.plan-today { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--at-violet); opacity: .45; }
+.plan-span { position: absolute; top: 10px; height: 14px; background: #A89F92; border-radius: 99px; }
+.plan-span.tone-brand, .plan-span.tone-gate { background: var(--at-violet); }
+.plan-span.tone-good { background: var(--at-good); }
+.plan-span.tone-warning { background: var(--at-watch); }
+.plan-span.tone-bad { background: #C4392B; }
+.plan-span.open { mask-image: linear-gradient(90deg, #000 55%, transparent); }
+
+.plan-properties.editing .plan-property { padding: 3px 0; }
+.plan-properties.editing dd > .amp-select { flex: 1; min-width: 0; }
+.plan-input { width: 100%; box-sizing: border-box; padding: 7px 10px; font: inherit; font-size: 14px; color: var(--at-ink); resize: vertical; background: #fff; border: 1px solid var(--at-line); border-radius: 9px; }
+.plan-input:focus { border-color: var(--at-violet); outline: none; }
+.plan-draft-bar.editing { position: sticky; top: 0; z-index: 20; box-shadow: 0 6px 18px rgba(40, 20, 60, .10); }
+
+.plan-tasks .card-head { flex-wrap: wrap; align-items: center; }
+.plan-tasks .card-head h2 small { margin-left: 8px; font-weight: 400; }
+.plan-tasks .card-head .amp-select { width: 150px; }
+.plan-check { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; color: var(--at-ink-2); }
+.plan-task-name { padding: 0; font: inherit; font-size: 14px; color: var(--at-ink); text-align: left; cursor: pointer; background: none; border: 0; }
+.plan-task-name:hover { color: var(--at-violet-ink); text-decoration: underline; text-underline-offset: 3px; }
+.plan-task-name:focus-visible { outline: 2px solid var(--at-violet); outline-offset: 2px; border-radius: 4px; }
+.plan-tasks tr.done .plan-task-name { color: var(--at-ink-3); text-decoration: line-through; }
+.plan-new > .plan-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.plan-pair > :is(label, div) { display: flex; flex-direction: column; gap: 6px; }
+.plan-pair > :is(label, div) > span { font-weight: 600; }
+
+/* Tables in anything written in Markdown, such as an update. */
+.markdown-text .tiptap table { width: 100%; font-size: 13px; border-collapse: collapse; }
+.markdown-text .tiptap :is(th, td) { padding: 7px 10px; text-align: left; vertical-align: top; border: 1px solid var(--at-line); }
+.markdown-text .tiptap th { font-weight: 700; background: #F7F4EF; }
+.markdown-text .tiptap :is(th, td) p { margin: 0; font-size: inherit; }

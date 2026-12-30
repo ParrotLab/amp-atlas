@@ -31,6 +31,8 @@ export interface WorkItem {
   branch: string
   /** Set once it was submitted for review. */
   number?: number
+  /** Its page on GitHub, once it was submitted. */
+  url?: string
   state: WorkState
   /** Days since the last change, once that's more than the company allows. */
   stalledFor: number | null
@@ -107,7 +109,7 @@ export function allWork(whole: WholeCompany, read: SystemWork[], me: { login: st
       const changedAt = [r.updatedAt, here?.changedAt].flatMap(at => at ?? []).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? r.createdAt
       const mine = r.author.login === me.login
       items.push({
-        key: `${system.id} #${r.number}`, system, title: r.title, branch: r.headRefName, number: r.number, state, changedAt, mine,
+        key: `${system.id} #${r.number}`, system, title: r.title, branch: r.headRefName, number: r.number, url: r.url, state, changedAt, mine,
         stalledFor: stalled(changedAt), subSystems: subSystemsOf(system, r.files), files: r.changedFiles, paths: r.files,
         by: nameOf(whole.people, r.author.login),
         needsMe: !r.draft && (inbox.tab === 'review' || (mine && (state === 'ready' || state === 'changes'))),

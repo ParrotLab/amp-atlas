@@ -41,8 +41,8 @@ describe('metrics about one person', () => {
 
 describe('health', () => {
   it.each([
-    [95, 95, 'higher', 'on-target'], [86, 95, 'higher', 'near'], [85, 95, 'higher', 'off'],
-    [4, 4, 'lower', 'on-target'], [4.4, 4, 'lower', 'near'], [4.5, 4, 'lower', 'off'], [0, 0, 'lower', 'on-target'], [1, 0, 'lower', 'off'],
+    [95, 95, 'higher', 'on-target'], [86, 95, 'higher', 'near'], [72, 95, 'higher', 'near'], [71, 95, 'higher', 'at-risk'], [47.5, 95, 'higher', 'at-risk'], [47, 95, 'higher', 'off'],
+    [4, 4, 'lower', 'on-target'], [4.4, 4, 'lower', 'near'], [5, 4, 'lower', 'near'], [5.1, 4, 'lower', 'at-risk'], [6.1, 4, 'lower', 'off'], [0, 0, 'lower', 'on-target'], [1, 0, 'lower', 'off'],
   ] as const)('%s against %s, %s is better: %s', (v, target, better, state) => expect(judge(v, target, better)).toBe(state))
 
   it.each([[50, 100, 'higher', 0.5], [120, 100, 'higher', 1], [8, 4, 'lower', 0.5], [0, 4, 'lower', 1], [0, 0, 'lower', 1], [3, 0, 'lower', 0]] as const)(
@@ -95,7 +95,7 @@ describe('a sub-system’s metrics', () => {
   const kpis = [kpi, { ...kpi, metric: 'orders', name: 'Orders', target: undefined }, { ...kpi, metric: 'reply-time', subSystem: 'customer-care' }]
   it('leads with its first KPI', () => {
     const got = subSystemMetrics({ kpis }, 'order-desk', [value({ value: 47.5 })], options)
-    expect(got).toMatchObject({ headline: { metric: 'on-time-orders' }, progress: 0.5, health: 'off-track' })
+    expect(got).toMatchObject({ headline: { metric: 'on-time-orders' }, progress: 0.5, health: 'at-risk' })
     expect(got.metrics.map((m) => m.metric)).toEqual(['on-time-orders', 'orders'])
   })
   it('covers the whole system, and copes with none', () => {

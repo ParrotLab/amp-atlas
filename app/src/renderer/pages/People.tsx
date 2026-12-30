@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import type { InboxItem } from '../../shared/api/types'
 import type { CompanyPerson } from '../../shared/company/about'
 import Select from '../components/Select'
@@ -102,6 +102,11 @@ export default function People() {
   const people = whole?.people.filter(p => !system || (system.companyId && p.systems.includes(system.companyId))) ?? []
   const person = whole?.people.find(p => same(p.login, login || me)) ?? people[0]
 
+  // The list of everyone is for admins. A person's own page opens from their name, for anyone.
+  if (!admin) {
+    if (!login) return <Navigate to="/" replace />
+    return <PeopleFrame>{!whole ? <p className="card-empty" role="status">Loading…</p> : person && <PersonDetail whole={whole} person={person} work={work} admin={false} />}</PeopleFrame>
+  }
   return (
     <PeopleFrame>
       {!whole ? <p className="card-empty" role="status">Loading…</p> : (

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { PlanLink } from '../../shared/planning/planning'
 import Button from '../components/Button'
 import Input from '../components/Input'
+import Select from '../components/Select'
 import { copyText } from '../hooks/useCopy'
 import { nameOf, type WholeCompany } from '../hooks/useEverySystem'
 import Card from '../ui/Card'
@@ -9,7 +10,8 @@ import { PersonShape, SystemShape } from '../ui/Shapes'
 import { fileLink } from '../utils/links'
 import { useOpenWork } from '../system/useOpenWork'
 import { useNavigate } from 'react-router-dom'
-import { longDate, type Brief, type PlanPlace } from './planItems'
+import { dates } from '../utils/metrics'
+import { longDate, type Brief, type BreakthroughPlan, type PlanPlace } from './planItems'
 import './Planning.css'
 
 /** The systems something belongs to, as their icons. */
@@ -24,17 +26,36 @@ export const OwnerShapes = ({ owners }: { owners: string[] }) => owners.length
 
 export const NotSet = () => <span className="plan-none">Not set yet</span>
 
-/** What the files say about it. It's only for reading, so clicking one says where to change it. */
-export function PropertiesCard({ inDraft, rows, children }: { inDraft: boolean; rows: { name: string; value: ReactNode }[]; children?: ReactNode }) {
+/** How a property is changed on the page. `value` is what the file says. */
+export interface PropertyEdit { key: string; value: string; type?: 'text' | 'date' | 'long'; options?: string[]; labels?: Record<string, string>; required?: boolean; hint?: string }
+export interface PropertyLine { name: string; value: ReactNode; edit?: PropertyEdit }
+
+/** One property to type in. It's saved when the person leaves it, or presses Enter. */
+function PropertyInput({ name, edit: { key, value, type = 'text', options, labels, required, hint }, onSet }: { name: string; edit: PropertyEdit; onSet: (key: string, value: string) => void }) {
+  const [typed, setTyped] = useState<string | null>(null)
+  if (options) return <Select label={name} value={value} required={required} placeholder="Not set yet" labels={labels} options={!value || options.includes(value) ? options : [value, ...options]} onChange={v => { if (v !== value) onSet(key, v) }} />
+  const shared = {
+    'aria-label': name, title: hint, placeholder: type === 'date' ? undefined : hint, value: typed ?? value,
+    onBlur: () => { if (typed !== null && typed.trim() !== value) onSet(key, typed.trim()); setTyped(null) },
+  }
+  return type === 'long'
+    ? <textarea className="plan-input" rows={3} {...shared} onChange={e => setTyped(e.target.value)} />
+    : <input className="plan-input" type={type} {...shared} onChange={e => setTyped(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setTyped(null) }} />
+}
+
+/** What the files say about it. In a person's own draft each line can be changed. In the Live Version, clicking one says how. */
+export function PropertiesCard({ rows, onSet, children }: { rows: PropertyLine[]; onSet?: (key: string, value: string) => void; children?: ReactNode }) {
   const [told, setTold] = useState<string | null>(null)
-  const hint = inDraft ? 'Open your draft in the editor to change this' : 'Make edits in a draft'
+  const hint = 'Press “Make edits” to change this'
   return (
     <Card title="Properties">
-      <dl className="plan-properties">
-        {rows.map(({ name, value }) => (
-          <div key={name} className={`plan-property${told === name ? ' told' : ''}`} onClick={() => setTold(name)} onMouseLeave={() => setTold(null)}>
+      <dl className={`plan-properties${onSet ? ' editing' : ''}`}>
+        {rows.map(({ name, value, edit }) => onSet && edit ? (
+          <div key={name} className="plan-property"><dt>{name}</dt><dd><PropertyInput name={name} edit={edit} onSet={onSet} /></dd></div>
+        ) : (
+          <div key={name} className={`plan-property${told === name ? ' told' : ''}`} onClick={() => { if (!onSet) setTold(name) }} onMouseLeave={() => setTold(null)}>
             <dt>{name}</dt>
-            <dd>{value || <NotSet />}{told === name ? <span className="plan-property-hint" role="status">{hint}</span> : <span className="plan-property-hint" aria-hidden="true">{hint}</span>}</dd>
+            <dd>{value || <NotSet />}{!onSet && (told === name ? <span className="plan-property-hint" role="status">{hint}</span> : <span className="plan-property-hint" aria-hidden="true">{hint}</span>)}</dd>
           </div>
         ))}
       </dl>
@@ -122,6 +143,15 @@ export function CopyForClaude({ text }: { text: () => Promise<string> }) {
       )}
     </span>
   )
+}
+
+/** Where a breakthrough's number comes from, and from when it is. */
+export function NumberSource({ b }: { b: BreakthroughPlan }) {
+  if (b.question) return null
+  if (!b.metric) return <small className="plan-source">{b.now ? 'Typed by hand' : 'Nothing measures this yet'}</small>
+  if (!b.live) return <small className="plan-source">Typed by hand. Atlas can’t read {b.metric}</small>
+  const { summary: { value, window, state }, system } = b.live
+  return <small className="plan-source">{value === null ? `Waiting for the first number from ${system.name}` : `Live from ${system.name}${window ? `, ${dates(window)}` : ''}${state === 'old' ? '. This number is old' : ''}`}</small>
 }
 
 /** The systems something is for. */
